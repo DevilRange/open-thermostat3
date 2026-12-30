@@ -158,12 +158,13 @@ class Notices:
             return
         part = max(candidates, key=lambda c: c[0])[1]
         self.bytes[part['name']] += 0
+        copied = shown.startswith('/open-thermostat3/firmware/build/')     # by patch_idf.sh from ESP-IDF, whose licence covers the folder; gone after the build
         if not path.is_file():
-            if not shown.startswith('/open-thermostat3/firmware/build/'):     # copies made by patch_idf.sh, gone after the build
+            if not copied:
                 self.problems.append(f'source file missing: {path}')
             return
         found = licences_in(comments(path))
-        if part['name'] == 'ESP-IDF' and not found[0][0]:
+        if part['name'] == 'ESP-IDF' and not found[0][0] and not copied:
             self.problems.append(f'{shown}: does not say whose it is')
         for lines, wording in found:
             strange = [line for line in lines if part.get('holders', '') not in line]
