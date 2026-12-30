@@ -1,0 +1,16 @@
+# Vendor material: firmware, decompiled code, web pages, raw analysis notes. Never commit or publish.
+/reference/
+/.toolchain/
+build/
+__pycache__/
+*.bin
+*.elf
+# A backup folder of the installation tool, if somebody puts it into a working copy: it contains passwords. Its other files end in .bin.
+backup.json
+last-trial-*.txt
+sdkconfig.old
+/build/
+/releases/
+/.worktrees/
+/status.html
+/status.tmp

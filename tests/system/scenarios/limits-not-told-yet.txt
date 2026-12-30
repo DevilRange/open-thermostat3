@@ -1,0 +1,10 @@
+# False alarm of a rule with the real core, 2026-12-29. While the STM32 is silent the boiler cannot tell its limit.
+seed 259
+duration 241
+start 1806155823
+counter 0
+at 0 boiler_max_c 70
+at 1 stm32_silent 1
+at 2 restart_s 60
+at 3 target_c 21.5
+at 239 stm32_silent 0

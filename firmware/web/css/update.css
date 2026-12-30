@@ -1,0 +1,21 @@
+/* Firmware update (spec 03e, 6.9) */
+.row > .progress { flex: 1; }
+.progress-note { font-size: 12.5px; color: var(--quiet); }
+.file-row > .row-label { display: flex; align-items: center; gap: 6px; }
+.file-row .row-hint { flex-basis: 100%; }
+.file { padding: 9px 12px; }
+
+/* Field for a file (F08, 2.1): the browser's own, with its button centred in the box */
+.field.file-box { padding: 5px 12px 5px 5px; line-height: 32px; text-overflow: ellipsis; cursor: pointer; }
+.file-box::file-selector-button {
+  box-sizing: border-box; height: 32px; margin: 0 12px 0 0; padding: 0 14px; vertical-align: top;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--pill);
+  font: 600 13px/30px var(--font); color: var(--text); cursor: pointer;
+}
+.file-box:hover::file-selector-button { background: color-mix(in oklab, var(--surface) 94%, var(--text)); }
+.file-box.dragged { border-color: var(--blue); }
+.banners > .banner { margin-bottom: 12px; }
+.row > .banner { flex: 1; }
+.chip-note { font-size: 13px; color: var(--quiet); }
+.card-note > .link { text-decoration: underline; white-space: nowrap; }
+

@@ -1,0 +1,12 @@
+# Random day 202, reduced. The user removes CH max while the link is lost for hours. When it is back, the boiler must
+# get its own maximum again (B79), or the room stays cold. Our core used up its attempts while nobody could hear them.
+seed 202
+duration 19800
+start 1801535651
+at 0 ch_max_c 55
+at 0 room_start_c 15
+at 0 outside_mean_c -14
+at 2619 stm32_silent 1
+at 2620 ch_max_c 0
+at 13900 stm32_silent 0
+at 0 tick_ms 500

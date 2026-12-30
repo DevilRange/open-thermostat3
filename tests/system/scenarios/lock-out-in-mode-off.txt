@@ -1,0 +1,11 @@
+# Found in the stand-in by random run 1607, 2026-12-29, and shortened by hand: in mode off a lock-out was never looked at
+# and so never ended.
+seed 1607
+duration 2400
+start 1799918400
+counter 0
+at 0 tick_ms 250
+at 0 algorithm 3
+at 0 room_start_c 19
+at 300 target_c 15
+at 360 mode 0

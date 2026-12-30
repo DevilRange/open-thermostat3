@@ -1,0 +1,14 @@
+# The weekly boost (60 C from 02:00 to 03:00) ends while the link is lost. Hot water is off, so the user's setpoint is
+# not sent by itself; the boiler must get it back once the link works again.
+seed 1
+# Friday, 15 January 2027, 01:30 local time
+start 1799973000
+duration 19200
+at 0 hot_water 0
+at 0 hot_water_c 45
+at 0 boiler_tank 1
+at 0 legionella 1
+at 0 legionella_weekday 5
+at 4800 stm32_silent 1
+at 15600 stm32_silent 0
+at 0 tick_ms 500

@@ -1,0 +1,1158 @@
+{
+ "source": "3.0.0-stock.bin, machine code run by tools/re/gen_vectors_05_sensors.py",
+ "spec": "specs/05b-sensors.md",
+ "clock": "milliseconds since start, 32 bit",
+ "aht20_conversion": [
+  {
+   "raw_temperature": 0,
+   "raw_humidity": 0,
+   "accepted": false,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 262144,
+   "raw_humidity": 524288,
+   "accepted": true,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 0.0,
+    "humidity": 50,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 374866,
+   "raw_humidity": 471859,
+   "accepted": true,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 21.5,
+    "humidity": 44,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 524287,
+   "raw_humidity": 524288,
+   "accepted": true,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 49.9998,
+    "humidity": 50,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 1048575,
+   "raw_humidity": 524288,
+   "accepted": false,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 838860,
+   "raw_humidity": 524288,
+   "accepted": true,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 109.9998,
+    "humidity": 50,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 819,
+   "raw_humidity": 524288,
+   "accepted": false,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 52428,
+   "raw_humidity": 524288,
+   "accepted": false,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 52429,
+   "raw_humidity": 524288,
+   "accepted": true,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": -40.0,
+    "humidity": 50,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 52430,
+   "raw_humidity": 524288,
+   "accepted": true,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": -39.9998,
+    "humidity": 50,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 917504,
+   "raw_humidity": 524288,
+   "accepted": true,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 125.0,
+    "humidity": 50,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 917505,
+   "raw_humidity": 524288,
+   "accepted": false,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 917506,
+   "raw_humidity": 524288,
+   "accepted": false,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 374866,
+   "raw_humidity": 1048575,
+   "accepted": true,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 21.5,
+    "humidity": 99,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 374866,
+   "raw_humidity": 0,
+   "accepted": true,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 21.5,
+    "humidity": 0,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 374866,
+   "raw_humidity": 167772,
+   "accepted": true,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 21.5,
+    "humidity": 15,
+    "has_ever_worked": 1
+   }
+  },
+  {
+   "raw_temperature": 374866,
+   "raw_humidity": 167773,
+   "accepted": true,
+   "before": {
+    "temperature": 33.0,
+    "humidity": 10,
+    "has_ever_worked": 1
+   },
+   "after": {
+    "temperature": 21.5,
+    "humidity": 16,
+    "has_ever_worked": 1
+   }
+  }
+ ],
+ "external_used_for_both": {
+  "int_offset": 20,
+  "ext_offset": -20,
+  "sensor": 20.0,
+  "value": 19.0
+ },
+ "offsets": [
+  {
+   "offset_setting": 0,
+   "built_in": 21.5,
+   "external_as_room_sensor": 20.0,
+   "external_as_outside_sensor": 20.0
+  },
+  {
+   "offset_setting": 1,
+   "built_in": 21.55,
+   "external_as_room_sensor": 20.05,
+   "external_as_outside_sensor": 20.05
+  },
+  {
+   "offset_setting": -1,
+   "built_in": 21.45,
+   "external_as_room_sensor": 19.95,
+   "external_as_outside_sensor": 19.95
+  },
+  {
+   "offset_setting": 20,
+   "built_in": 22.5,
+   "external_as_room_sensor": 21.0,
+   "external_as_outside_sensor": 21.0
+  },
+  {
+   "offset_setting": -20,
+   "built_in": 20.5,
+   "external_as_room_sensor": 19.0,
+   "external_as_outside_sensor": 19.0
+  },
+  {
+   "offset_setting": 126,
+   "built_in": 27.8,
+   "external_as_room_sensor": 26.3,
+   "external_as_outside_sensor": 26.3
+  },
+  {
+   "offset_setting": -126,
+   "built_in": 15.2,
+   "external_as_room_sensor": 13.7,
+   "external_as_outside_sensor": 13.7
+  },
+  {
+   "offset_setting": 127,
+   "built_in": 21.5,
+   "external_as_room_sensor": 20.0,
+   "external_as_outside_sensor": 20.0
+  },
+  {
+   "offset_setting": -128,
+   "built_in": 21.5,
+   "external_as_room_sensor": 20.0,
+   "external_as_outside_sensor": 20.0
+  }
+ ],
+ "aht20_timelines": [
+  {
+   "name": "normal start: 0.0 is reported as valid until the first real reading",
+   "step_ms": 100,
+   "steps": [
+    {
+     "at_ms": 0,
+     "room": 0.0,
+     "ready": 1,
+     "error": 0,
+     "temperature": 0.0,
+     "humidity": 0,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 5100,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0,
+     "temperature": 21.5,
+     "humidity": 44,
+     "has_ever_worked": 1
+    }
+   ],
+   "measurements_started": 3
+  },
+  {
+   "name": "sensor absent from the start, connected later",
+   "step_ms": 100,
+   "steps": [
+    {
+     "at_ms": 0,
+     "room": 0.0,
+     "ready": 0,
+     "error": 0,
+     "temperature": 0.0,
+     "humidity": 0,
+     "has_ever_worked": 0
+    },
+    {
+     "at_ms": 20000,
+     "event": "sensor connected"
+    },
+    {
+     "at_ms": 20400,
+     "room": 0.0,
+     "ready": 1,
+     "error": 0,
+     "temperature": 0.0,
+     "humidity": 0,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 25500,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0,
+     "temperature": 21.5,
+     "humidity": 44,
+     "has_ever_worked": 1
+    }
+   ],
+   "measurements_started": 2
+  },
+  {
+   "name": "sensor dies: value stays and is never reported as failed",
+   "step_ms": 100,
+   "steps": [
+    {
+     "at_ms": 0,
+     "room": 0.0,
+     "ready": 1,
+     "error": 0,
+     "temperature": 0.0,
+     "humidity": 0,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 5100,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0,
+     "temperature": 21.5,
+     "humidity": 44,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 20000,
+     "event": "every transfer fails"
+    },
+    {
+     "at_ms": 300000,
+     "event": "sensor back at 25.0"
+    },
+    {
+     "at_ms": 311100,
+     "room": 25.0,
+     "ready": 1,
+     "error": 0,
+     "temperature": 25.0,
+     "humidity": 44,
+     "has_ever_worked": 1
+    }
+   ],
+   "measurements_started": 33
+  },
+  {
+   "name": "checksum errors",
+   "step_ms": 100,
+   "steps": [
+    {
+     "at_ms": 0,
+     "room": 0.0,
+     "ready": 1,
+     "error": 0,
+     "temperature": 0.0,
+     "humidity": 0,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 5100,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0,
+     "temperature": 21.5,
+     "humidity": 44,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 20000,
+     "event": "checksum wrong, 25.0"
+    },
+    {
+     "at_ms": 60000,
+     "event": "checksum right"
+    },
+    {
+     "at_ms": 66300,
+     "room": 25.0,
+     "ready": 1,
+     "error": 0,
+     "temperature": 25.0,
+     "humidity": 44,
+     "has_ever_worked": 1
+    }
+   ],
+   "measurements_started": 8
+  },
+  {
+   "name": "all data bytes 0 with a right checksum (-50 degrees)",
+   "step_ms": 100,
+   "steps": [
+    {
+     "at_ms": 0,
+     "room": 0.0,
+     "ready": 1,
+     "error": 0,
+     "temperature": 0.0,
+     "humidity": 0,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 5100,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0,
+     "temperature": 21.5,
+     "humidity": 44,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 20000,
+     "event": "zeros"
+    }
+   ],
+   "measurements_started": 6
+  },
+  {
+   "name": "other source selected (MQTT): the sensor is not read",
+   "step_ms": 100,
+   "steps": [
+    {
+     "at_ms": 0,
+     "room": 0.0,
+     "ready": 0,
+     "error": 0,
+     "temperature": 0.0,
+     "humidity": 0,
+     "has_ever_worked": 0
+    },
+    {
+     "at_ms": 30000,
+     "event": "source changed to built-in"
+    },
+    {
+     "at_ms": 30000,
+     "room": 0.0,
+     "ready": 1,
+     "error": 0,
+     "temperature": 0.0,
+     "humidity": 0,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 35100,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0,
+     "temperature": 21.5,
+     "humidity": 44,
+     "has_ever_worked": 1
+    }
+   ],
+   "measurements_started": 2
+  },
+  {
+   "name": "source changed away and back: the old value is used at once",
+   "step_ms": 100,
+   "steps": [
+    {
+     "at_ms": 0,
+     "room": 0.0,
+     "ready": 1,
+     "error": 0,
+     "temperature": 0.0,
+     "humidity": 0,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 5100,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0,
+     "temperature": 21.5,
+     "humidity": 44,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 20000,
+     "event": "source changed to MQTT"
+    },
+    {
+     "at_ms": 20000,
+     "room": 21.5,
+     "ready": 0,
+     "error": 0,
+     "temperature": 21.5,
+     "humidity": 44,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 120000,
+     "room": 21.5,
+     "ready": 0,
+     "error": 1,
+     "temperature": 21.5,
+     "humidity": 44,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 200000,
+     "event": "source changed to built-in, sensor now at 25.0"
+    },
+    {
+     "at_ms": 200000,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0,
+     "temperature": 21.5,
+     "humidity": 44,
+     "has_ever_worked": 1
+    },
+    {
+     "at_ms": 205100,
+     "room": 25.0,
+     "ready": 1,
+     "error": 0,
+     "temperature": 25.0,
+     "humidity": 44,
+     "has_ever_worked": 1
+    }
+   ],
+   "measurements_started": 4
+  }
+ ],
+ "external_as_room_sensor": [
+  {
+   "at_ms": 0,
+   "room": 0.0,
+   "ready": 0,
+   "error": 0
+  },
+  {
+   "at_ms": 1000,
+   "sensor": "21.0",
+   "room": 21.0,
+   "ready": 1,
+   "error": 0
+  },
+  {
+   "at_ms": 7000,
+   "sensor": "-55.0",
+   "room": -55.0,
+   "ready": 1,
+   "error": 0
+  },
+  {
+   "at_ms": 13000,
+   "sensor": "-55.01",
+   "room": -55.0,
+   "ready": 1,
+   "error": 1
+  },
+  {
+   "at_ms": 19000,
+   "sensor": "125.0",
+   "room": 125.0,
+   "ready": 1,
+   "error": 0
+  },
+  {
+   "at_ms": 25000,
+   "sensor": "125.01",
+   "room": 125.0,
+   "ready": 1,
+   "error": 1
+  },
+  {
+   "at_ms": 31000,
+   "sensor": "4095.94",
+   "room": 125.0,
+   "ready": 1,
+   "error": 1
+  },
+  {
+   "at_ms": 37000,
+   "sensor": "nan",
+   "room": 125.0,
+   "ready": 1,
+   "error": 1
+  },
+  {
+   "at_ms": 43000,
+   "sensor": "inf",
+   "room": 125.0,
+   "ready": 1,
+   "error": 1
+  },
+  {
+   "at_ms": 49000,
+   "sensor": "85.0",
+   "room": 85.0,
+   "ready": 1,
+   "error": 0
+  },
+  {
+   "at_ms": 55000,
+   "sensor": "-127.0",
+   "room": 85.0,
+   "ready": 1,
+   "error": 1
+  },
+  {
+   "at_ms": 61000,
+   "sensor": "22.0",
+   "room": 22.0,
+   "ready": 1,
+   "error": 0
+  },
+  {
+   "at_ms": 3661000,
+   "sensor": "nothing received",
+   "room": 22.0,
+   "ready": 1,
+   "error": 0
+  }
+ ],
+ "pushed_as_room_sensor": [
+  {
+   "name": "formats",
+   "steps": [
+    {
+     "at_ms": 1000,
+     "text": "21.5",
+     "accepted": true,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 2000,
+     "text": " 21.5",
+     "accepted": true,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 3000,
+     "text": "21.5 ",
+     "accepted": true,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 4000,
+     "text": "21,5",
+     "accepted": false,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 5000,
+     "text": "+21.5",
+     "accepted": true,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 6000,
+     "text": "2.15e1",
+     "accepted": true,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 7000,
+     "text": "21.5C",
+     "accepted": false,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 8000,
+     "text": "",
+     "accepted": false,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 9000,
+     "text": "  ",
+     "accepted": false,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 10000,
+     "text": "nan",
+     "accepted": false,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 11000,
+     "text": "inf",
+     "accepted": false,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 12000,
+     "text": "1e40",
+     "accepted": false,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 13000,
+     "text": "null",
+     "accepted": false,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 14000,
+     "text": "{\"t\":21.5}",
+     "accepted": false,
+     "value": 21.5,
+     "fresh": 1,
+     "room": 21.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 15000,
+     "text": "21",
+     "accepted": true,
+     "value": 21.0,
+     "fresh": 1,
+     "room": 21.0,
+     "ready": 1,
+     "error": 0
+    }
+   ]
+  },
+  {
+   "name": "jump filter: more than 50 % away from the last value",
+   "steps": [
+    {
+     "at_ms": 1000,
+     "text": "20",
+     "accepted": true,
+     "value": 20.0,
+     "fresh": 1,
+     "room": 20.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 2000,
+     "text": "30",
+     "accepted": true,
+     "value": 30.0,
+     "fresh": 1,
+     "room": 30.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 3000,
+     "text": "30.1",
+     "accepted": true,
+     "value": 30.1,
+     "fresh": 1,
+     "room": 30.1,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 4000,
+     "text": "30.1",
+     "accepted": true,
+     "value": 30.1,
+     "fresh": 1,
+     "room": 30.1,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 5000,
+     "text": "20",
+     "accepted": true,
+     "value": 20.0,
+     "fresh": 1,
+     "room": 20.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 6000,
+     "text": "60",
+     "accepted": false,
+     "value": 20.0,
+     "fresh": 1,
+     "room": 20.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 7000,
+     "text": "20",
+     "accepted": true,
+     "value": 20.0,
+     "fresh": 1,
+     "room": 20.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 8000,
+     "text": "5",
+     "accepted": false,
+     "value": 20.0,
+     "fresh": 1,
+     "room": 20.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 9000,
+     "text": "6",
+     "accepted": true,
+     "value": 6.0,
+     "fresh": 1,
+     "room": 6.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 10000,
+     "text": "0",
+     "accepted": false,
+     "value": 6.0,
+     "fresh": 1,
+     "room": 6.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 11000,
+     "text": "0",
+     "accepted": true,
+     "value": 0.0,
+     "fresh": 1,
+     "room": 0.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 12000,
+     "text": "0.5",
+     "accepted": true,
+     "value": 0.5,
+     "fresh": 1,
+     "room": 0.5,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 13000,
+     "text": "500",
+     "accepted": true,
+     "value": 500.0,
+     "fresh": 1,
+     "room": 500.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 14000,
+     "text": "-500",
+     "accepted": false,
+     "value": 500.0,
+     "fresh": 1,
+     "room": 500.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 15000,
+     "text": "-500",
+     "accepted": true,
+     "value": -500.0,
+     "fresh": 1,
+     "room": -500.0,
+     "ready": 1,
+     "error": 0
+    }
+   ]
+  },
+  {
+   "name": "value ages",
+   "steps": [
+    {
+     "at_ms": 1000,
+     "text": "20",
+     "accepted": true,
+     "value": 20.0,
+     "fresh": 1,
+     "room": 20.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 120999,
+     "value": 20.0,
+     "fresh": 1,
+     "room": 20.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 121000,
+     "value": 20.0,
+     "fresh": 1,
+     "room": 20.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 121001,
+     "value": 20.0,
+     "fresh": 0,
+     "room": 20.0,
+     "ready": 1,
+     "error": 1
+    },
+    {
+     "at_ms": 200000,
+     "value": 20.0,
+     "fresh": 0,
+     "room": 20.0,
+     "ready": 1,
+     "error": 1
+    },
+    {
+     "at_ms": 201000,
+     "text": "20.5",
+     "accepted": true,
+     "value": 20.5,
+     "fresh": 1,
+     "room": 20.5,
+     "ready": 1,
+     "error": 0
+    }
+   ]
+  },
+  {
+   "name": "no value after the start",
+   "steps": [
+    {
+     "at_ms": 1000,
+     "value": 0.0,
+     "fresh": 0,
+     "room": 0.0,
+     "ready": 0,
+     "error": 0
+    },
+    {
+     "at_ms": 110000,
+     "value": 0.0,
+     "fresh": 0,
+     "room": 0.0,
+     "ready": 0,
+     "error": 0
+    },
+    {
+     "at_ms": 116999,
+     "value": 0.0,
+     "fresh": 0,
+     "room": 0.0,
+     "ready": 0,
+     "error": 0
+    },
+    {
+     "at_ms": 117000,
+     "value": 0.0,
+     "fresh": 0,
+     "room": 0.0,
+     "ready": 0,
+     "error": 0
+    },
+    {
+     "at_ms": 117001,
+     "value": 0.0,
+     "fresh": 0,
+     "room": 0.0,
+     "ready": 0,
+     "error": 0
+    },
+    {
+     "at_ms": 130000,
+     "value": 0.0,
+     "fresh": 0,
+     "room": 0.0,
+     "ready": 0,
+     "error": 1
+    },
+    {
+     "at_ms": 131000,
+     "text": "20",
+     "accepted": true,
+     "value": 20.0,
+     "fresh": 1,
+     "room": 20.0,
+     "ready": 1,
+     "error": 0
+    }
+   ]
+  },
+  {
+   "name": "no plausibility limits",
+   "steps": [
+    {
+     "at_ms": 1000,
+     "text": "1000",
+     "accepted": true,
+     "value": 1000.0,
+     "fresh": 1,
+     "room": 1000.0,
+     "ready": 1,
+     "error": 0
+    },
+    {
+     "at_ms": 2000,
+     "text": "-300",
+     "accepted": false,
+     "value": 1000.0,
+     "fresh": 1,
+     "room": 1000.0,
+     "ready": 1,
+     "error": 0
+    }
+   ]
+  }
+ ]
+}

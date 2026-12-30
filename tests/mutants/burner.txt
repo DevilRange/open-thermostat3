@@ -1,0 +1,505 @@
+# Mistakes in burner protection (docs/features/F05-burner-protection.md) that the tests have to notice. Format: tools/check/mutate.py.
+
+## limit: one pass of stepping aside clears it
+core/src/burner_protection.cpp
+-    } else {
+-        rules_ = {};
+-    }
+-    last_target_c_ = pass.target_c;
++    } else {
++        rules_ = {};
++        limit_ = {};
++    }
++    last_target_c_ = pass.target_c;
+
+## limit: 61 minutes
+core/src/burner_hold_limit.cpp
+-constexpr std::uint32_t kMostHeldMs = 60 * kMinuteMs;
++constexpr std::uint32_t kMostHeldMs = 61 * kMinuteMs;
+
+## limit: 4 minutes in a room that is too cool
+core/src/burner_hold_limit.cpp
+-constexpr std::uint32_t kMostColdMs = 3 * kMinuteMs;
++constexpr std::uint32_t kMostColdMs = 4 * kMinuteMs;
+
+## limit: 9 minutes aside
+core/src/burner_hold_limit.cpp
+-constexpr std::uint32_t kAsideAfterHeldMs = 10 * kMinuteMs;
++constexpr std::uint32_t kAsideAfterHeldMs = 9 * kMinuteMs;
+
+## limit: 59 minutes aside after a cold room
+core/src/burner_hold_limit.cpp
+-constexpr std::uint32_t kAsideAfterColdMs = 60 * kMinuteMs;
++constexpr std::uint32_t kAsideAfterColdMs = 59 * kMinuteMs;
+
+## limit: short gaps do not count
+core/src/burner_hold_limit.cpp
+-    held_ms_ = sum_of(held_ms_, sum_of(gap_ms, pass.step_ms));
++    held_ms_ = sum_of(held_ms_, sum_of(gap_ms * 0, pass.step_ms));
+
+## limit: a gap of any length counts
+core/src/burner_hold_limit.cpp
+-    const std::uint32_t gap_ms = held_ms_ > 0 && gap_ms_ < kShortGapMs ? gap_ms_ : 0;
++    const std::uint32_t gap_ms = held_ms_ > 0 ? gap_ms_ : 0;
+
+## limit: old minutes are never forgotten
+core/src/burner_hold_limit.cpp
+-        if (gap_ms_ >= kLongGapMs) {
+-            held_ms_ = 0;
+-        }
+
+## limit: a gap forgets the cold minutes
+core/src/burner_hold_limit.cpp
+-            held_ms_ = 0;
+-        }
+-        return false;
++            held_ms_ = 0;
++        }
++        cold_ms_ = 0;
++        return false;
+
+## limit: heat that passed does not clear the minutes
+core/src/burner_hold_limit.cpp
+-    if (!pass.wants_hold || aside_ != AsideCase::None) {
+-        held_ms_ = 0;
+-        cold_ms_ = 0;
+-        return false;
++    if (!pass.wants_hold || aside_ != AsideCase::None) {
++        return false;
+
+## limit: the time aside stands still in a room that is warm enough
+core/src/burner_protection.cpp
+-    limit_.count_down(step_ms);
++    limit_.count_down(wants_heat(pass) ? step_ms : 0);
+
+## limit: the foretold time forgets a gap
+core/src/burner_hold_limit.cpp
+-    const std::uint32_t used_ms = sum_of(held_ms_, gap_ms_ < kShortGapMs ? gap_ms_ : 0);
++    const std::uint32_t used_ms = held_ms_;
+
+## rule 1: hot water does not end a burn
+core/src/burner_protection.cpp
+-        rules_.lit = false;
+-        rules_.burning = false;
+-        rules_.after_water = true;
++        rules_.burning = false;
++        rules_.after_water = true;
+
+## rule 1: burns after hot water like all others
+core/src/burner_protection.cpp
+-        rules_.after_water = true;
++        rules_.after_water = false;
+
+## rule 2: over at the first pass without a flame
+core/src/burner_protection.cpp
+-    constexpr std::uint32_t kOverAfterMs = 30 * kSecondMs;
++    constexpr std::uint32_t kOverAfterMs = 1 * kSecondMs;
+
+## rule 2: a flame counts while heat is held back
+core/src/burner_protection.cpp
+-    if (heating_flame && rules_.asking) {
++    if (heating_flame) {
+
+## rule 2: `ch_active` not looked at
+core/src/burner_protection.cpp
+-    const bool heating_flame = pass.boiler.flame && pass.boiler.ch_active && !pass.boiler.dhw_active;
++    const bool heating_flame = pass.boiler.flame && !pass.boiler.dhw_active;
+
+## rule 2: burns from 10 s on
+core/src/burner_protection.cpp
+-    constexpr std::uint32_t kShortestBurnMs = 15 * kSecondMs;
++    constexpr std::uint32_t kShortestBurnMs = 10 * kSecondMs;
+
+## rule 2: the rest counts from its start, not from the last flame
+core/src/burner_protection.cpp
+-        rules_.rest_from_ms = rules_.flame_last_ms;
++        rules_.rest_from_ms = rules_.flame_last_ms + (30 * kSecondMs);
+
+## rule 2: a rest just below the comfort limit
+core/src/burner_protection.cpp
+-    if (may_rest && too_cool_k < level.limit_k - kNearLimitK && rest_ms(level) >= kShortestRestMs) {
++    if (may_rest && too_cool_k < level.limit_k && rest_ms(level) >= kShortestRestMs) {
+
+## rule 3: the room does not end the rest
+core/src/burner_protection.cpp
+-    if (too_cool_k >= level.limit_k) {
+-        rules_.resting = false;
++    if (too_cool_k >= level.limit_k + 1.0F) {
++        rules_.resting = false;
+
+## rule 4: a raise of 0.1 K is overlooked
+core/src/burner_protection.cpp
+-    constexpr float kRaisedK = 0.05F;  // as float, many steps of 0.1 K are smaller than 0.1
++    constexpr float kRaisedK = 0.1F;
+
+## rule 4: a raised target does not end the burn
+core/src/burner_protection.cpp
+-        rules_.resting = false;
+-        rules_.burning = false;
+-        rules_.asking = true;
++        rules_.resting = false;
++        rules_.asking = true;
+
+## rule 6: the margin may be more than half of the range
+core/src/burner_protection.cpp
+-    constexpr float kMostOfRange = 0.5F;
++    constexpr float kMostOfRange = 1.0F;
+
+## rule 6: the lifting to CH min counts for the margin
+core/src/burner_protection.cpp
+-    if (pass.wanted_c >= starts_at_c(pass, level)) {
++    if (pass.flow_c >= starts_at_c(pass, level)) {
+
+## rule 6: heat that flows is taken away below the margin
+core/src/burner_protection.cpp
+-    if (rules_.resting || rules_.asking) {
++    if (rules_.resting || (rules_.asking && pass.wanted_c >= starts_at_c(pass, level))) {
+
+## notes: the room that ends the wait is not named
+core/src/burner_protection.cpp
+-        return Release::RoomTooCool;
+-    }
+-    if (pass.wanted_c >= starts_at_c(pass, level)) {
++        return Release::None;
++    }
++    if (pass.wanted_c >= starts_at_c(pass, level)) {
+
+## rule 6: the room does not end the wait
+core/src/burner_protection.cpp
+-    if (!uses_pid(pass)) {
+-        return Release::None;  // only a rest can have held back
+-    }
+-    if (too_cool_k >= level.limit_k) {
++    if (!uses_pid(pass)) {
++        return Release::None;  // only a rest can have held back
++    }
++    if (too_cool_k >= level.limit_k + 1.0F) {
+
+## switching points moved up do not count
+core/src/burner_protection.cpp
+-    return pass.target_c - pass.room_c + points_moved_up_k(pass);
++    return pass.target_c - pass.room_c;
+
+## a switching point that is not a number passes
+core/src/burner_protection.cpp
+-    return std::isfinite(on_k + off_k) ? std::max({0.0F, on_k, off_k}) : on_k + off_k;
++    return std::max({0.0F, on_k, off_k});
+
+## aside: the state of the rules stays
+core/src/burner_protection.cpp
+-    } else {
+-        rules_ = {};
+-    }
+-    last_target_c_ = pass.target_c;
++    }
++    last_target_c_ = pass.target_c;
+
+## aside: a time jump is not noticed
+core/src/burner_protection.cpp
+-        Line{AsideCase::TimeJump, step_ms > kLongestStepMs},
++        Line{AsideCase::TimeJump, false},
+
+## aside: old answers do not count
+core/src/burner_protection.cpp
+-        Line{AsideCase::NoAnswer, now.link_lost || now.status_is_old},
++        Line{AsideCase::NoAnswer, now.link_lost},
+
+## link: DATA-INVALID makes old bits fresh
+core/src/ot_link.cpp
+-        if (frame.data_id == data_id::kStatus && is_acknowledge(frame.type)) {
++        if (frame.data_id == data_id::kStatus) {
+
+## link: old bits become fresh when the clock comes round
+core/src/ot_link.cpp
+-    link.status.update(now_ms);
+
+## link: only confirmed bits count
+core/src/ot_answers.cpp
+-    const std::uint8_t latest = boiler.last_status.value_or(0);
++    const std::uint8_t latest = 0;
+
+## off: the state stays
+core/src/controller.cpp
+-        protection_ = {};  // nothing from before may go on after it was off
+
+## off: an unknown level counts as the highest
+core/src/burner_protection.cpp
+-    if (settings.level == 0 || settings.level > kLevels.size()) {
+-        return std::nullopt;
+-    }
+-    ProtectionLevel level = kLevels.at(std::size_t{settings.level} - 1);
++    if (settings.level == 0) {
++        return std::nullopt;
++    }
++    ProtectionLevel level = kLevels.at(std::min(std::size_t{settings.level}, kLevels.size()) - 1);
+
+## call: Hybrid is protected too
+core/src/burner_protection.cpp
+-        Line{AsideCase::Hybrid, pass.algorithm == Algorithm::Hybrid},
++        Line{AsideCase::Hybrid, false},
+
+## notes: rest over before room too cool
+core/src/burner_protection.cpp
+-    if (is_raised) {
+-        return Release::TargetRaised;
+-    }
+-    if (rest == Release::None) {
+-        return demand;
+-    }
++    if (rest == Release::None) {
++        return is_raised ? Release::TargetRaised : demand;
++    }
+
+## diary: gaps in the demand end a pause at once
+core/src/burner_diary.cpp
+-        if (pause_.gap_ms >= kLongestGapMs) {
++        if (pause_.gap_ms > 0) {
+
+## diary: shown from the first pass on
+core/src/burner_diary.cpp
+-    if (!pause_.is_shown && pause_.held_ms > kShownAfterMs) {
++    if (!pause_.is_shown) {
+
+## diary: always the end of the rest
+core/src/burner_diary.cpp
+-    const bool only_rests = pause_.is_resting && !pause_.is_below_margin;
++    const bool only_rests = pause_.is_resting;
+
+## diary: the time jumps back at once
+core/src/burner_diary.cpp
+-        pause_.is_below_margin = pause_.is_below_margin && pause_.at_margin_ms < kSteadyMs;
++        pause_.is_below_margin = false;
+
+## diary: burns after hot water count
+core/src/burner_burns.cpp
+-    return length_ms_ >= kShortestMs && !began_after_water_;
++    return length_ms_ >= kShortestMs;
+
+## diary: hot water does not end a burn
+core/src/burner_burns.cpp
+-    if (!boiler.dhw_active && !has_elapsed(now_ms, flame_last_ms_, kOverAfterMs)) {
++    if (!has_elapsed(now_ms, flame_last_ms_, kOverAfterMs)) {
+
+## diary: the running hour counts
+core/src/burner_burns.cpp
+-    for (const Hour& hour : std::span(hours_).last(kFullHours)) {
++    for (const Hour& hour : std::span(hours_).first(kFullHours)) {
+
+## diary: a new reason restarts the time aside
+core/src/burner_diary.cpp
+-    if (aside != AsideCase::None && state_.notes.aside == AsideCase::None) {
++    if (aside != AsideCase::None && state_.notes.aside != aside) {
+
+## settings: a rest of 5 minutes is taken
+core/include/ot3/control_settings.h
+-    static constexpr std::uint8_t kShortestRestMinutes = 10;
++    static constexpr std::uint8_t kShortestRestMinutes = 5;
+
+## off: a level of 0 counts as gentle
+core/src/burner_protection.cpp
+-    if (settings.level == 0 || settings.level > kLevels.size()) {
+-        return std::nullopt;
+-    }
+-    ProtectionLevel level = kLevels.at(std::size_t{settings.level} - 1);
++    if (settings.level > kLevels.size()) {
++        return std::nullopt;
++    }
++    ProtectionLevel level = kLevels.at(std::max(std::size_t{settings.level}, std::size_t{1}) - 1);
+
+## call: holding back resets the integral of the PID
+core/src/controller.cpp
+-        state.is_held_back = true;
++        state.is_held_back = true;
++        pid_.set_integral(pid_.bounds().lower_c);
+
+## call: heat is held back in the report only
+core/src/controller.cpp
+-        flow_c_ = kIdleFlowC;
+-    }
+-    if (diary_ != nullptr) {
++    }
++    if (diary_ != nullptr) {
+
+## call: a full display part changes the decision
+core/src/controller.cpp
+-    if (diary_ != nullptr) {
++    if (diary_ != nullptr) {
++        if (diary_->report().pause_count == BurnerReport::kMostPauses) {
++            protection_ = {};
++        }
+
+## call: without a display part nothing is held back
+core/src/controller.cpp
+-    } else if (protection_.holds_back(pass, *level, state.notes)) {
++    } else if (protection_.holds_back(pass, *level, state.notes) && diary_ != nullptr) {
+
+## diary: the time moves along when the 60 minutes run out in a gap
+core/src/burner_diary.cpp
+-    } else if ((!only_rests || notes.resting) && notes.limit_left_ms > 0) {
++    } else if (!only_rests || notes.resting) {
+
+## early start: pending as long as OptimumStart runs
+core/src/schedule.cpp
+-    return point.has_value() && unix_s <= point->unix_s && !paused_ && settings.get<Id::OptStart>() &&
+-           next_point(settings, unix_s).state == NextPoint::State::Known;
++    static_cast<void>(settings);
++    static_cast<void>(unix_s);
++    return point.has_value();
+
+## early start: pending after the time of its point
+core/src/schedule.cpp
+-    return point.has_value() && unix_s <= point->unix_s && !paused_ && settings.get<Id::OptStart>() &&
+-           next_point(settings, unix_s).state == NextPoint::State::Known;
++    return point.has_value() && !paused_ && settings.get<Id::OptStart>() &&
++           next_point(settings, unix_s).state == NextPoint::State::Known;
+
+## early start: pending during a hold
+core/src/schedule.cpp
+-    return point.has_value() && unix_s <= point->unix_s && !paused_ && settings.get<Id::OptStart>() &&
+-           next_point(settings, unix_s).state == NextPoint::State::Known;
++    return point.has_value() && unix_s <= point->unix_s && settings.get<Id::OptStart>() &&
++           next_point(settings, unix_s).state == NextPoint::State::Known;
+
+## early start: pending after it was switched off
+core/src/schedule.cpp
+-    return point.has_value() && unix_s <= point->unix_s && !paused_ && settings.get<Id::OptStart>() &&
+-           next_point(settings, unix_s).state == NextPoint::State::Known;
++    return point.has_value() && unix_s <= point->unix_s && !paused_ && next_point(settings, unix_s).state == NextPoint::State::Known;
+
+## early start: pending without a schedule
+core/src/schedule.cpp
+-    return point.has_value() && unix_s <= point->unix_s && !paused_ && settings.get<Id::OptStart>() &&
+-           next_point(settings, unix_s).state == NextPoint::State::Known;
++    return point.has_value() && unix_s <= point->unix_s && !paused_ && settings.get<Id::OptStart>();
+
+## length: counted from a raised target
+core/src/burner_protection.cpp
+-        rules_.is_long_burn ? kLongBurnMs : elapsed_ms(rules_.flame_last_ms, rules_.lit_from_ms);
++        rules_.is_long_burn ? kLongBurnMs : elapsed_ms(rules_.flame_last_ms, rules_.burn_from_ms);
+
+## length: a raise after the flame went off leaves it out
+core/src/burner_protection.cpp
+-    if (!rules_.lit) {
+-        return;
+-    }
++    if (!rules_.lit || !rules_.burning) {
++        return;
++    }
+
+## length: hot water changes rest and margin
+core/src/burner_protection.cpp
+-        rules_.after_water = true;
++        rules_.after_water = true;
++        rules_.rest_part = 0;
++        rules_.margin_part = 0;
+
+## length: a raised target takes a burn its exemption after hot water
+core/src/burner_protection.cpp
+-        rules_.burn_after_water = rules_.after_water;
+-    }
+-    rules_.is_long_burn = rules_.is_long_burn || has_elapsed(now_ms, rules_.lit_from_ms, kLongBurnMs);
+-    if (!rules_.burning) {
++    }
++    rules_.is_long_burn = rules_.is_long_burn || has_elapsed(now_ms, rules_.lit_from_ms, kLongBurnMs);
++    if (!rules_.burning) {
++        rules_.burn_after_water = rules_.after_water;
+
+## length: the product in 32 bits
+core/src/burner_protection.cpp
+-    return static_cast<std::uint32_t>(std::uint64_t{level.rest_ms} * rules_.rest_part / kWhole);
++    return level.rest_ms * rules_.rest_part / kWhole;
+
+## length: rests of 5 minutes too
+core/src/burner_protection.cpp
+-    constexpr std::uint32_t kShortestRestMs = 10 * kMinuteMs;  // the boiler's own waiting time does it then
++    constexpr std::uint32_t kShortestRestMs = 5 * kMinuteMs;
+
+## ending: read one pass too late
+core/src/burner_protection.cpp
+-        rules_.by_boiler = rules_.asking;  // the last pass still let heat through
++        rules_.by_boiler = wants_heat(pass);
+
+## ending: only the last burn decides
+core/src/burner_protection.cpp
+-        rules_.no_margin = rules_.by_boiler || rules_.cut_out;
++        rules_.no_margin = rules_.by_boiler;
+
+## ending: a rest forgets that the boiler ended a burn
+core/src/burner_protection.cpp
+-        rules_.resting = true;
++        rules_.resting = true;
++        rules_.cut_out = false;
+
+## ending: remembered for good
+core/src/burner_protection.cpp
+-    if (wants_heat(pass) && !rules_.heat_before) {
+-        rules_.cut_out = false;
+-    }
+
+## margin: its part taken after the smaller of the two
+core/src/burner_protection.cpp
+-    const float margin_k = level.margin_k * (static_cast<float>(rules_.margin_part) / static_cast<float>(kWhole));
+-    return pass.lowest_c + std::min(margin_k, (pass.highest_c - pass.lowest_c) * kMostOfRange);
++    const float part = static_cast<float>(rules_.margin_part) / static_cast<float>(kWhole);
++    return pass.lowest_c + (part * std::min(level.margin_k, (pass.highest_c - pass.lowest_c) * kMostOfRange));
+
+## watch: cleared by stepping aside
+core/src/burner_protection.cpp
+-    } else {
+-        rules_ = {};
+-    }
+-    last_target_c_ = pass.target_c;
++    } else {
++        rules_ = {};
++        watch_ = {};
++    }
++    last_target_c_ = pass.target_c;
+
+## watch: a good rest does not forget the bad one before
+core/src/burner_room_watch.cpp
+-        watching_ = false;
+-        bad_in_a_row_ = 0;
+-    }
++        watching_ = false;
++    }
+
+## watch: also after a rest that a raised target ended
+core/src/burner_protection.cpp
+-    if (is_raised) {
+-        return Release::TargetRaised;
+-    }
+-    if (rest == Release::None) {
++    if (is_raised) {
++        watch_.begin(pass.now_ms, pass.target_c);
++        return Release::TargetRaised;
++    }
++    if (rest == Release::None) {
+
+## watch: hot water does not end it
+core/src/burner_protection.cpp
+-        .is_without_verdict = steps_aside || pass.boiler.dhw_active,
++        .is_without_verdict = steps_aside,
+
+## watch: bad from 0.2 K on
+core/src/burner_room_watch.cpp
+-    constexpr float kLeastBadK = 0.25F;
++    constexpr float kLeastBadK = 0.2F;
+
+## day aside: 23 hours
+core/src/burner_hold_limit.cpp
+-constexpr std::uint32_t kDayAsideMs = 24 * 60 * kMinuteMs;
++constexpr std::uint32_t kDayAsideMs = 23 * 60 * kMinuteMs;
+
+## day aside: another level ends it
+core/src/burner_protection.cpp
+-    limit_.count_down(step_ms);
++    limit_.count_down(level.margin_k > 2.0F ? ~0U : step_ms);
+
+## length: a flame of 49.7 days counts as a short burn
+core/src/burner_protection.cpp
+-        rules_.is_long_burn ? kLongBurnMs : elapsed_ms(rules_.flame_last_ms, rules_.lit_from_ms);
++        elapsed_ms(rules_.flame_last_ms, rules_.lit_from_ms);
+
+## length: a burn after a long one counts as long
+core/src/burner_protection.cpp
+-        rules_.is_long_burn = false;

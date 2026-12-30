@@ -1,0 +1,8 @@
+# On top of firmware/sdkconfig.defaults. The emulator's model of octal PSRAM takes the write command of the flash for its own, therefore quad PSRAM.
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=n
+CONFIG_ETH_USE_OPENETH=y
+CONFIG_SPIRAM_MODE_OCT=n
+CONFIG_SPIRAM_MODE_QUAD=y
+CONFIG_BT_ENABLED=n
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="../../../firmware/partitions.csv"

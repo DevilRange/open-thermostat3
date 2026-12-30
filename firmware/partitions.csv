@@ -1,0 +1,8 @@
+# Partition table of the original (spec 05a, 2.4). Units in the field have it and an update cannot change it.
+# Name,   Type, SubType,  Offset,   Size
+nvs,      data, nvs,      0x9000,   0x5000
+otadata,  data, ota,      0xe000,   0x2000
+app0,     app,  ota_0,    0x10000,  0x3d0000
+app1,     app,  ota_1,    0x3e0000, 0x3d0000
+nvs1,     data, nvs,      0x7b0000, 0x40000
+coredump, data, coredump, 0x7f0000, 0x10000

@@ -1,0 +1,11 @@
+# Random day 820, reduced. Ten seconds of Hybrid leave a lock behind. The next algorithm heats, but Hybrid still shows
+# the lock, because nobody asks it any more (spec 01, 4.7, case 5).
+seed 820
+duration 70429
+start 1794852970
+at 0 outside_mean_c -8
+at 0 room_start_c 12.5
+at 0 algorithm 2
+at 69510 algorithm 3
+at 69520 algorithm 2
+at 0 tick_ms 250

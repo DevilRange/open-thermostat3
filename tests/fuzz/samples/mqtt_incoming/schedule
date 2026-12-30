@@ -1,0 +1,2 @@
+B/cmnd/things/thermostat/properties/schedule
+{"skd":{"mo":[{"t":"07:00","v":21},{"t":"22:30","v":16.5}]},"skd_en":true}

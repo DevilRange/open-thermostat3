@@ -1,0 +1,11 @@
+# False alarm of a rule, 2026-12-29. After a change of the source the old failure stays until the new source is good or
+# has failed (spec 01, 8.4).
+seed 1864
+duration 152
+start 1802557796
+counter 4228767929
+at 0 heat_on_failure 1
+at 1 boiler_outside 3
+at 2 algorithm 1
+at 3 builtin_fault 1
+at 148 room_source 1

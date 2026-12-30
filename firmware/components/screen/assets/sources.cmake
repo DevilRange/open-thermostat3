@@ -1,0 +1,26 @@
+set(OT3_SCREEN_ASSETS
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_icon_cool.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_icon_heat.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_icon_manual.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_icon_off.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_icon_water.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_icon_menu.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_icon_add.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_icon_delete.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_icon_refresh.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_arrow_left.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_arrow_right.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_sensor_builtin.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_sensor_external.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_sensor_mqtt.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_sensor_bluetooth.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_menu_schedule.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_menu_wifi.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_menu_display.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_menu_sysinfo.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_menu_reset.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_bar_wifi.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_bar_bluetooth.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_bar_opentherm.c
+    ${CMAKE_CURRENT_LIST_DIR}/ot3_digits_large.c
+)

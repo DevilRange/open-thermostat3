@@ -1,0 +1,8 @@
+# Random day 45, shortened: hot water is switched on while the line is dead. The word that is being sent again keeps its old
+# content for up to 60 s (spec 02, 4.5 and 4.12).
+seed 45
+duration 900
+start 1806191000
+at 0 hot_water 0
+at 300 line 2
+at 440 hot_water 1

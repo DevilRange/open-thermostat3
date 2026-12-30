@@ -1,0 +1,45 @@
+{
+ "scenario": "touch-ft6xxx",
+ "what": "Touch controller FT6xxx: start, then a finger for 200 ms. Only touch and I2C",
+ "firmware": "3.0.0",
+ "evidence": "E",
+ "made_by": "tools/re/gen_vectors_05e.py",
+ "limits": "Code takes no time; delays, time-outs and simulated devices do. The order between tasks is one possible order. Answers of devices and network are simulated.",
+ "order_between_tasks": [],
+ "tasks": {
+  "main": [
+   [0, "gpio_sleep_sel_dis", {"gpio": 17}],
+   [0, "gpio_sleep_sel_dis", {"gpio": 18}],
+   [0, "vTaskDelay", {"ms": 10}],
+   [10, "vTaskDelay", {"ms": 10}],
+   ["repeat", 13, 51, [
+    [870, "i2c_master_transmit_receive", {"address": 72, "tx": "02", "length": 6, "timeout_ms": 100, "rx": "000000000000"}]
+   ]],
+   [1533, "i2c_master_transmit_receive", {"address": 72, "tx": "02", "length": 6, "timeout_ms": 100, "rx": "0100f000f000"}],
+   [1584, "i2c_master_transmit_receive", {"address": 72, "tx": "02", "length": 6, "timeout_ms": 100, "rx": "0100f000f000"}],
+   [1635, "i2c_master_transmit_receive", {"address": 72, "tx": "02", "length": 6, "timeout_ms": 100, "rx": "0100f000f000"}],
+   [1686, "i2c_master_transmit_receive", {"address": 72, "tx": "02", "length": 6, "timeout_ms": 100, "rx": "0100f000f000"}],
+   [1737, "i2c_master_transmit_receive", {"address": 72, "tx": "02", "length": 6, "timeout_ms": 100, "rx": "000000000000"}],
+   [1788, "i2c_master_transmit_receive", {"address": 72, "tx": "02", "length": 6, "timeout_ms": 100, "rx": "000000000000"}],
+   [1839, "i2c_master_transmit_receive", {"address": 72, "tx": "02", "length": 6, "timeout_ms": 100, "rx": "000000000000"}],
+   [1890, "i2c_master_transmit_receive", {"address": 72, "tx": "02", "length": 6, "timeout_ms": 100, "rx": "000000000000"}]
+  ],
+  "Display Setup": [
+   [122, "i2c_new_master_bus", {"port": 0, "sda": 17, "scl": 18, "clk_source": 11, "glitch_ignore": 7, "intr_priority": 0, "queue": 0, "pull_up": 1, "critical_section": 1}],
+   [122, "i2c_master_probe", {"address": 20, "timeout_ms": 50, "result": "no answer"}],
+   [122, "i2c_master_probe", {"address": 93, "timeout_ms": 50, "result": "no answer"}],
+   [122, "i2c_master_probe", {"address": 72, "timeout_ms": 50}],
+   [311, "i2c_master_bus_add_device", {"address": 72, "address_bits": 7, "scl_hz": 400000, "scl_wait_us": 0, "flags": 0}],
+   [311, "gpio_config", {"gpio": 38, "mode": "input", "pull_up": 0, "pull_down": 0, "interrupt": "disable"}],
+   [311, "gpio_set_intr_type", {"gpio": 38, "interrupt": "disable"}],
+   [311, "gpio_config", {"gpio": 10, "mode": "output", "pull_up": 0, "pull_down": 0, "interrupt": "disable"}],
+   [311, "gpio_set_intr_type", {"gpio": 10, "interrupt": "disable"}],
+   [311, "gpio_set_level", {"gpio": 10, "level": 0}],
+   [311, "vTaskDelay", {"ms": 10}],
+   [321, "gpio_set_level", {"gpio": 10, "level": 1}],
+   [321, "vTaskDelay", {"ms": 500}],
+   [821, "gpio_config", {"gpio": 10, "mode": "input", "pull_up": 1, "pull_down": 0, "interrupt": "disable"}],
+   [821, "gpio_set_intr_type", {"gpio": 10, "interrupt": "disable"}]
+  ]
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "scenario": "ota-failed",
+ "what": "Update by download whose image is refused (ESP_ERR_OTA_VALIDATE_FAILED): from the request at 11 s to 36 s, only update, storage and tasks",
+ "firmware": "3.0.0",
+ "evidence": "E",
+ "made_by": "tools/re/gen_vectors_05e.py",
+ "limits": "Code takes no time; delays, time-outs and simulated devices do. The order between tasks is one possible order. Answers of devices and network are simulated.",
+ "order_between_tasks": [],
+ "tasks": {
+  "main": [
+   [11026, "xTaskCreatePinnedToCore", {"name": "OTA", "stack": 8192, "priority": 5, "core": null}]
+  ],
+  "OTA": [
+   [11026, "nvs_set_str", {"key": "OtaMark", "value": "3.0.1"}],
+   [11026, "nvs_commit", {"namespace": "ot-thermostat"}],
+   [11026, "vTaskDelay", {"ms": 1000}],
+   [12026, "esp_https_ota_begin", {"url": "https://diyless.com/firmware/update?productId=opentherm-thermostat3&v=3.0.1", "timeout_ms": 10000, "buffer_size": 1024, "keep_alive": 1, "bulk_flash_erase": 0, "partial_http_download": 1, "max_http_request_size": 4096}],
+   ["repeat", 21, 500, [
+    [13026, "esp_https_ota_perform"]
+   ]],
+   [23526, "esp_https_ota_abort"],
+   [23526, "vTaskDelay", {"ms": 2500}],
+   [26026, "esp_restart"]
+  ],
+  "ha-mqtt": [
+   [11250, "vTaskDelete", {"name": "ha-mqtt"}]
+  ],
+  "Telemetry": [
+   [11250, "vTaskDelete", {"name": "Telemetry"}]
+  ]
+ }
+}

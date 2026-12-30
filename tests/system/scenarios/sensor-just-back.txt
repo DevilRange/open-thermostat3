@@ -1,0 +1,10 @@
+# False alarm of a rule with the real core, 2026-12-29. A sensor that has just come back needs two polls until it counts.
+seed 213
+duration 219
+start 1810099932
+counter 4235858794
+at 0 boiler_outside 1
+at 0 algorithm 1
+at 0 heat_on_failure 1
+at 1 builtin_fault 1
+at 215 builtin_fault 0

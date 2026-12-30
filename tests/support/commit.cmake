@@ -1,0 +1,15 @@
+# Library `commit_of_program` (commit.h). The commit is asked for at every build, not only when CMake runs; the file changes only with it.
+if(CMAKE_SCRIPT_MODE_FILE)
+    execute_process(COMMAND git -C ${SOURCE} describe --always --abbrev=8 --dirty --exclude=* OUTPUT_VARIABLE commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    file(CONFIGURE OUTPUT ${TARGET} CONTENT "#include \"commit.h\"\n\nconst char* ot3::test::commit_of_program() {\n    return \"@commit@\";\n}\n" @ONLY)
+    return()
+endif()
+if(TARGET commit_of_program)
+    return()
+endif()
+set(commit_source "${PROJECT_BINARY_DIR}/commit.cpp")
+add_custom_target(ask_for_commit BYPRODUCTS "${commit_source}"
+                  COMMAND ${CMAKE_COMMAND} -DSOURCE=${PROJECT_SOURCE_DIR} -DTARGET=${commit_source} -P ${CMAKE_CURRENT_LIST_FILE})
+add_library(commit_of_program STATIC "${commit_source}")
+add_dependencies(commit_of_program ask_for_commit)
+target_include_directories(commit_of_program PUBLIC "${CMAKE_CURRENT_LIST_DIR}")

@@ -1,0 +1,10 @@
+# As random day 1353, shortened. Hybrid is chosen while the boiler's answers are lost. When they come back, its condensing guard
+# begins at once with the warm return, some seconds before the judge looks at it.
+seed 1353
+duration 1960
+start 1810113903
+at 0 room_start_c 19
+at 0 boiler_max_c 70
+at 1800 line 1
+at 1900 algorithm 3
+at 1901 line 0

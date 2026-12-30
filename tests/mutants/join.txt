@@ -1,0 +1,324 @@
+# Mistakes at the seams of the joined core (S01 to S33) and every fix of the link switched off at its place (NEVER ...). Format: tools/check/mutate.py.
+
+## NEVER B01 adapter
+core/src/ot_link.cpp
+-        .adapter = LinkAdapter(deviations.wrap_safe_timers),
++        .adapter = LinkAdapter(false),
+
+## NEVER B01 log clock
+core/src/ot_link.cpp
+-        .log_clock = LogClock(deviations.wrap_safe_timers),
++        .log_clock = LogClock(false),
+
+## NEVER B07
+core/src/ot_link.cpp
+-        .dhw_boost = DhwBoost(deviations.boost_ends_for_good),
++        .dhw_boost = DhwBoost(false),
+
+## NEVER B10
+core/src/ot_link.cpp
+-        .capabilities = CapabilityMap(deviations.no_quarantine_for_steady_values),
++        .capabilities = CapabilityMap(false),
+
+## NEVER B11 link
+core/src/ot_link.cpp
+-        if (link.deviations.boiler_zero_is_a_value && shows_outside_sensor(frame)) {
++        if (false && shows_outside_sensor(frame)) {
+
+## NEVER B11 control
+core/src/outside_temperature.cpp
+-    if (!deviations.boiler_zero_is_a_value) {
++    if (true) {
+
+## NEVER B13 ID 24
+core/src/ot_link.cpp
+-        .leave_out_room_temperature = link.deviations.works_without_room_value && !request.room_known,
++        .leave_out_room_temperature = false && !request.room_known,
+
+## NEVER B13 control
+core/src/controller.cpp
+-    if (orders.room.valid || deviations_.works_without_room_value) {
++    if (orders.room.valid) {
+
+## NEVER B17 link
+core/include/ot3/ot_setpoint_writers.h
+-        : low_limit_is_none_(deviations.ch_max_10_is_none), restores_limit_(deviations.restore_ch_limit) {}
++        : low_limit_is_none_(deviations.ch_max_10_is_none && false), restores_limit_(deviations.restore_ch_limit) {}
+
+## NEVER B17 control
+core/src/flow_limits.cpp
+-    if (deviations_.ch_max_10_is_none && ch_max_ <= kLowestLimit) {
++    if (false && ch_max_ <= kLowestLimit) {
+
+## NEVER B18
+core/src/ot_setpoint_writers.cpp
+-    : may_be_left_out_(deviations.no_dhw_setpoint_while_off), boost_never_lowers_(deviations.boost_never_lowers) {
++    : may_be_left_out_(false), boost_never_lowers_(deviations.boost_never_lowers) {
+
+## NEVER B79
+core/include/ot3/ot_setpoint_writers.h
+-        : low_limit_is_none_(deviations.ch_max_10_is_none), restores_limit_(deviations.restore_ch_limit) {}
++        : low_limit_is_none_(deviations.ch_max_10_is_none), restores_limit_(deviations.restore_ch_limit && false) {}
+
+## NEVER B80
+core/src/ot_link.cpp
+-        evaluate_answer(frame, link.deviations, link.boiler);
++        evaluate_answer(frame, {.invalid_data_is_no_value = false}, link.boiler);
+
+## NEVER B82
+core/src/ot_setpoint_writers.cpp
+-    : may_be_left_out_(deviations.no_dhw_setpoint_while_off), boost_never_lowers_(deviations.boost_never_lowers) {
++    : may_be_left_out_(deviations.no_dhw_setpoint_while_off), boost_never_lowers_(false) {
+
+## NEVER B83
+core/src/ot_link.cpp
+-        .presence = BoilerPresence(now_ms, deviations.lost_until_answered),
++        .presence = BoilerPresence(now_ms, false),
+
+## S01 selected algorithm not kept for the integral
+core/src/boiler_side.cpp
+-    selected_algorithm_ = orders.heating.algorithm;
+
+## S02 link gets the highest flow setpoint before the control has it
+core/src/boiler_side.cpp
+-    controller_.take_over(orders);
+     legionella_.apply(orders.hot_water);
+     link::apply_settings(
+         link_,
+         {
+             .master_id = orders.boiler.master_id,
+             .max_ch_setpoint_c = static_cast<std::uint8_t>(std::max(controller_.limits().ch_max(), std::int8_t{0})),
+             // The user's; follow_modulation_limit() puts Hybrid's in place before anything uses it.
+             .max_modulation_percent = orders.boiler.max_modulation_percent,
+             .repeat_max_modulation = orders.boiler.repeat_max_modulation,
+             .dhw_setpoint_c = orders.hot_water.setpoint_c,
+             .finds_exhaust_format = orders.boiler.finds_exhaust_format,
+         });
++    controller_.take_over(orders);
+
+## S03 legionella check with the settings from before
+core/src/boiler_side.cpp
++    const LegionellaRun::Check check = check_legionella(now_ms, time);
+     if (orders.revision != revision_) {
+         take_over(orders);
+     }
+     PassResult result;
+     if (!has_orders()) {
+         result.link.sleep_ms = kWaitForOrdersMs;
+         return result;
+     }
+-    result.legionella = check_legionella(now_ms, time);
++    result.legionella = check;
+
+## S04 control does not hear that the boiler is lost
+core/src/boiler_side.cpp
+-            .lost = link_.presence.is_lost(now_ms),
++            .lost = false,
+
+## S05 control believes that every boiler can cool
+core/src/boiler_side.cpp
+-            .cooling_supported = link_.boiler.cooling_supported,
++            .cooling_supported = true,
+
+## S06 word built with the wishes from before the control pass
+core/src/boiler_side.cpp
+     const link::ControlWork work = link::begin_pass(link_, now_ms, input);
++    const link::ControlRequest before = request(hybrid);
+     if (work != link::ControlWork::None) {
+         const LinkState state{
+             .lost = link_.presence.is_lost(now_ms),
+             .cooling_supported = link_.boiler.cooling_supported,
+             .room_target_c = link_.room_target.target_c(),
+             .burn = link::burn_bits(link_.boiler),
+             .boiler_fault = link_.boiler.fault,
+             .status_is_old = link_.status.is_lost(now_ms),
+         };
+         controller_.run(now_ms, orders, state, hybrid);
+         follow_modulation_limit(orders.boiler, hybrid);  // before the word of this pass
+     }
+-    result.link = link::exchange(link_, now_ms, request(hybrid));
++    result.link = link::exchange(link_, now_ms, before);
+
+## S07 stored integral judged with a fixed cap
+core/src/boiler_side.cpp
+-    return {.selected = selected_algorithm_, .cap_c = controller_.limits().cap()};
++    return {.selected = selected_algorithm_, .cap_c = 80};
+
+## S08 integral read before the restored one is in place
+core/src/boiler_side.cpp
++    result.value = integral_to_store(controller_.algorithm_in_use(), controller_.pid().integral(), hybrid.trim());
+     if (const auto restored = integral_store_.restore(moment, rtc_copy, integral_use())) {
+         restore_integral(*restored, hybrid);
+     }
+-    result.value = integral_to_store(controller_.algorithm_in_use(), controller_.pid().integral(), hybrid.trim());
+
+## S09 stored value chosen by the setting, not by the algorithm of the last pass
+core/src/boiler_side.cpp
+-    result.value = integral_to_store(controller_.algorithm_in_use(), controller_.pid().integral(), hybrid.trim());
++    result.value = integral_to_store(selected_algorithm_, controller_.pid().integral(), hybrid.trim());
+
+## S10 limits of IDs 49 and 57 exchanged
+core/src/boiler_side.cpp
+-            {.ch_upper_c = link_.boiler.ch_upper_c, .max_setpoint_c = link_.boiler.max_ch_setpoint_c});
++            {.ch_upper_c = link_.boiler.max_ch_setpoint_c, .max_setpoint_c = link_.boiler.max_ch_setpoint_c});
+
+## S11 outside value valid although the boiler never sent one
+core/src/boiler_side.cpp
+-        .valid = link_.boiler.outside_c.state == link::ValueState::Valid,
++        .valid = link_.boiler.outside_c.state != link::ValueState::NoValue,
+
+## S12 shown bits ignore that the boiler is lost
+core/src/boiler_side.cpp
+-    return link::grant(controller_.requests(hybrid), link_.boiler, link_.presence.is_lost(now_ms));
++    return link::grant(controller_.requests(hybrid), link_.boiler, false && now_ms != 0);
+
+## S13 cooling level not handed to the link
+core/src/boiler_side.cpp
+-        .cooling_level_percent = controller_.cooling().level_percent(),
++        .cooling_level_percent = 20,
+
+## S14 hot water bit goes off while the boiler is lost
+core/src/ot_requests.cpp
+-    granted.hot_water = wishes.hot_water && boiler.dhw_present;
++    granted.hot_water = wishes.hot_water && boiler.dhw_present && !boiler_lost;
+
+## S15 link grants cooling to a boiler that cannot
+core/src/ot_requests.cpp
+-    granted.cooling = wishes.cooling && boiler.cooling_supported && !boiler_lost;
++    granted.cooling = wishes.cooling && !boiler_lost;
+
+## S16 a loss is not remembered
+core/src/ot_link.cpp
+-    link.presence.update(now_ms);
+
+## S17 an ended boost is not cleared
+core/src/ot_link.cpp
+-    link.dhw_boost.update(now_ms);
+
+## S18 room known to the link before it is filtered
+core/src/boiler_side.cpp
+-        .room_known = controller_.room().known(),
++        .room_known = true,
+
+## S19 second starts again after a moved target without a room value
+core/src/ot_link.cpp
+-    if (is_due || (target_moved && input.room_known)) {
++    if (is_due || target_moved) {
+
+## S20 hot-water setpoint of the settings not taken over
+core/src/ot_link.cpp
+-    link.settings.dhw_setpoint_c = settings.dhw_setpoint_c;
+
+## S21 new boiler: the outside sensor of the old one stays remembered
+core/src/ot_link.cpp
+-        link.boiler.outside_was_not_zero = false;
++        link.boiler.outside_was_not_zero = link.boiler.outside_was_not_zero || false;
+
+## S22 legionella settings not taken over
+core/src/boiler_side.cpp
+-    legionella_.apply(orders.hot_water);
+
+## S23 legionella run needs hot water instead of a tank
+core/src/boiler_side.cpp
+-                                                             .has_tank = link_.boiler.dhw_storage_tank,
++                                                             .has_tank = link_.boiler.dhw_present,
+
+## S24 cooling step before the heating step
+core/src/controller.cpp
+-    if (orders.room.valid || deviations_.works_without_room_value) {
+-        set_flow(now_ms, orders, link, hybrid);
+-    }
+     const bool cooling_possible =
+         mode_.cooling && link.cooling_supported && filter_.known() && !hybrid_call_ && !link.lost;
+     cooling_.step(now_ms, cooling_possible, filter_.value(), link.room_target_c);
++    if (orders.room.valid || deviations_.works_without_room_value) {
++        set_flow(now_ms, orders, link, hybrid);
++    }
+
+## S25 calibration not told that the boiler is lost
+core/src/controller.cpp
+-    if (hybrid.calibrating(pass.now_ms, link_lost)) {
++    if (hybrid.calibrating(pass.now_ms, false)) {
+
+## S26 next ID chosen with the conditions before the word was built
+core/src/ot_link.cpp
+no visible effect: the word changes only conditions of its own ID, and no ID follows itself in the schedule
+-    const std::uint32_t word = build_word_for(link, id, now_ms, request);
+-    link.ignored_words.on_new_word(id);
+-    link.schedule.advance(schedule_conditions(link, now_ms, request), link.capabilities);
++    link.ignored_words.on_new_word(id);
++    link.schedule.advance(schedule_conditions(link, now_ms, request), link.capabilities);
++    const std::uint32_t word = build_word_for(link, id, now_ms, request);
+
+## S27 whole degrees rounded in the shared function
+core/src/whole_degrees.cpp
+-    return static_cast<std::uint8_t>(static_cast<std::int64_t>(value_c));  // the low 8 bits
++    return static_cast<std::uint8_t>(static_cast<std::int64_t>(value_c + 0.5F));  // the low 8 bits
+
+## S28 outside sensor proved by a write acknowledge or DATA-INVALID
+core/src/ot_answers.cpp
+-    return answer.type == MessageType::ReadAck && answer.data_id == data_id::kOutsideTemperature && answer.data != 0;
++    return answer.data_id == data_id::kOutsideTemperature && answer.data != 0;
+
+## S29 answer that arrives with the report of the sensor is lost
+core/src/room_side.cpp
+no visible effect: after a complete frame the receiver is back in its start state anyway
+         light_ = report->light;
++        receiver_ = {};
+
+## S30 boost on demand always one hour
+core/src/boiler_side.cpp
+-    link_.dhw_boost.start(now_ms, minutes, setpoint_c);
++    link_.dhw_boost.start(now_ms, minutes > 0 ? 60 : 0, setpoint_c);
+
+## S31 link asks the control only when it is due, not when the target moves
+core/src/ot_link.cpp
+-    if (!is_due && !target_moved) {
++    if (!is_due) {
+
+## S32 trim restored but the PID too
+core/src/boiler_side.cpp
+         hybrid.restore_trim(integral.value);
++        controller_.restore_integral(integral.value);
+
+## S33 modulation limit starts its three words again with every setting
+core/src/ot_link.cpp
+-    if (link.settings.max_modulation_percent != limit_percent || link.settings.repeat_max_modulation != repeat) {
++    if (true) {
+
+## passes run before the first orders
+core/src/boiler_side.cpp
+-    if (!has_orders()) {
++    if (false) {
+         result.link.sleep_ms = kWaitForOrdersMs;
+
+## integral restored before the first orders
+core/src/boiler_side.cpp
+-    if (!has_orders()) {
++    if (false) {
+         return result;
+     }
+     if (early_message_.has_value()) {
+
+## the hourly record does not count as a changed setting (only in our own thread of both halves)
+tests/support/thermostat_core.h
+-            settings_pass(input, pass_ms, input.settings_changed || std::exchange(capabilities_changed_, false));
++            settings_pass(input, pass_ms, input.settings_changed);
+
+## modulation limit: Hybrid is not asked at the start of a pass
+core/src/boiler_side.cpp
+-    follow_modulation_limit(orders.boiler, hybrid);  // a calibration may have been started or cancelled
+
+## modulation limit: Hybrid is not asked after the control pass
+core/src/boiler_side.cpp
+-        follow_modulation_limit(orders.boiler, hybrid);  // before the word of this pass
+
+## modulation limit: held, but sent three times only
+core/src/boiler_side.cpp
+-    link::set_max_modulation(link_, limit.max_percent, limit.always_sent);
++    link::set_max_modulation(link_, limit.max_percent, settings.repeat_max_modulation);
+
+## modulation limit: what the calibration has found does not arrive
+core/src/boiler_side.cpp
+-    link_.health.set_modulation_limit_ignored(ignored);
++    static_cast<void>(ignored);

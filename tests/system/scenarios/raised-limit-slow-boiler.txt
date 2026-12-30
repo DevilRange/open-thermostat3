@@ -1,0 +1,11 @@
+# Random day 1291, shortened: as raised-limit-comes-late.txt, but with a boiler that answers after 900 ms, so that the old
+# limit from ID 57 comes back even later.
+seed 1291
+duration 1500
+start 1806191000
+at 0 mode 2
+at 0 boiler_max_c 60
+at 0 answer_ms 900
+at 0 ch_min_c 40
+at 0 ch_max_c 40
+at 600 ch_max_c 45

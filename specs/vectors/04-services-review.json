@@ -1,0 +1,9 @@
+{
+"about": "\"Maximum modulation 0\" while pulsing: a limit written while it is held",
+"firmware": "3.0.0",
+"made_by": "tools/re/gen_vectors_04.py, original machine code in the emulator",
+"floats": "\"hex bits=value\", the bits count",
+"data": {
+"maximum modulation 0 while pulsing": {"fields":["settings written before the call [max modulation, always send ID 14]","wanted","flow (44 before)","max modulation","always send ID 14","pwmId14Hold"],"note":"effective CH maximum 60, limit 90 and not always sent at the start","rows":[[null,0,"42300000=44.0",90,0,0],[null,1,"42700000=60.0",0,1,1],[[70,0],1,"42700000=60.0",0,1,1],[null,1,"42700000=60.0",0,1,1],[[55,1],1,"42700000=60.0",0,1,1],[null,0,"42300000=44.0",90,0,0],[[40,0],0,"42300000=44.0",40,0,0],[null,1,"42700000=60.0",0,1,1],[[30,1],0,"42300000=44.0",40,0,0],[null,1,"42700000=60.0",0,1,1],[null,0,"42300000=44.0",40,0,0]]}
+}
+}

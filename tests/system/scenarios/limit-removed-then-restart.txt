@@ -1,0 +1,13 @@
+# Random day 1245, shortened. The user removes CH max while the boiler's answers are lost, then the thermostat restarts. The
+# boiler still has the 55 that we wrote and must get its own maximum again (B79), or the room stays cold.
+seed 1245
+duration 6000
+start 1803709632
+at 0 ch_max_c 55
+at 0 room_start_c 15
+at 0 outside_mean_c -14
+at 1200 line 2
+at 1800 ch_max_c 0
+at 1900 restart_s 60
+at 2100 line 0
+at 0 tick_ms 500

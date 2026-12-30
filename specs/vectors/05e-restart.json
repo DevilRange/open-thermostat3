@@ -1,0 +1,76 @@
+{
+ "scenario": "restart",
+ "what": "Restart from the web page: from the request at 11 s to esp_restart()",
+ "firmware": "3.0.0",
+ "evidence": "E",
+ "made_by": "tools/re/gen_vectors_05e.py",
+ "limits": "Code takes no time; delays, time-outs and simulated devices do. The order between tasks is one possible order. Answers of devices and network are simulated.",
+ "order_between_tasks": [],
+ "tasks": {
+  "OT": [
+   [11000, "esp_pm_lock_acquire", {"name": "stm32-tx"}],
+   [11000, "uart_write_bytes", {"uart": 1, "data": "a000040000000a000101000000000060"}],
+   [11000, "uart_wait_tx_done", {"uart": 1, "ticks": 100}],
+   [11000, "esp_pm_lock_release", {"name": "stm32-tx"}],
+   [11000, "vTaskDelay", {"ms": 100}],
+   [11100, "vTaskDelay", {"ms": 100}],
+   [11200, "vTaskDelay", {"ms": 428}],
+   [11628, "esp_pm_lock_acquire", {"name": "stm32-tx"}],
+   [11628, "uart_write_bytes", {"uart": 1, "data": "a0000400000000010100000000000060"}],
+   [11628, "uart_wait_tx_done", {"uart": 1, "ticks": 100}],
+   [11628, "esp_pm_lock_release", {"name": "stm32-tx"}],
+   [11628, "vTaskDelay", {"ms": 100}],
+   [11728, "vTaskDelay", {"ms": 100}]
+  ],
+  "ha-mqtt": [
+   ["repeat", 3, 250, [
+    [11000, "esp_task_wdt_reset", {"watched": "ha-mqtt"}],
+    [11000, "vTaskDelay", {"ms": 250}]
+   ]]
+  ],
+  "Telemetry": [
+   ["repeat", 3, 250, [
+    [11000, "esp_task_wdt_reset", {"watched": "Telemetry"}],
+    [11000, "vTaskDelay", {"ms": 250}]
+   ]]
+  ],
+  "main": [
+   [11026, "esp_task_wdt_reset", {"watched": "main"}],
+   [11026, "i2c_master_transmit_receive", {"address": 93, "tx": "814e", "length": 1, "timeout_ms": 50, "rx": "80"}],
+   [11026, "i2c_master_transmit", {"address": 93, "tx": "814e00", "timeout_ms": 50}],
+   [11026, "esp_cache_msync", {"offset": 0, "size": 30976, "flags": "0x14"}],
+   [11026, "ledc_set_duty", {"speed_mode": 0, "channel": 7, "duty": 512}],
+   [11026, "ledc_update_duty", {"speed_mode": 0, "channel": 7}],
+   [11026, "vTaskDelay", {"ms": 1}],
+   [11027, "vTaskDelay", {"ms": 50}],
+   [11077, "esp_task_wdt_reset", {"watched": "main"}],
+   [11077, "i2c_master_transmit_receive", {"address": 93, "tx": "814e", "length": 1, "timeout_ms": 50, "rx": "80"}],
+   [11077, "i2c_master_transmit", {"address": 93, "tx": "814e00", "timeout_ms": 50}],
+   [11077, "esp_cache_msync", {"offset": 0, "size": 30976, "flags": "0x14"}],
+   [11077, "ledc_set_duty", {"speed_mode": 0, "channel": 7, "duty": 512}],
+   [11077, "ledc_update_duty", {"speed_mode": 0, "channel": 7}],
+   [11077, "vTaskDelay", {"ms": 1}],
+   [11078, "vTaskDelay", {"ms": 50}],
+   [11128, "uart_read_bytes", {"uart": 1, "data": "a000050000000a0001070000010000000060"}],
+   [11128, "esp_pm_lock_release", {"name": "stm32-rx"}],
+   ["repeat", 12, 51, [
+    [11128, "esp_task_wdt_reset", {"watched": "main"}],
+    [11128, "i2c_master_transmit_receive", {"address": 93, "tx": "814e", "length": 1, "timeout_ms": 50, "rx": "80"}],
+    [11128, "i2c_master_transmit", {"address": 93, "tx": "814e00", "timeout_ms": 50}],
+    [11128, "esp_cache_msync", {"offset": 0, "size": 30976, "flags": "0x14"}],
+    [11128, "ledc_set_duty", {"speed_mode": 0, "channel": 7, "duty": 512}],
+    [11128, "ledc_update_duty", {"speed_mode": 0, "channel": 7}],
+    [11128, "vTaskDelay", {"ms": 1}],
+    [11129, "vTaskDelay", {"ms": 50}]
+   ]],
+   [11740, "uart_read_bytes", {"uart": 1, "data": "a000050000000001010c0000010000000060"}],
+   [11740, "esp_pm_lock_release", {"name": "stm32-rx"}],
+   [11740, "esp_task_wdt_reset", {"watched": "main"}],
+   [11740, "esp_restart"]
+  ],
+  "interrupt": [
+   [11100, "esp_pm_lock_acquire", {"name": "stm32-rx"}],
+   [11728, "esp_pm_lock_acquire", {"name": "stm32-rx"}]
+  ]
+ }
+}

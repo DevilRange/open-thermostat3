@@ -1,0 +1,4 @@
+# For the emulator only, on top of sdkconfig.emulator: the played radio of tests/device/emulator_radio.py is at UART 0, so there is no console.
+CONFIG_ESP_CONSOLE_UART_DEFAULT=n
+CONFIG_ESP_CONSOLE_NONE=y
+CONFIG_BT_NIMBLE_TRANSPORT_UART_PORT=0

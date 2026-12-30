@@ -1,0 +1,698 @@
+# Mistakes in the settings and their requests (specs/03a) that the tests have to notice. Format: tools/check/mutate.py.
+
+## a refused setting is tried again at every save
+core/src/settings_storage.cpp
+-    if (has_elapsed(now_ms, last_try_ms_, kNextTryMs)) {
++    if (first_change_ms_.has_value()) {
+
+## a refused setting is never tried again
+core/src/settings_storage.cpp
+-        wanted |= to_try_again(settings, fixes);
+
+## a refused setting is tried in every pass
+core/src/settings_storage.cpp
+-        last_try_ms_ = now_ms;
++        last_try_ms_ = 0;
+
+## a refused target that was stored at once is still told as refused
+core/src/settings_storage.cpp
+-    settings.mark_stored(id, is_stored);
+
+## a refused setting counts as stored for a hold or a point
+core/src/settings_storage.cpp
+-    const bool is_stored = !settings.unsaved()[index_of(id)] && !settings.not_stored()[index_of(id)];
++    const bool is_stored = !settings.unsaved()[index_of(id)];
+
+## a refused setting is told for ever
+core/src/settings_storage.cpp
+-        settings_->mark_stored(id, store(id));
++        if (!store(id)) { settings_->mark_stored(id, false); }
+
+## a refused setting is tried again although the fix is off
+core/src/settings_storage.cpp
+-    return fixes.failed_saves_told ? settings.not_stored() : std::bitset<kCount>();
++    return fixes.failed_saves_told || true ? settings.not_stored() : std::bitset<kCount>();
+
+## a refused setting is not tried before a restart
+core/src/settings_storage.cpp
+-               ? save(settings.unsaved() | to_try_again(settings, fixes), settings, storage, fixes)
++               ? save(settings.unsaved(), settings, storage, fixes)
+
+## F11 A.3 a bad value is not named
+core/src/settings_storage.cpp
+-        unusable[index_of(row.id)] = is_bad;
++        unusable[index_of(row.id)] = false;
+
+## F11 A.3 a missing value is named
+core/src/settings_storage.cpp
+-        const bool is_bad = fixes.stored_values_checked && has_entry(row.id, settings, storage);
++        const bool is_bad = fixes.stored_values_checked;
+
+## F11 A.3 a bad value stays although the default was chosen
+core/src/settings_storage.cpp
+-        if (is_bad || row.id == Id::PidFloor) {
++        if (row.id == Id::PidFloor) {
+
+## F11 A.3 a flag of 2 is off
+core/src/settings_storage.cpp
+-    return stored.has_value() && (*stored <= 1 || !fixes.stored_values_checked) && settings.load(id, *stored == 1);
++    return stored.has_value() && (true) && settings.load(id, *stored == 1);
+
+## F11 A.3 stored values are not checked
+core/src/settings_storage.cpp
+-    return !(fixes.stored_values_checked || is_ours(id)) || is_usable(id, stored, checks);
++    return !is_ours(id) || is_usable(id, stored, checks);
+
+## F11 A.3 another type is not seen
+core/src/settings_storage.cpp
+-        StoredType::U8, StoredType::I32, StoredType::U32, StoredType::I64, StoredType::Blob, StoredType::Text,
++        StoredType::U8, StoredType::I32, StoredType::U32, StoredType::I64, StoredType::Blob,
+
+## F11 A.5 a missing floor counts as chosen
+core/src/settings_storage.cpp
+-        if (is_bad || row.id == Id::PidFloor) {
++        if (is_bad) {
+
+## F11 A.5 the floor 0 is not stored
+core/src/settings.cpp
+-    if (!is_unset(id) && same(value(id), new_value)) {
++    if (same(value(id), new_value)) {
+
+## F11 A.5 a default text is not stored
+core/src/settings.cpp
+-    if (is_unset(id) || new_text != texts_.get(text_index(id))) {
++    if (new_text != texts_.get(text_index(id))) {
+
+## F11 A.5 the floor stays unset
+core/src/settings.cpp
+-    unset_[index_of(id)] = false;
+
+## F11 a floor that nobody has chosen is in the backup
+core/src/settings_backup.cpp
+-        if (is_ours(row.id) && settings.is_unset(row.id)) {
++        if (false) {
+
+## F11 B.2 the original first, then ours
+core/src/settings_storage.cpp
+-    if (is_ours(id) || (is_off && fixes.refused_default_erased)) {
++    if (is_off && fixes.refused_default_erased) {
+
+## F11 B.2 ours in the place of the original
+core/src/settings_storage.cpp
+-    return is_ours(id) ? storage.ours() : storage.original();
++    return storage.original();
+
+## F11 B.2 settings of the original count as ours in use
+core/src/settings.cpp
+-        in_use[index_of(row.id)] = is_ours(row.id) && !same(settings.value(row.id), row.standard);
++        in_use[index_of(row.id)] = !same(settings.value(row.id), row.standard);
+
+## 59 a senseless number from a request
+core/src/settings_checks.cpp
+-    return (!fixes.senseless_refused || is_sensible(id, value)) && (!fixes.backup_checked || has_meaning(id, value));
++    return (!fixes.backup_checked || has_meaning(id, value));
+
+## 59 a learned rate that nobody can have learned
+core/src/settings_checks.cpp
+-    RangeOf{Id::OwFaultCntIgn, {0.0F, 10.0F}},    RangeOf{Id::LearnM0, {schedule::kLowestRate, schedule::kHighestRate}},
++    RangeOf{Id::OwFaultCntIgn, {0.0F, 10.0F}},    RangeOf{Id::LearnM0, {schedule::kLowestRate, 10000.0F}},
+
+## 59 a learned flow that the learning cannot give
+core/src/settings_checks.cpp
+-    constexpr Range kLearned{28.0F, 85.0F};
++    constexpr Range kLearned{1.0F, 1000.0F};
+
+## 59 a senseless number from the storage
+core/src/settings_storage.cpp
+-    checks.senseless_refused = true;
++    checks.senseless_refused = false;
+
+## 59 no pulses at all
+core/src/settings_checks.cpp
+-    RangeOf{Id::MinOffSec, {0.0F, 65535.0F}},     RangeOf{Id::MaxCyclesH, {1.0F, 255.0F}},
++    RangeOf{Id::MinOffSec, {0.0F, 65535.0F}},     RangeOf{Id::MaxCyclesH, {0.0F, 255.0F}},
+
+## 59 a port that does not fit
+core/src/settings_checks.cpp
+-    RangeOf{Id::DhwSp, {0.0F, 100.0F}},           RangeOf{Id::MqttPort, {0.0F, 65535.0F}},
++    RangeOf{Id::DhwSp, {0.0F, 100.0F}},           RangeOf{Id::MqttPort, {0.0F, 65536.0F}},
+
+## 59 a room of 30 degrees for frost protection is refused
+core/src/settings_checks.cpp
+-    RangeOf{Id::RampLimit, {0.0F, kHighest}},     RangeOf{Id::FrostTemp, {kLowest, 30.0F}},
++    RangeOf{Id::RampLimit, {0.0F, kHighest}},     RangeOf{Id::FrostTemp, {kLowest, 29.9F}},
+
+## 59 a negative factor
+core/src/settings_checks.cpp
+-    RangeOf{Id::MaxPreheatMin, {0.0F, kHighest}}, RangeOf{Id::PidKp, {0.0F, kHighest}},
++    RangeOf{Id::MaxPreheatMin, {0.0F, kHighest}}, RangeOf{Id::PidKp, {-0.01F, kHighest}},
+
+## 59 /save-config takes senseless numbers
+core/src/settings_config.cpp
+-    const bool usable = read.has_value() && is_usable(id, *read, fixes);
++    const bool usable = read.has_value();
+
+## 59 hot water comes on
+core/src/settings_storage.cpp
+-            load_hot_water_off(settings);
+
+## 59 a bad time zone is not named
+core/src/settings_storage.cpp
+-    const bool acts = id != Id::Tz || !fixes.stored_values_checked || is_time_zone(text);
++    const bool acts = id != Id::Tz || true || is_time_zone(text);
+
+## 59 an empty schedule is replaced
+core/src/settings_storage.cpp
+-    if (id == Id::Schedule && stored == Value(std::string_view())) {
++    if (false) {
+
+## F11 a sensor address of another length
+core/src/settings_checks.cpp
+-    constexpr std::string_view kForm = "xx:xx:xx:xx:xx:xx";
++    constexpr std::string_view kForm = "xx:xx:xx:xx:xx:xx ";
+
+## F11 a sensor address in upper case
+core/src/settings_checks.cpp
+-    return (character >= '0' && character <= '9') || (character >= 'a' && character <= 'f');
++    return (character >= '0' && character <= '9') || (character >= 'A' && character <= 'f');
+
+## F11 a sensor address with other separators
+core/src/settings_checks.cpp
+-        return expected == 'x' ? is_digit(character) : character == expected;
++        return expected == 'x' ? is_digit(character) : true;
+
+## F11 an empty sensor address is refused
+core/src/settings_checks.cpp
+-        return text.empty() || is_sensor_address(text);
++        return is_sensor_address(text);
+
+## F11 any sensor address from the page
+core/src/settings_requests.cpp
+-    if (id == Id::BleSensorAddr && !is_usable(id, std::string_view(buffer.data(), *length), fixes)) {
++    if (id == Id::BleSensorAddr && false && !is_usable(id, std::string_view(buffer.data(), *length), fixes)) {
+
+## a backup loses digits of a number
+core/src/json_number.cpp
+-    return exact ? text : write_number(static_cast<double>(value), Digits::All, target);
++    return text;
+
+## B12 the manual setpoint follows the value that was sent
+core/src/settings_config.cpp
+-    const float lowest_c = fixes.manual_follows_real_limits ? stored_c : sent_c;
++    const float lowest_c = sent_c;
+
+## B12 CH max 0 is a limit
+core/src/settings_config.cpp
+-    const bool is_limit = sent_c > kLowestFlowC || !fixes.manual_follows_real_limits;
++    const bool is_limit = sent_c >= 0.0F || !fixes.manual_follows_real_limits;
+
+## B21 nothing is saved before a restart
+core/src/settings_storage.cpp
+-    return fixes.saved_before_restart
++    return false
+
+## B22 a schedule that is too long is used
+core/src/settings_checks.cpp
+-               (!fixes.long_schedule_refused || text.size() <= Storage::kLongestText);
++               (true);
+
+## B22 the longest schedule is refused
+core/src/settings_checks.cpp
+-               (!fixes.long_schedule_refused || text.size() <= Storage::kLongestText);
++               (!fixes.long_schedule_refused || text.size() < Storage::kLongestText);
+
+## B23 a backup brings any value
+core/src/settings_checks.cpp
+-    return (!fixes.senseless_refused || is_sensible(id, value)) && (!fixes.backup_checked || has_meaning(id, value));
++    return (!fixes.senseless_refused || is_sensible(id, value));
+
+## B23 a skipped value is not named
+core/src/settings_requests.cpp
+-    outcome.skipped[index_of(row.id)] = !taken && fixes.backup_checked && value.type != JsonValue::Type::Null;
++    outcome.skipped[index_of(row.id)] = false;
+
+## B23 null is named as skipped
+core/src/settings_requests.cpp
+-    outcome.skipped[index_of(row.id)] = !taken && fixes.backup_checked && value.type != JsonValue::Type::Null;
++    outcome.skipped[index_of(row.id)] = !taken && fixes.backup_checked;
+
+## B23 a login without a usable hash is on
+core/src/settings_effects.cpp
+-           (!fixes.backup_checked || is_password_hash(settings.get<Id::WebAuthHash>()));
++           true;
+
+## B23 a hash with other letters
+core/src/settings_checks.cpp
+-           std::ranges::all_of(text, [](char digit) { return is_digit(digit) || (digit >= 'A' && digit <= 'F'); });
++           std::ranges::all_of(text, [](char digit) { return is_digit(digit) || (digit >= 'A' && digit <= 'G'); });
+
+## B23 sensor offset one step too large
+core/src/settings_checks.cpp
+-    constexpr int kMostOffsetSteps = 126;  // 6.3 K
++    constexpr int kMostOffsetSteps = 127;  // 6.3 K
+
+## B42 a broken request is applied up to the break
+core/src/settings_config.cpp
+-    return fixes.broken_json_refused && json_break(body).has_value();
++    return !fixes.broken_json_refused && json_break(body).has_value();
+
+## B42 /save-config does not take missing values
+core/src/settings_config.cpp
+-    const JsonBody body{text, reading_with(JsonReading::MissingValuesAllowed, fixes)};
++    const JsonBody body{text, reading_with(JsonReading::SlipsAllowed, fixes)};
+
+## B48 the shortest time for MQTT
+core/src/settings_effects.cpp
+-    constexpr std::int32_t kTooShort = 1000;
++    constexpr std::int32_t kTooShort = 999;
+
+## B48 no longest time for MQTT
+core/src/settings_effects.cpp
+-    return fixes.mqtt_timeout_used && wanted > kTooShort ? static_cast<std::uint32_t>(std::min(wanted, kLongest))
++    return fixes.mqtt_timeout_used && wanted > kTooShort ? static_cast<std::uint32_t>(wanted)
+
+## B49 Bluetooth without an address is taken
+core/src/settings_requests.cpp
+-    return is_sensor_address(settings.get<Id::BleSensorAddr>()) ? Refusal::None : Refusal::NoSensorAddress;
++    return Refusal::None;
+
+## B49 the stored address is replaced by nothing
+core/src/settings_requests.cpp
+-    if (is_address || !fixes.sensor_address_kept) {
++    if (is_address || fixes.sensor_address_kept) {
+
+## B60 the setpoint does not follow the limits
+core/src/settings_effects.cpp
+-    if (fixes.setpoint_follows_limits) {
++    if (false) {
+
+## B60 with limits the wrong way round the setpoint jumps
+core/src/settings_effects.cpp
+-        const float kept_c = kept_within_room_limits(settings, room_c);
++        const float kept_c = within_room_limits(settings, room_c);
+
+## B60 not put right after /save-config
+core/src/settings_config.cpp
+-    put_right(settings, fixes);
+
+## B60 not put right after a backup
+core/src/settings_requests.cpp
+-    put_right(settings, fixes);
+
+## B60 at the start the setpoint stays outside its limits
+core/src/settings_storage.cpp
+-    const float kept_c = fixes.setpoint_follows_limits ? kept_within_room_limits(settings, usable_c) : usable_c;
++    const float kept_c = usable_c;
+
+## F11 a start alone writes the limited setpoint
+core/src/settings_storage.cpp
+-    static_cast<void>(settings.load(Id::RoomSp, kept_c));
++    settings.set<Id::RoomSp>(kept_c);
+
+## 03a the target that the start has limited is set and not stored
+core/src/settings_storage.cpp
+-    settings.mark_unset(Id::RoomSp);
+
+## 59 the target that the start has limited is not named
+core/src/settings_storage.cpp
+-        unusable.set(index_of(Id::RoomSp));
+
+## 59 a target that is not stored is named
+core/src/settings_storage.cpp
+-    if (limit_setpoint_in_use(settings, fixes) && has_entry(Id::RoomSp, settings, storage)) {
++    if (limit_setpoint_in_use(settings, fixes)) {
+
+## 59 a stored target that is too high goes to the limit
+core/src/settings_storage.cpp
+-    const float usable_c = fixes.stored_values_checked ? usable_target(settings, stored_c) : stored_c;
++    const float usable_c = stored_c;
+
+## 59 a target of 33 is too high although the highest limit is 35
+core/src/room_limits.cpp
+-    return target_c > std::max(kHighestOnThePageC, room_limits(settings).highest_c);
++    return target_c > kHighestOnThePageC;
+
+## 59 every target above the highest limit is too high
+core/src/room_limits.cpp
+-    return target_c > std::max(kHighestOnThePageC, room_limits(settings).highest_c);
++    return target_c > room_limits(settings).highest_c;
+
+## 59 a backup brings a target that is too high
+core/src/settings_requests.cpp
+-        read.has_value() && is_usable(id, *read, fixes) && !is_refused_target(settings, id, *read, fixes);
++        read.has_value() && is_usable(id, *read, fixes);
+
+## 59 limits of a backup that are refused count for its target
+core/src/settings_requests.cpp
+-    if (fixes.room_limits_checked) {
+-        check_room_limits(settings, limits_before, outcome);
+-    }
+-    restore_member(settings, body, row_of(Id::RoomSp), fixes, outcome);  // needs the highest limit that counts now
++    restore_member(settings, body, row_of(Id::RoomSp), fixes, outcome);
++    if (fixes.room_limits_checked) {
++        check_room_limits(settings, limits_before, outcome);
++    }
+
+## 03a the topics are chosen again if their entry has another type
+core/src/settings_storage.cpp
+-    if (!has_entry(Id::MqttIdTopics, settings, storage)) {
++    if (!read_number<std::uint8_t>(storage.original(), row_of(Id::MqttIdTopics).key).has_value()) {
+
+## 03a the topics are chosen at every start
+core/src/settings_storage.cpp
+-    if (!has_entry(Id::MqttIdTopics, settings, storage)) {
++    if (true) {
+
+## 03a a wider highest limit brings the stored target back
+core/src/room_limits.cpp
+-    return settings.changed_since(Id::RoomSpMin, kStart) || settings.changed_since(Id::RoomSpMax, kStart);
++    return settings.changed_since(Id::RoomSpMin, kStart);
+
+## 03a another lowest limit leaves the old target in the storage
+core/src/room_limits.cpp
+-    return settings.changed_since(Id::RoomSpMin, kStart) || settings.changed_since(Id::RoomSpMax, kStart);
++    return settings.changed_since(Id::RoomSpMax, kStart);
+
+## F11 any setting that is saved stores the limited setpoint
+core/src/settings_effects.cpp
+-    return settings.is_unset(Id::RoomSp) && are_room_limits_changed(settings);
++    return settings.is_unset(Id::RoomSp);
+
+## any number of a room sensor
+core/src/settings_checks.cpp
+-    RangeOf{Id::TempSource, {0.0F, 3.0F}},        RangeOf{Id::ModLevel, {0.0F, 100.0F}},
++    RangeOf{Id::TempSource, {0.0F, 4.0F}},        RangeOf{Id::ModLevel, {0.0F, 100.0F}},
+
+## more than 100 percent modulation
+core/src/settings_checks.cpp
+-    RangeOf{Id::TempSource, {0.0F, 3.0F}},        RangeOf{Id::ModLevel, {0.0F, 100.0F}},
++    RangeOf{Id::TempSource, {0.0F, 3.0F}},        RangeOf{Id::ModLevel, {0.0F, 101.0F}},
+
+## a member number of two bytes
+core/src/settings_checks.cpp
+-    RangeOf{Id::MemberId, {0.0F, 255.0F}},        RangeOf{Id::RoomSpStep, {0.01F, kHighest}},
++    RangeOf{Id::MemberId, {0.0F, 256.0F}},        RangeOf{Id::RoomSpStep, {0.01F, kHighest}},
+
+## a step of the setpoint of nearly 0
+core/src/settings_checks.cpp
+-    RangeOf{Id::MemberId, {0.0F, 255.0F}},        RangeOf{Id::RoomSpStep, {0.01F, kHighest}},
++    RangeOf{Id::MemberId, {0.0F, 255.0F}},        RangeOf{Id::RoomSpStep, {0.0F, kHighest}},
+
+## the house is heated to 31 degrees
+core/src/settings_checks.cpp
+-    RangeOf{Id::RoomSpMin, {kLowest, 30.0F}},     RangeOf{Id::RoomSpMax, {5.0F, 30.0F}},
++    RangeOf{Id::RoomSpMin, {kLowest, 31.0F}},     RangeOf{Id::RoomSpMax, {5.0F, 30.0F}},
+
+## the highest setpoint is 4 degrees
+core/src/settings_checks.cpp
+-    RangeOf{Id::RoomSpMin, {kLowest, 30.0F}},     RangeOf{Id::RoomSpMax, {5.0F, 30.0F}},
++    RangeOf{Id::RoomSpMin, {kLowest, 30.0F}},     RangeOf{Id::RoomSpMax, {4.0F, 30.0F}},
+
+## 59 a stored highest setpoint of 31 is used
+core/src/settings_checks.cpp
+-    RangeOf{Id::RoomSpMin, {kLowest, 30.0F}},     RangeOf{Id::RoomSpMax, {5.0F, 30.0F}},
++    RangeOf{Id::RoomSpMin, {kLowest, 30.0F}},     RangeOf{Id::RoomSpMax, {5.0F, 31.0F}},
+
+## 59 the limits of the page for stored values
+core/src/settings_checks.cpp
+-    return (!fixes.senseless_refused || is_sensible(id, value)) && (!fixes.backup_checked || has_meaning(id, value));
++    return (!fixes.senseless_refused || (is_sensible(id, value) && is_in_range(id, value))) && (!fixes.backup_checked || has_meaning(id, value));
+
+## F10 CH min 0 is stored without its floor
+core/src/settings_storage.cpp
+-        if (waits_for_floor(id, *settings_) || (fixes_->password_before_login && waits_for_login(id, *settings_))) {
++        if (fixes_->password_before_login && waits_for_login(id, *settings_)) {
+
+## F10 a reset waits for the floor
+core/src/settings_storage.cpp
+-    return id == Id::ChMin && settings.get<Id::ChMin>() == 0.0F && settings.get<Id::PidFloor>() != 0.0F &&
++    return id == Id::ChMin && settings.get<Id::ChMin>() == 0.0F &&
+
+## F10 every CH min waits for the floor
+core/src/settings_storage.cpp
+-    return id == Id::ChMin && settings.get<Id::ChMin>() == 0.0F && settings.get<Id::PidFloor>() != 0.0F &&
++    return id == Id::ChMin && settings.get<Id::PidFloor>() != 0.0F &&
+
+## B85 a filter factor of 0
+core/src/settings_checks.cpp
+-        return factor > 0.0F && factor <= 1.0F;
++        return factor >= 0.0F && factor <= 1.0F;
+
+## B85 a filter factor of 1 is refused
+core/src/settings_checks.cpp
+-        return factor > 0.0F && factor <= 1.0F;
++        return factor > 0.0F && factor < 1.0F;
+
+## an infinite CH min
+core/src/settings_config.cpp
+-    const std::optional<float> number = fixes.finite_numbers_only ? number_of(sent) : any_number_of(sent);
++    const std::optional<float> number = any_number_of(sent);
+
+## an infinite number from the storage
+core/src/settings_storage.cpp
+-    return stored.has_value() && (std::isfinite(*stored) || !fixes.finite_numbers_only) &&
++    return stored.has_value() && (true) &&
+
+## B111 no limit of the password
+core/src/settings_config.cpp
+-    const bool too_long = fixes.password_length_checked && password.has_value() && is_too_long(*password);
++    const bool too_long = false && password.has_value() && is_too_long(*password);
+
+## B111 the limit is one byte too low
+core/src/settings_config.cpp
+-    return length > kLongestPassword;
++    return length >= kLongestPassword;
+
+## B113 equal limits are taken
+core/src/settings_config.cpp
+-           lowest.value_or(settings.get<Id::RoomSpMin>()) < highest.value_or(settings.get<Id::RoomSpMax>());
++           lowest.value_or(settings.get<Id::RoomSpMin>()) <= highest.value_or(settings.get<Id::RoomSpMax>());
+
+## B113 equal limits of the original stop a request
+core/src/settings_config.cpp
+-    return none_sent ||
+-           lowest.value_or(settings.get<Id::RoomSpMin>()) < highest.value_or(settings.get<Id::RoomSpMax>());
++    return lowest.value_or(settings.get<Id::RoomSpMin>()) < highest.value_or(settings.get<Id::RoomSpMax>());
+
+## B113 a backup brings swapped limits
+core/src/settings_requests.cpp
+-    if (fixes.room_limits_checked) {
++    if (false) {
+
+## B123 /save-schedule stores what is no schedule
+core/src/settings_requests.cpp
+-    if (id == Id::Schedule && fixes.schedule_checked && !is_schedule(std::string_view(buffer.data(), *length))) {
++    if (id == Id::Schedule && !fixes.schedule_checked && !is_schedule(std::string_view(buffer.data(), *length))) {
+
+## B123 a backup stores what is no schedule
+core/src/settings_checks.cpp
+-        return (!fixes.schedule_checked || is_schedule(text)) &&
++        return true &&
+
+## B123 a list is a schedule
+core/src/settings_checks.cpp
+-    return !cursor.broken() && value.type == JsonValue::Type::Object;
++    return !cursor.broken() && value.type != JsonValue::Type::Text;
+
+## B123 a schedule with slips is stored
+core/src/settings_checks.cpp
+-    JsonCursor cursor(text, JsonReading::AsTheOriginal);
++    JsonCursor cursor(text, JsonReading::SlipsAllowed);
+
+## F06 the switch of the open window is off at first
+core/include/ot3/settings_table.h
+-    {Id::OpenWindowEn, "openWindowEn", true},
++    {Id::OpenWindowEn, "openWindowEn", false},
+
+## F01 the other room sensor is on at first
+core/include/ot3/settings_table.h
+-    {Id::SensorFallback, "sensorFallback", false},
++    {Id::SensorFallback, "sensorFallback", true},
+
+## F01 the switch cannot be set by /save-config
+core/src/settings_config.cpp
+-    Field{"sensorFallback", Id::SensorFallback},
+
+## F02 the search for the format of the exhaust temperature is on at first
+core/include/ot3/settings_table.h
+-    {Id::ExhaustOther, "exhaustOther", false},
++    {Id::ExhaustOther, "exhaustOther", true},
+
+## F02 the switch cannot be set by /save-config
+core/src/settings_config.cpp
+-    Field{"exhaustOther", Id::ExhaustOther},
+
+## F07 a stored boost without an end
+core/src/settings_storage.cpp
+-    return !(fixes.stored_values_checked || is_ours(id)) || is_usable(id, stored, checks);
++    return !fixes.stored_values_checked || is_usable(id, stored, checks);
+
+## F07 the longest boost
+core/src/settings_checks.cpp
+-    RangeOf{Id::BoostMinutes, {15.0F, 720.0F}},
++    RangeOf{Id::BoostMinutes, {15.0F, 721.0F}},
+
+## F10 a floor below 10 stays
+core/src/settings_checks.cpp
+-    return id == Id::PidFloor && value < kLowestFlowC ? 0.0F : value;
++    return value;
+
+## F10 a floor of 10 is none
+core/src/settings_checks.cpp
+-    return id == Id::PidFloor && value < kLowestFlowC ? 0.0F : value;
++    return id == Id::PidFloor && value <= kLowestFlowC ? 0.0F : value;
+
+## F10 a floor above 60
+core/src/settings_checks.cpp
+-    RangeOf{Id::PidFloor, {0.0F, 60.0F}},
++    RangeOf{Id::PidFloor, {0.0F, 61.0F}},
+
+## F10 a stored floor below 10 is used
+core/src/settings_storage.cpp
+-           is_loaded(id, *stored, fixes) && settings.load(id, kept_form(id, *stored));
++           is_loaded(id, *stored, fixes) && settings.load(id, *stored);
+
+## a backup checks its numbers with another reader
+core/src/json_number.cpp
+-    const std::optional<JsonNumber> read = read_json_number(text);
++    const std::optional<JsonNumber> read = std::optional(JsonNumber{.value = control::parse_number(text).value_or(0.0F)});
+
+## the settings are saved too late
+core/src/settings_storage.cpp
+-constexpr std::uint32_t kSaveDelayMs = 5000;  // spec 03a, 4.2
++constexpr std::uint32_t kSaveDelayMs = 5001;  // spec 03a, 4.2
+
+## the login is switched on without a password
+core/src/settings_config.cpp
+-    const bool acts_now = login.has_value() && (!*login || has_hash);
++    const bool acts_now = login.has_value();
+
+## the integral 0 counts
+core/src/settings_config.cpp
+-    outcome.integral = integral == 0.0F ? std::nullopt : integral;
++    outcome.integral = integral;
+
+## B157 null is named
+core/src/not_taken.cpp
+-    if (taken || sent.type == JsonValue::Type::Null) {
++    if (taken) {
+
+## B157 a taken value is named
+core/src/not_taken.cpp
+-    if (taken || sent.type == JsonValue::Type::Null) {
++    if (sent.type == JsonValue::Type::Null) {
+
+## B157 the number of the others is wrong
+core/src/not_taken.cpp
+-    }
+-    ++count_;
++        ++count_;
++    }
+
+## B157 a value out of its range is not named
+core/src/settings_config.cpp
+             if (!is_in_range(field.id, number)) {
+-                return false;
++                return true;
+
+## B157 a zero is not named
+core/src/settings_config.cpp
+             if (number == 0.0F) {
+-                return false;
++                return true;
+
+## B157 an empty password is named
+core/src/settings_config.cpp
+-                return true;  // nothing given
++                return false;  // nothing given
+
+## B157 CH min and CH max are not named
+core/src/settings_config.cpp
+-    not_taken.note(name, sent, number.has_value());
+
+## B157 a login without a password is not named
+core/src/settings_config.cpp
+-    outcome.not_taken.note("webAuthEn", sent, acts_now || outcome.login_waits);
++    outcome.not_taken.note("webAuthEn", sent, login.has_value());
+
+## B157 a login that waits for its password is named
+core/src/settings_config.cpp
+-    outcome.not_taken.note("webAuthEn", sent, acts_now || outcome.login_waits);
++    outcome.not_taken.note("webAuthEn", sent, acts_now);
+
+## B157 names although the fix is off
+core/src/settings_config.cpp
+-        outcome.not_taken.forget_all();
++        static_cast<void>(outcome);
+
+## B157 the time zone is not named
+core/src/settings_requests.cpp
+-    not_taken.note("tz", rule, taken);
+
+## B157 an unknown mode of the sensor is OK
+core/src/settings_requests.cpp
+-        return fixes.left_out_told ? Refusal::SensorMode : Refusal::None;
++        return Refusal::None;
+
+## B157 a value out of range is reported as another source
+core/src/pushed_temperature.cpp
+-    if (!is_acceptable(value_c)) {
+-        return PushResult::OutOfRange;
+-    }
+-    if (!enabled_) {
+-        return PushResult::OtherSource;
++    if (!enabled_) {
++        return PushResult::OtherSource;
++    }
++    if (!is_acceptable(value_c)) {
++        return PushResult::OutOfRange;
+
+## a sensor offset is rounded the other way
+core/src/settings_config.cpp
+-    const float steps = std::ceil((std::fabs(offset_k) * kOffsetStepsPerK) - kHalf);
++    const float steps = std::ceil((std::fabs(offset_k) * kOffsetStepsPerK) - kHalf + 0.001F);
+
+## B190 on for the login is stored without its password
+core/src/settings_storage.cpp
+-        if (waits_for_floor(id, *settings_) || (fixes_->password_before_login && waits_for_login(id, *settings_))) {
++        if (waits_for_floor(id, *settings_)) {
+
+## B190 on for the login is stored before its password
+core/src/settings_storage.cpp
+-    const bool is_login = id == Id::WebAuthEn && settings.get<Id::WebAuthEn>() && fixes.password_before_login;
++    const bool is_login = false;
+
+## B190 a password is taken away although off is not stored
+core/src/settings_storage.cpp
+-    return id == Id::WebAuthEn ? is_on && (!has_password || other_waits) : !has_password && (is_on || other_waits);
++    return id == Id::WebAuthEn ? is_on && (!has_password || other_waits) : !has_password && is_on;
+
+## B190 the next try stores one half of the login while the other is not due yet
+core/src/settings_storage.cpp
+-    const bool other_waits = settings.not_stored()[index_of(other)] || settings.unsaved()[index_of(other)];
++    const bool other_waits = settings.not_stored()[index_of(other)];
+
+## B190 on waits for an hour after its password was stored
+core/src/settings_storage.cpp
+-    if (fixes.password_before_login && wanted[index_of(Id::WebAuthHash)]) {
++    if (false) {
+
+## B191 a refused default is not erased
+core/src/settings_storage.cpp
+-        return can_be_erased && erase(id);
++        return false;
+
+## B191 the topics are erased too
+core/src/settings_storage.cpp
+-    return !is_ours(id) && id != Id::MqttIdTopics && settings.value(id) == row_of(id).standard;
++    return !is_ours(id) && settings.value(id) == row_of(id).standard;
+
+## B191 what is no default is erased too
+core/src/settings_storage.cpp
+-    return !is_ours(id) && id != Id::MqttIdTopics && settings.value(id) == row_of(id).standard;
++    return !is_ours(id) && id != Id::MqttIdTopics;
+
+## B191 the mode is reset after CH max
+core/src/settings_storage.cpp
+-    const bool is_off = id == Id::ChMode && settings.get<Id::ChMode>() == "off";
++    const bool is_off = false;

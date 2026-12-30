@@ -1,0 +1,10 @@
+# The build for the house, on top of sdkconfig.defaults (decision 0004). One reason per option.
+# Not options, but different too, both named in variant.sh:
+# - ESP-IDF 5.5.7, with the compiler it asks for
+# - one repair of ESP-IDF, unchanged from Espressif: patches/nvs_interrupted_update.patch, commit 40da083517167d93aa45ebfb3fd47d19b6e8e40c of 2026-12-22.
+#   Without it a power cut while a decimal setting is saved can lose the setting, the old value too. Drop it when the release contains it (5.5.7 does not).
+# Kept as in the original: 5.5.7 changes the default to a full calibration of the radio at every start
+CONFIG_ESP_PHY_RF_CAL_PARTIAL=y
+# Differs from the original on purpose: 5.5.7 needs about 1,000 bytes more internal memory for code than 5.5.5, most of it for the Bluetooth host. This option of
+# Espressif lets some of the host's functions run from flash (279 bytes); it costs speed only.
+CONFIG_BT_NIMBLE_LOW_SPEED_MODE=y

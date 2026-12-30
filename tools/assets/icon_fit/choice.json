@@ -1,0 +1,686 @@
+{
+ "icon_heat": {
+  "use": [2],
+  "candidates": [
+   {
+    "name": "fluent:fire-16-filled - fluent:fire-16-filled",
+    "cut": [
+     [
+      "fluent:fire-16-filled",
+      0,
+      [0.8995293239711324, 0.9414208649989076, -0.3478825822110427, 1.1709452351099883, -0.8634311288034714, -3.685149456299663]
+     ],
+     [
+      "fluent:fire-16-filled",
+      4,
+      [0.8680331931406259, 1.1403765264394077, -0.047223669443440974, 1.4671199735431695, -0.4221560272223188, 1.2167969476507619]
+     ]
+    ]
+   },
+   {
+    "name": "basil:fire-solid - basil:fire-solid",
+    "cut": [
+     [
+      "basil:fire-solid",
+      4,
+      [0.8267563058773071, 0.9000225803169827, -0.075, 0.9125, 1.1999999999999997, 2.5]
+     ],
+     [
+      "basil:fire-solid",
+      0,
+      [0.8194625407128957, 1.1167357512522222, -0.14999999999999994, 1.2999999999999998, 0.09999999999999998, -6.0625]
+     ]
+    ],
+    "file": ["basil", "fire-solid-cut"],
+    "note": "Basil Icons by Craftwork, \"fire-solid\", CC BY 4.0. Changed: mirrored, scaled, moved and line width changed to fit a picture of 48 x 48 pixels; a smaller copy of the same flame, not mirrored, is cut out at the bottom"
+   },
+   {
+    "name": "lucide:flame (filled) - fluent:fire-16-filled",
+    "cut": [
+     [
+      "lucide:flame",
+      0,
+      [0.8488948886996104, 0.8820206369815737, -0.146875, 1.2874999999999996, 1.1874999999999998, 0.6875]
+     ],
+     [
+      "fluent:fire-16-filled",
+      4,
+      [0.8906249999999999, 1.1562500000000002, -0.04375, 1.4437499999999999, -0.65, 0.5]
+     ]
+    ],
+    "filled": true
+   }
+  ]
+ },
+ "icon_manual": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "x-vk:hand_20",
+    "icon": [
+     "x-vk:hand_20",
+     4,
+     [0.9181732782941608, 0.9857887055222128, 0.1875, -0.15, 0.825, 0.0]
+    ],
+    "file": ["vk-icons", "hand_20-fitted"],
+    "note": "VK Icons 3.86.0, \"hand_20\", MIT. Changed: mirrored, scaled, moved and line width changed to fit a picture of 48 x 48 pixels"
+   },
+   {
+    "name": "x-vk:hand_28",
+    "icon": [
+     "x-vk:hand_28",
+     4,
+     [0.9532622109935234, 0.9768185937302528, -0.11249999999999999, -0.14999999999999997, 0.6749999999999999, 0.625]
+    ]
+   },
+   {
+    "name": "x-ms-rounded-f1-w300-o20:back-hand",
+    "icon": [
+     "x-ms-rounded-f1-w300-o20:back-hand",
+     0,
+     [0.9255822368820509, 0.9573816724924653, -0.3, 0.0, 1.95, -0.625]
+    ]
+   }
+  ]
+ },
+ "icon_off": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "simple shapes",
+    "shape": [
+     "icon_off",
+     [24.008609182128982, 25.575398298836944, 12.21571751808598, 39.213757109840195, 4.2627722709463605, 10.238648110111948, 19.7927843401085, 4.244537305780638]
+    ],
+    "file": ["shapes", "icon_off"],
+    "note": "Simple shapes (lines, arcs, circles, rectangles); their sizes and places were fitted to the original's picture by tools/assets/icon_fit/shapes.py. Licence: that of this project"
+   },
+   {
+    "name": "humbleicons:power",
+    "icon": [
+     "humbleicons:power",
+     0,
+     [0.9302721923048393, 0.9839121372225946, 0.0, -0.1875, 0.7499999999999999, 0.0]
+    ]
+   },
+   {
+    "name": "coolicons:power",
+    "icon": [
+     "coolicons:power",
+     0,
+     [0.9179803108893132, 0.9693685526520488, 0.0, -0.14999999999999997, 1.125, 0.0]
+    ]
+   }
+  ]
+ },
+ "icon_refresh": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "simple shapes",
+    "shape": [
+     "icon_refresh",
+     [23.999631766515797, 24.023024454515202, 11.30797172775704, 4.3790302920989115, -50.057600212854254, 3.9876736430910027, 4.921801115159926, 5.138065526049089, 1.5912830990465192, 0.17725312416388142, 0.6761055603289492]
+    ],
+    "file": ["shapes", "icon_refresh"],
+    "note": "Simple shapes (lines, arcs, circles, rectangles); their sizes and places were fitted to the original's picture by tools/assets/icon_fit/shapes.py. Licence: that of this project"
+   },
+   {
+    "name": "x-ms-rounded-f1-w500-o20:directory-sync",
+    "icon": [
+     "x-ms-rounded-f1-w500-o20:directory-sync",
+     7,
+     [1.0460792634614513, 1.012167163036171, 0.0, 0.075, -1.3875, 1.5]
+    ]
+   },
+   {
+    "name": "ls:sync",
+    "icon": [
+     "ls:sync",
+     4,
+     [0.9627327344579333, 0.9200356505413638, -0.01875, 0.01875, 1.2562499999999999, -1.25]
+    ]
+   }
+  ]
+ },
+ "menu_reset": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "mage:refresh-reverse",
+    "icon": [
+     "mage:refresh-reverse",
+     0,
+     [0.9692492747867311, 0.9818023869645238, 0.0, -0.4125, 0.7875000000000001, 2.34375]
+    ],
+    "file": ["mage-icons", "refresh-reverse-fitted"],
+    "note": "Mage Icons, \"refresh-reverse\", Apache 2.0. Changed: scaled, moved and line width changed to fit a picture of 64 x 64 pixels, turned by 2 degrees"
+   },
+   {
+    "name": "simple shapes",
+    "shape": [
+     "menu_reset",
+     [32.00097472978128, 35.83960675140135, 23.906888953901316, 225.02320955172164, 186.25937152539078, 5.282975687067329, 14.962782559642081, -78.27973637587314, 14.374295982958865, 14.439600402372115, 5.327045905422359]
+    ]
+   },
+   {
+    "name": "withicons:rotate-ccw-duo",
+    "icon": [
+     "withicons:rotate-ccw-duo",
+     0,
+     [0.9761165578979025, 0.9619110042770056, 0.0, 0.4124999999999997, 0.3749999999999999, 10.3125]
+    ]
+   }
+  ]
+ },
+ "menu_schedule": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "healthicons calendar + bx:time-five",
+    "calendar": {
+     "calendar": [
+      "healthicons:i-schedule-school-date-time-outline",
+      [1.0701175352009415, 1.115593385105472, 2.6437500000000003, 1.1249999999999998, 0.2749999999999999, 0.0]
+     ],
+     "drop": [
+      [1, 0],
+      [2, 2]
+     ],
+     "hole": [46.66379798389604, 46.66869779784245, 17.952836983039685],
+     "clock": [
+      "bx:time-five",
+      [0.9863925634514528, 0.9845465386914063, -0.3375, -0.3375, -0.26249999999999996, -0.625]
+     ],
+     "clock_radius": 15.648619179392464
+    },
+    "file": ["boxicons", "calendar-time-five"],
+    "note": "Boxicons 2.1.4, \"bxs/bx-time-five\", MIT, in the calendar of Health Icons 3.1.0, \"i-schedule-school-date-time-outline\", CC0 1.0. Changed: clock of the calendar exchanged, scaled, moved and line width changed to fit a picture of 64 x 64 pixels"
+   },
+   {
+    "name": "healthicons:i-schedule-school-date-time-outline",
+    "icon": [
+     "healthicons:i-schedule-school-date-time-outline",
+     0,
+     [0.9882241556855268, 0.9689147986626898, 0.15, -1.8749999999999998, -0.3, 0.0]
+    ]
+   }
+  ]
+ },
+ "sensor_builtin": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "ph:cpu-bold",
+    "icon": [
+     "ph:cpu-bold",
+     0,
+     [1.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+    ],
+    "file": ["phosphor", "cpu-bold"],
+    "plain": [2, 2, 60, 60]
+   },
+   {
+    "name": "iconoven:cpu-minus",
+    "icon": [
+     "iconoven:cpu-minus",
+     2,
+     [0.9373716249999999, 0.9460737786615624, 0.0, -0.15, 1.0499999999999998, 0.0]
+    ]
+   },
+   {
+    "name": "uix:microcontroller",
+    "icon": [
+     "uix:microcontroller",
+     1,
+     [0.958120947639394, 0.9450479190660207, -0.22500000000000003, 0.0, 1.4249999999999998, 0.0]
+    ]
+   }
+  ]
+ },
+ "bar_opentherm": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "symbol of the OpenTherm Association",
+    "symbol": [
+     "third_party/opentherm/icons/opentherm.svg",
+     [0.938, 1.012, 0.3, 0, 0.15, 0]
+    ],
+    "file": ["opentherm", "opentherm-fitted"],
+    "note": "Symbol of the OpenTherm Association, a registered trademark; shows only the OpenTherm connection. From opentherm.svg. Changed: scaled, moved and line width changed to fit a picture of 16 x 16 pixels"
+   }
+  ]
+ },
+ "sensor_external": {
+  "use": [2],
+  "candidates": [
+   {
+    "name": "icon-park-outline:assembly-line",
+    "icon": [
+     "icon-park-outline:assembly-line",
+     6,
+     [0.9997975881510435, 1.0341402197794227, 0.0, 0.0, -0.4499999999999999, 0.0]
+    ]
+   },
+   {
+    "name": "keyline-icons:cable",
+    "icon": [
+     "keyline-icons:cable",
+     2,
+     [0.9943399758818267, 1.0037358847656248, 0.0, 0.0, 0.16874999999999998, -0.625]
+    ],
+    "file": ["keyline-icons", "cable"],
+    "plain": [2, 2, 60, 60]
+   }
+  ]
+ },
+ "sensor_mqtt": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "ic:sharp-wb-cloudy + raleway-800",
+    "word": [
+     [
+      "ic:sharp-wb-cloudy",
+      0,
+      [0.9845391021200207, 1.0001798181109685, 0.18749999999999997, -0.0375, -0.18749999999999992, 0.0]
+     ],
+     "raleway-800",
+     [0.9975679411441061, 0.9131188865501844, 0.3375, -0.5624999999999999, -0.26249999999999996, 0.0]
+    ],
+    "file": ["material-icons", "wb_cloudy-mqtt"],
+    "note": "Material Icons 4.0.0, \"wb_cloudy\", style sharp, Apache 2.0. Changed: scaled, moved and line width changed to fit a picture of 64 x 64 pixels; the word MQTT cut out, set in Raleway ExtraBold (OFL 1.1)"
+   },
+   {
+    "name": "ic:sharp-wb-cloudy + inter-700",
+    "word": [
+     [
+      "ic:sharp-wb-cloudy",
+      0,
+      [0.9845391021200207, 1.0001798181109685, 0.18749999999999997, -0.0375, -0.18749999999999992, 0.0]
+     ],
+     "inter-700",
+     [0.9883477828348524, 0.9346534513470023, 0.3, -0.375, 0.0, 0.0]
+    ]
+   },
+   {
+    "name": "tabler:cloud-filled + poppins-800",
+    "word": [
+     [
+      "tabler:cloud-filled",
+      0,
+      [0.9788381003680415, 0.9964422293866241, 0.15, -0.15, 0.15, 0.0]
+     ],
+     "poppins-800",
+     [1.0110169391842012, 1.0589005061857213, -0.33749999999999997, 0.075, -0.48749999999999993, 0.0]
+    ]
+   }
+  ]
+ },
+ "sensor_bluetooth": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "simple shapes",
+    "shape": [
+     "sensor_bluetooth",
+     [16.55812065492467, 30.656527980845365, 46.85289283333315, 4.831739440687502, 18.300302067071097, 45.68706531605979, 59.17412651089432, 5.5055329644289595, 1.0489586323390028]
+    ],
+    "file": ["shapes", "sensor_bluetooth"],
+    "note": "Simple shapes (lines, arcs, circles, rectangles); their sizes and places were fitted to the original's picture by tools/assets/icon_fit/shapes.py. Licence: that of this project"
+   },
+   {
+    "name": "akar-icons:bluetooth",
+    "icon": [
+     "akar-icons:bluetooth",
+     0,
+     [1.000218493687099, 0.9991747081087426, -0.9562499999999999, 0.0, 0.15, 0.0]
+    ]
+   },
+   {
+    "name": "coolicons:bluetooth-sharp",
+    "icon": [
+     "coolicons:bluetooth-sharp",
+     0,
+     [1.0149254372425245, 1.0341374211501755, -0.88125, 0.0, -1.575, 0.0]
+    ]
+   }
+  ]
+ },
+ "menu_wifi": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "simple shapes",
+    "shape": [
+     "menu_wifi",
+     [32.156348, 6.0664, 51.213936165979675, 28.740066465, 22.045419659999993, 10.111600000000001, 19.30273979973125, 30.990696000000003, 22.935539390223568, 9.965588400000001, 40.3701236759808, 36.04335689050425, 6.4301, 6.7976800000000015]
+    ],
+    "file": ["shapes", "menu_wifi"],
+    "note": "Simple shapes (lines, arcs, circles, rectangles); their sizes and places were fitted to the original's picture by tools/assets/icon_fit/shapes.py. Licence: that of this project"
+   },
+   {
+    "name": "famicons:wifi-outline",
+    "icon": [
+     "famicons:wifi-outline",
+     0,
+     [0.936257709488313, 0.9533251818419044, 0.11249999999999999, -0.525, 1.7999999999999998, 0.0]
+    ]
+   },
+   {
+    "name": "nodo:wifi",
+    "icon": [
+     "nodo:wifi",
+     0,
+     [0.9812842194387474, 0.9212585582287702, 0.16874999999999998, -1.35, 1.4625, -0.15625]
+    ]
+   }
+  ]
+ },
+ "menu_sysinfo": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "simple shapes",
+    "shape": [
+     "menu_sysinfo",
+     [4.9548656911072, 5.97098222703522, 26.135712309615368, 1.790565791145429, 4.04067209083216]
+    ],
+    "file": ["shapes", "menu_sysinfo"],
+    "note": "Simple shapes (lines, arcs, circles, rectangles); their sizes and places were fitted to the original's picture by tools/assets/icon_fit/shapes.py. Licence: that of this project"
+   },
+   {
+    "name": "uix-sharp:layout-grid",
+    "icon": [
+     "uix-sharp:layout-grid",
+     0,
+     [0.9925, 0.9925, 0.0, 0.0, 0.43124999999999997, 0.0]
+    ]
+   },
+   {
+    "name": "teenyicons:grid-layout-outline",
+    "icon": [
+     "teenyicons:grid-layout-outline",
+     0,
+     [0.989677164260254, 0.9962218749999999, -0.11249999999999999, 0.075, 1.1624999999999999, 0.0]
+    ]
+   }
+  ]
+ },
+ "icon_water": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "x-notoemoji300:-1fa78",
+    "icon": [
+     "x-notoemoji300:-1fa78",
+     0,
+     [0.9645909520021312, 1.0707348964688608, 0.01875, -1.1062499999999997, -1.1249999999999998, 0.0]
+    ],
+    "file": ["noto-emoji", "u1fa78-fitted"],
+    "note": "Noto Emoji, weight 300, U+1FA78 (drop of blood), OFL 1.1. Changed: scaled, moved and line width changed to fit a picture of 48 x 48 pixels"
+   },
+   {
+    "name": "f7:drop-fill",
+    "icon": [
+     "f7:drop-fill",
+     4,
+     [0.9686844399890526, 1.0172887596283542, -0.14999999999999997, 0.0, -0.75, 0.625]
+    ]
+   },
+   {
+    "name": "ion:water",
+    "icon": [
+     "ion:water",
+     4,
+     [0.9385148991038906, 1.0106738206318004, 0.0, -0.15, -0.6, 0.0]
+    ]
+   }
+  ]
+ },
+ "icon_cool": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "energy-icons:snowflake-20",
+    "icon": [
+     "energy-icons:snowflake-20",
+     0,
+     [0.9455590174878586, 0.989970063788879, 0.0, 0.0, 1.425, 0.0]
+    ],
+    "file": ["energy-icons", "snowflake-20-fitted"],
+    "note": "Energy Icons, \"snowflake-20\", MIT. Changed: scaled, moved and line width changed to fit a picture of 48 x 48 pixels"
+   },
+   {
+    "name": "simple shapes",
+    "shape": [
+     "icon_cool",
+     [23.997498437500003, 24.0, 22.850430133963467, 4.309000000000002, 42.77819737237179, 12.938160340047741, 6.774563999999999, 4.46652]
+    ]
+   },
+   {
+    "name": "biskit:snowflake",
+    "icon": [
+     "biskit:snowflake",
+     0,
+     [0.9622625349558425, 1.0076981371741989, 0.0, 0.0, 1.05, 0.0]
+    ]
+   }
+  ]
+ },
+ "bar_wifi": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "simple shapes",
+    "shape": [
+     "bar_wifi",
+     [8.003696048016197, 1.1058045358752895, 12.90575357268374, 7.049600692098911, 5.799288966668279, 2.9543936430910027, 4.747591691159929, 8.12192952604909, 6.22508309904652, 2.365333124163882, 10.363483424722878, 9.506507533413012, 1.697386478249583, 1.7860225130017364]
+    ],
+    "file": ["shapes", "bar_wifi"],
+    "note": "Simple shapes (lines, arcs, circles, rectangles); their sizes and places were fitted to the original's picture by tools/assets/icon_fit/shapes.py. Licence: that of this project"
+   },
+   {
+    "name": "ph:wifi-high-bold",
+    "icon": [
+     "ph:wifi-high-bold",
+     0,
+     [0.9633088748868338, 0.9984775797227642, 0.0, 0.16874999999999998, 0.09375, 0.0]
+    ]
+   },
+   {
+    "name": "famicons:wifi-outline",
+    "icon": [
+     "famicons:wifi-outline",
+     0,
+     [0.9393091066224012, 1.0138889625168506, 0.0, 0.44999999999999996, 0.5062499999999999, 0.0]
+    ]
+   }
+  ]
+ },
+ "bar_bluetooth": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "simple shapes",
+    "shape": [
+     "bar_bluetooth",
+     [3.7498520565908664, 7.705362036049522, 12.16733590861914, 0.3145564440236507, 4.468667433269569, 11.519886490700054, 15.633365653123787, 1.4049567414275852, 0.9743358882914562]
+    ],
+    "file": ["shapes", "bar_bluetooth"],
+    "note": "Simple shapes (lines, arcs, circles, rectangles); their sizes and places were fitted to the original's picture by tools/assets/icon_fit/shapes.py. Licence: that of this project"
+   },
+   {
+    "name": "ph:bluetooth-thin",
+    "icon": [
+     "ph:bluetooth-thin",
+     0,
+     [0.9659278227028001, 0.9410282129346255, -0.22499999999999998, 0.01875, 0.65625, 0.0]
+    ]
+   },
+   {
+    "name": "fluent:bluetooth-28-filled",
+    "icon": [
+     "fluent:bluetooth-28-filled",
+     0,
+     [0.972349038863312, 1.059275431638305, -0.3, 0.0, 0.0, 0.0]
+    ]
+   }
+  ]
+ },
+ "icon_add": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "ph:plus-circle",
+    "icon": [
+     "ph:plus-circle",
+     0,
+     [0.9981170914978791, 0.9971822331542969, 0.0, -0.01875, 0.0, 0.0]
+    ],
+    "file": ["phosphor", "plus-circle"],
+    "plain": [8, 8, 32, 32]
+   },
+   {
+    "name": "iconoven:plus-circle",
+    "icon": [
+     "iconoven:plus-circle",
+     0,
+     [0.996222160021351, 0.996221019936436, 0.0, -0.01875, 0.09375, 0.0]
+    ]
+   },
+   {
+    "name": "fluent:add-circle-32-regular",
+    "icon": [
+     "fluent:add-circle-32-regular",
+     0,
+     [0.9914484080213716, 0.9923875000000001, 0.0, 0.0, 0.16875, 0.0]
+    ]
+   }
+  ]
+ },
+ "icon_delete": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "fluent:dismiss-circle-32-regular",
+    "icon": [
+     "fluent:dismiss-circle-32-regular",
+     0,
+     [0.9990572298645785, 0.9990607421875001, 0.0, 0.0, 0.0375, 0.0]
+    ],
+    "file": ["fluent-icons", "dismiss-circle-32-regular"],
+    "plain": [8, 8, 32, 32]
+   },
+   {
+    "name": "teenyicons:x-circle-outline",
+    "icon": [
+     "teenyicons:x-circle-outline",
+     0,
+     [0.9943541960567481, 0.9943532477675944, 0.0, 0.0, 0.1875, 0.0]
+    ]
+   },
+   {
+    "name": "ph:x-circle",
+    "icon": [
+     "ph:x-circle",
+     0,
+     [1.0046610999029542, 1.0046610999029542, 0.0, 0.0, -0.13125, 0.0]
+    ]
+   }
+  ]
+ },
+ "icon_menu": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "ph:list",
+    "icon": [
+     "ph:list",
+     0,
+     [0.9998556188485042, 0.9581103783061244, 0.0, -0.0375, 0.07499999999999998, 0.0]
+    ],
+    "file": ["phosphor", "list-fitted"],
+    "note": "Phosphor 2.1.1, \"list\", MIT. Changed: scaled, moved and line width changed to fit a picture of 48 x 48 pixels"
+   },
+   {
+    "name": "radix-icons:hamburger-menu",
+    "icon": [
+     "radix-icons:hamburger-menu",
+     4,
+     [0.9982258278541504, 0.9593906167723809, 0.0, -0.0375, 0.075, 0.0]
+    ]
+   },
+   {
+    "name": "tabler:menu-2",
+    "icon": [
+     "tabler:menu-2",
+     0,
+     [1.020931603695426, 0.9988794411815622, 0.03749999999999995, 0.0, -0.80625, 0.0]
+    ]
+   }
+  ]
+ },
+ "arrow_left": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "lucide:chevron-left",
+    "icon": [
+     "lucide:chevron-left",
+     0,
+     [0.8863296384953978, 0.9703319358552682, 0.01875, 0.0, 0.54375, 0.0]
+    ],
+    "file": ["lucide-screen", "chevron-left-fitted"],
+    "note": "Lucide 0.330.0, \"chevron-left\", ISC. Changed: scaled, moved and line width changed to fit a picture of 56 x 56 pixels"
+   },
+   {
+    "name": "ph:caret-left-bold",
+    "icon": [
+     "ph:caret-left-bold",
+     0,
+     [0.8609333677389014, 0.9526412128009403, 0.0, 0.0, 0.9750000000000001, 0.0]
+    ]
+   }
+  ]
+ },
+ "arrow_right": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "lucide:chevron-right",
+    "icon": [
+     "lucide:chevron-right",
+     0,
+     [0.8855266270230264, 0.9667304872563717, 0.0, 0.0, 0.6, 0.0]
+    ],
+    "file": ["lucide-screen", "chevron-right-fitted"],
+    "note": "Lucide 0.330.0, \"chevron-right\", ISC. Changed: scaled, moved and line width changed to fit a picture of 56 x 56 pixels"
+   },
+   {
+    "name": "ph:caret-right-bold",
+    "icon": [
+     "ph:caret-right-bold",
+     0,
+     [0.8609879040003062, 0.9535113825244695, 0.0, 0.0, 1.05, 0.0]
+    ]
+   }
+  ]
+ },
+ "menu_display": {
+  "use": [1],
+  "candidates": [
+   {
+    "name": "ic:baseline-settings-brightness",
+    "icon": [
+     "ic:baseline-settings-brightness",
+     0,
+     [0.9777266708960751, 1.000890288465463, 0.0, 0.0, 0.0, 0.0]
+    ],
+    "file": ["material-icons", "settings_brightness"],
+    "plain": [2, 8, 60, 48]
+   }
+  ]
+ }
+}

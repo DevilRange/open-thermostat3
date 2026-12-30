@@ -1,0 +1,1 @@
+{"chMin":37,"chMax":56,"pidKp":20,"pidKi":0.008,"roomSpMin":10,"roomSpMax":25,"mqttUser":"name","heatOnSensorFailure":true}

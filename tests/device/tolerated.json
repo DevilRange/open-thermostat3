@@ -1,0 +1,32 @@
+{
+ "about": "Differences that compare.py accepts on the PC in addition to tools/hw/tolerated.json: what the simulation replaces, and what is not built yet. The second kind goes away with its part.",
+ "tolerated": [
+  {"call": "esp_lcd_new_i80_bus", "ignore": "call", "reason": "inside of LovyanGFX or ESP-IDF, which the PC replaces; the emulator run of the real image shows it"},
+  {"call": "register", "ignore": "call", "reason": "inside of LovyanGFX or ESP-IDF, which the PC replaces; the emulator run of the real image shows it"},
+  {"call": "heap_caps_malloc", "ignore": "call", "reason": "inside of LovyanGFX or ESP-IDF, which the PC replaces; the emulator run of the real image shows it"},
+  {"call": "malloc", "ignore": "call", "reason": "inside of LovyanGFX or ESP-IDF, which the PC replaces; the emulator run of the real image shows it"},
+  {"call": "esp_intr_alloc_intrstatus", "ignore": "call", "reason": "inside of LovyanGFX or ESP-IDF, which the PC replaces; the emulator run of the real image shows it"},
+  {"call": "esp_intr_enable", "ignore": "call", "reason": "inside of LovyanGFX or ESP-IDF, which the PC replaces; the emulator run of the real image shows it"},
+  {"call": "gpio_set_direction", "task": "Display Setup", "ignore": "call", "reason": "inside of LovyanGFX or ESP-IDF, which the PC replaces; the emulator run of the real image shows it"},
+  {"call": "esp_rom_gpio_connect_out_signal", "task": "Display Setup", "ignore": "call", "reason": "inside of LovyanGFX or ESP-IDF, which the PC replaces; the emulator run of the real image shows it"},
+  {"call": "start_mqtt", "ignore": "call", "reason": "no call of ESP-IDF: the simulation notes here that our MQTT part begins (design decision 68)"},
+  {"call": "esp_event_loop_create_default", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "esp_netif_create_default_wifi_sta", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "esp_netif_set_hostname", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "esp_wifi_init", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "esp_wifi_set_ps", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "esp_event_handler_instance_register", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "wifi_prov_mgr_init", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "wifi_prov_mgr_is_provisioned", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "wifi_prov_mgr_deinit", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "esp_wifi_set_mode", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "esp_wifi_start", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "esp_wifi_connect", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "mdns_init", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "mdns_hostname_set", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "mdns_instance_name_set", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "mdns_service_add", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "esp_netif_init", "ignore": "call", "reason": "not built yet: network (F5)"},
+  {"call": "httpd_start", "ignore": "call", "reason": "not built yet: network (F5)"}
+ ]
+}

@@ -1,0 +1,1191 @@
+# Mistakes in the link core (specs/02) that the tests have to notice. Format: tools/check/mutate.py.
+
+## B01 no upper bound of the difference
+core/src/ot_time.cpp
+-    return span_ms != 0 && span_ms < kHalfOfCounter;
++    return span_ms != 0;
+
+## B01 deadline passes at its moment
+core/src/ot_time.cpp
+-    return span_ms != 0 && span_ms < kHalfOfCounter;
++    return span_ms < kHalfOfCounter;
+
+## B01 deadline 0 means none with the fix too
+core/src/ot_time.cpp
+-    if (!wrap_safe_ && *at_ms_ == 0) {
++    if (*at_ms_ == 0) {
+
+## B01 log clock repeats a stamp
+core/src/ot_time.cpp
+-    const std::uint32_t stamp_ms = is_new ? now_ms : *last_ms_ + 1;
++    const std::uint32_t stamp_ms = is_new ? now_ms : *last_ms_;
+
+## B01 adapter ignores the fix
+core/src/ot_link.cpp
+-        .adapter = LinkAdapter(deviations.wrap_safe_timers),
++        .adapter = LinkAdapter(false),
+
+## B01 log clock ignores the fix
+core/src/ot_link.cpp
+-        .log_clock = LogClock(deviations.wrap_safe_timers),
++        .log_clock = LogClock(false),
+
+## B01 adapter always fixed (original not kept)
+core/src/ot_link.cpp
+-        .adapter = LinkAdapter(deviations.wrap_safe_timers),
++        .adapter = LinkAdapter(true),
+
+## B01 log clock always fixed (original not kept)
+core/src/ot_link.cpp
+-        .log_clock = LogClock(deviations.wrap_safe_timers),
++        .log_clock = LogClock(true),
+
+## B07 boost not updated in the pass
+core/src/ot_link.cpp
+-    link.dhw_boost.update(now_ms);
+
+## B07 fix always on
+core/src/ot_dhw_boost.cpp
+-    if (ends_for_good_ && !is_active(now_ms)) {
++    if (!is_active(now_ms)) {
+
+## boost end at 0 is lost
+core/src/ot_dhw_boost.cpp
+-        end_ms_ = 1;  // 0 means "none"
++        end_ms_ = 0;  // 0 means "none"
+
+## B82 comparison turned round
+core/src/ot_setpoint_writers.cpp
+-    const bool is_too_low = boost_never_lowers_ && boost.temperature_c() < own_setpoint_c;
++    const bool is_too_low = boost_never_lowers_ && boost.temperature_c() > own_setpoint_c;
+
+## B82 own value counted as boost value
+core/src/ot_setpoint_writers.cpp
+-        own_setpoint_again_.on_written();
++        own_setpoint_again_.request();
+
+## B10 burner starts forgotten
+core/src/ot_capability.cpp
+-    const bool is_judged_by_change = data_id == data_id::kOutsideTemperature || data_id == data_id::kBurnerStarts;
++    const bool is_judged_by_change = data_id == data_id::kOutsideTemperature;
+
+## B10 outside temperature forgotten
+core/src/ot_capability.cpp
+-    const bool is_judged_by_change = data_id == data_id::kOutsideTemperature || data_id == data_id::kBurnerStarts;
++    const bool is_judged_by_change = data_id == data_id::kBurnerStarts;
+
+## B10 stored blocks are taken
+core/src/ot_capability.cpp
+-        } else if ((record.quarantined & bit) != 0 && may_be_quarantined(std::span(kIds)[i])) {
++        } else if ((record.quarantined & bit) != 0) {
+
+## B13 fix ignores its switch
+core/src/ot_link.cpp
+-        .leave_out_room_temperature = link.deviations.works_without_room_value && !request.room_known,
++        .leave_out_room_temperature = !request.room_known,
+
+## B17 lowest limit 10
+core/src/ot_setpoint_writers.cpp
+-constexpr std::uint8_t kLowestLimitC = 11;  // 10 is the setpoint for "off", so a limit has to be above it
++constexpr std::uint8_t kLowestLimitC = 10;  // 10 is the setpoint for "off", so a limit has to be above it
+
+## B17 lowest limit 12
+core/src/ot_setpoint_writers.cpp
+-constexpr std::uint8_t kLowestLimitC = 11;  // 10 is the setpoint for "off", so a limit has to be above it
++constexpr std::uint8_t kLowestLimitC = 12;  // 10 is the setpoint for "off", so a limit has to be above it
+
+## B79 four attempts
+core/src/ot_setpoint_writers.cpp
+-constexpr std::uint8_t kMaxAttempts = 3;
++constexpr std::uint8_t kMaxAttempts = 4;
+
+## B79 acknowledge of an earlier write counts
+core/src/ot_setpoint_writers.cpp
+-    if (!is_written_) {
++    if (!is_due()) {
+
+## B79 low limit corrected again and again
+core/src/ot_setpoint_writers.cpp
+-        low_limit_was_seen_ = true;
+
+## B79 limit 0 is overwritten
+core/src/ot_setpoint_writers.cpp
+-    return limit_c > 0 && limit_c < kLowestLimitC;
++    return limit_c < kLowestLimitC;
+
+## B79 writes the lower bound
+core/src/ot_setpoint_writers.cpp
+-    return boiler.ch_upper_c;
++    return boiler.ch_lower_c;
+
+## B79 low limit corrected without the switch
+core/src/ot_setpoint_writers.cpp
+-    if (is_limit(user_limit_c, boiler) || !restores_limit_) {
++    if (is_limit(user_limit_c, boiler)) {
+
+## B18 own setpoint not taken back
+core/src/ot_setpoint_writers.cpp
+-    return may_be_left_out_ && !dhw_enable && !boost.is_active(now_ms) && !has_to_be_corrected;
++    return may_be_left_out_ && !dhw_enable && !boost.is_active(now_ms);
+
+## B18 boost not sent
+core/src/ot_setpoint_writers.cpp
+-    return may_be_left_out_ && !dhw_enable && !boost.is_active(now_ms) && !has_to_be_corrected;
++    return may_be_left_out_ && !dhw_enable && !has_to_be_corrected;
+
+## B18 write-only boiler never ends the correction
+core/src/ot_setpoint_writers.cpp
+-    const bool has_to_be_corrected = own_setpoint_again_.is_due() && boiler.dhw_setpoint_writable;
++    const bool has_to_be_corrected = own_setpoint_again_.is_due();
+
+## B80 old number stays
+core/src/ot_answers.cpp
+-        *measured = {
+-            .value = 0.0F,
+-            .state = deviations.invalid_data_is_no_value ? ValueState::NoValue : ValueState::Valid,
+-        };
++        measured->state = deviations.invalid_data_is_no_value ? ValueState::NoValue : ValueState::Valid;
+
+## B80 always no value
+core/src/ot_answers.cpp
+         *measured = {
+             .value = 0.0F,
+-            .state = deviations.invalid_data_is_no_value ? ValueState::NoValue : ValueState::Valid,
++            .state = ValueState::NoValue,
+         };
+
+## B11 zero shows a sensor
+core/src/ot_answers.cpp
+-    return answer.type == MessageType::ReadAck && answer.data_id == data_id::kOutsideTemperature && answer.data != 0;
++    return answer.type == MessageType::ReadAck && answer.data_id == data_id::kOutsideTemperature;
+
+## B11 not stored at once
+core/src/ot_link.cpp
+-            result.store_outside_was_not_zero = !link.boiler.outside_was_not_zero;
+
+## B11 kept when the boiler is replaced
+core/src/ot_link.cpp
+-        link.boiler.outside_was_not_zero = false;
+
+## B81 switch ignored
+core/src/ot_traffic.cpp
+-    bool is_shown = all_digits;
++    bool is_shown = false;
+
+## B83 stays lost after an answer
+core/src/ot_presence.cpp
+-    is_known_lost_ = false;
+
+## B83 switch ignored
+core/src/ot_presence.cpp
+-    if (lost_until_answered_ && is_lost(now_ms)) {
++    if (is_lost(now_ms)) {
+
+## B83 not updated in the pass
+core/src/ot_link.cpp
+-    link.presence.update(now_ms);
+
+## lost at 60 s instead of after
+core/src/ot_presence.cpp
+-    return is_known_lost_ || age_ms(now_ms) > lost_after_s_ * kSecondMs;
++    return is_known_lost_ || age_ms(now_ms) >= lost_after_s_ * kSecondMs;
+
+## order: two slow IDs swapped
+core/src/ot_schedule.cpp
+-    3, 2, 49, 57, 15, 124, 126, 6, 48, 56, 26, 32, 14, 28, 24, 16, 18, 27, 33, 5, 116, 120, 127, 125, 9, 100,
++    3, 2, 49, 57, 15, 124, 126, 6, 48, 56, 26, 32, 14, 28, 24, 16, 18, 27, 33, 116, 5, 120, 127, 125, 9, 100,
+
+## order: last slow ID missing
+core/src/ot_schedule.cpp
+-constexpr std::array<std::uint8_t, 26> kSlowIds = {
+-    3, 2, 49, 57, 15, 124, 126, 6, 48, 56, 26, 32, 14, 28, 24, 16, 18, 27, 33, 5, 116, 120, 127, 125, 9, 100,
++constexpr std::array<std::uint8_t, 25> kSlowIds = {
++    3, 2, 49, 57, 15, 124, 126, 6, 48, 56, 26, 32, 14, 28, 24, 16, 18, 27, 33, 5, 116, 120, 127, 125, 9,
+
+## order: eight IDs at the start
+core/src/ot_schedule.cpp
+-constexpr std::size_t kStartIds = 9;
++constexpr std::size_t kStartIds = 8;
+
+## order: wheel IDs swapped
+core/src/ot_schedule.cpp
+-    data_id::kBoilerTemperature,
+-    data_id::kFlowSetpoint,
++    data_id::kFlowSetpoint,
++    data_id::kBoilerTemperature,
+
+## order: faults have no turn while cooling
+core/src/ot_schedule.cpp
+-    if (conditions.boiler_fault) {
++    if (conditions.boiler_fault && !conditions.cooling_in_use) {
+
+## order: unsupported cooling level asked
+core/src/ot_schedule.cpp
+-    if (conditions.cooling_in_use && !capabilities.is_unsupported(data_id::kCoolingLevel)) {
++    if (conditions.cooling_in_use) {
+
+## order: modulation sent four times
+core/src/ot_link.cpp
+-constexpr std::uint8_t kMaxModulationTimes = 3;
++constexpr std::uint8_t kMaxModulationTimes = 4;
+
+## parity odd
+core/src/ot_frame.cpp
+-    return std::popcount(word) % 2 == 0;
++    return std::popcount(word) % 2 == 1;
+
+## parity bit always 0
+core/src/ot_frame.cpp
+-    const std::uint32_t parity = has_good_parity(word) ? 0 : 1;
++    const std::uint32_t parity = has_good_parity(word) ? 0 : 0;
+
+## parity of an answer not checked
+core/src/ot_answers.cpp
+-    return has_good_parity(word) && parse_word(word).type >= MessageType::ReadAck;
++    return parse_word(word).type >= MessageType::ReadAck;
+
+## request types accepted as answer
+core/src/ot_answers.cpp
+-    return has_good_parity(word) && parse_word(word).type >= MessageType::ReadAck;
++    return has_good_parity(word) && parse_word(word).type >= MessageType::WriteData;
+
+## f8.8 cut instead of rounded
+core/src/ot_frame.cpp
+-    const float rounded = std::round(value * kF88PerUnit);  // times a power of two: exact
++    const float rounded = std::trunc(value * kF88PerUnit);  // times a power of two: exact
+
+## receiver: one nibble short accepted
+core/src/stm_receiver.cpp
+-    const bool is_frame = state_ == State::InFrame && nibble_count_ % 2 == 0 && nibble_count_ >= kMinNibbles;
++    const bool is_frame = state_ == State::InFrame && nibble_count_ >= kMinNibbles;
+
+## receiver: frame without payload accepted
+core/src/stm_receiver.cpp
+-constexpr std::size_t kMinNibbles = (2 * (1 + kChecksumBytes)) + 2;  // ID, checksum and at least one byte of payload
++constexpr std::size_t kMinNibbles = (2 * (1 + kChecksumBytes));  // ID, checksum and at least one byte of payload
+
+## receiver: start byte in a frame starts again
+core/src/stm_receiver.cpp
+-        state_ = State::Waiting;
++        state_ = byte == kFrameStart ? State::InFrame : State::Waiting;
++        nibble_count_ = 0;
+
+## receiver: overflow not checked
+core/src/stm_receiver.cpp
+-    if (byte > kLargestNibble || nibble_count_ == kMaxNibbles) {
++    if (byte > kLargestNibble) {
+
+## receiver: streams kept as frames
+core/src/stm_receiver.cpp
+-        state_ = State::InStream;
++        state_ = State::InFrame;
+
+## receiver: nibbles swapped
+core/src/stm_receiver.cpp
+-    const bool is_high = nibble_count_ % 2 == 0;
++    const bool is_high = nibble_count_ % 2 == 1;
+
+## sensor temperature at the wrong place
+core/src/stm_messages.cpp
+-constexpr std::size_t kSensorTemperatureAt = 4;  // after the boiler status, which is not used
++constexpr std::size_t kSensorTemperatureAt = 3;  // after the boiler status, which is not used
+
+## sensor limit 125 left out
+core/include/ot3/sensor_rules.h
+-inline constexpr TemperatureRange kExternalRange{.lowest_c = -55.0F, .highest_c = 125.0F};
++inline constexpr TemperatureRange kExternalRange{.lowest_c = -55.0F, .highest_c = 124.99F};
+
+## request to the STM32 in big-endian order
+core/src/stm_frame.cpp
+-    for (std::uint8_t& byte : payload) {  // little-endian
+-        byte = static_cast<std::uint8_t>(word & kByteMask);
+-        word >>= kByteBits;
++    for (std::uint8_t& byte : payload) {
++        byte = static_cast<std::uint8_t>(word >> 24U);
++        word <<= kByteBits;
+
+## answer timeout 2100 ms
+core/src/ot_adapter.cpp
+-constexpr std::uint32_t kAnswerTimeoutMs = 2000;
++constexpr std::uint32_t kAnswerTimeoutMs = 2100;
+
+## pause 110 ms
+core/src/ot_adapter.cpp
+-constexpr std::uint32_t kPauseMs = 100;
++constexpr std::uint32_t kPauseMs = 110;
+
+## timeout not reported
+core/src/ot_adapter.cpp
+-    return timed_out;
++    return false;
+
+## repeat ends one ms early
+core/src/ot_errors.cpp
+-    return first_failure_ms_.has_value() && elapsed_ms(now_ms, *first_failure_ms_) <= kRepeatForMs;
++    return first_failure_ms_.has_value() && elapsed_ms(now_ms, *first_failure_ms_) < kRepeatForMs;
+
+## repeat time starts again at each failure
+core/src/ot_errors.cpp
+-    } else if (decision == RepeatDecision::Start && !first_failure_ms_.has_value()) {
++    } else if (decision == RepeatDecision::Start) {
+
+## unknown ID repeated
+core/src/ot_errors.cpp
+-            return {.error = ExchangeError::None, .repeat = RepeatDecision::Stop};
++            return {.error = ExchangeError::None, .repeat = RepeatDecision::Start};
+         case MessageType::DataInvalid:
+
+## unsupported after 2 times
+core/src/ot_capability.cpp
+-constexpr std::uint8_t kFailuresUntilUnsupported = 3;
++constexpr std::uint8_t kFailuresUntilUnsupported = 2;
+
+## acknowledge does not clear failures
+core/src/ot_capability.cpp
+-        entry.failures = 0;
+
+## health: 59 samples enough
+core/src/ot_health.cpp
+-constexpr std::uint32_t kMinReturnSamples = 60;
++constexpr std::uint32_t kMinReturnSamples = 59;
+
+## health: 80 % bad samples enough
+core/src/ot_health.cpp
+-constexpr std::uint32_t kBadTenths = 9;
++constexpr std::uint32_t kBadTenths = 8;
+
+## status taken at once
+core/src/ot_answers.cpp
+-    const bool is_confirmed = boiler.last_status == status;
++    const bool is_confirmed = true;
+
+## heat requested from a lost boiler
+core/src/ot_requests.cpp
+-    granted.heating = wishes.heating && !boiler_lost;
++    granted.heating = wishes.heating;
+
+## heat requested at a flow of 10
+core/src/request_rules.cpp
+-        .heating = heating_allowed && inputs.flow_c > kIdleFlowC,
++        .heating = heating_allowed && inputs.flow_c >= kIdleFlowC,
+
+## hot-water bounds swapped
+core/src/ot_answers.cpp
+-            take_dhw_range(boiler, {.lower_c = low, .upper_c = high}, deviations.dhw_setpoint_within_range);
++            take_dhw_range(boiler, {.lower_c = high, .upper_c = low}, deviations.dhw_setpoint_within_range);
+
+## remote setpoint after 2 times
+core/src/ot_room_target.cpp
+-constexpr std::uint8_t kTimesInARow = 3;
++constexpr std::uint8_t kTimesInARow = 2;
+
+## target: difference in double precision
+core/src/ot_room_target.cpp
+no visible effect: the subtraction of two temperatures that are less than a factor of 2 apart is exact in single precision
+-    return static_cast<double>(std::fabs(a_c - b_c)) > kChangeK;
++    return std::fabs(static_cast<double>(a_c) - static_cast<double>(b_c)) > kChangeK;
+
+## control time not set when the target moves
+core/src/ot_link.cpp
+-    if (is_due || (target_moved && input.room_known)) {
++    if (is_due) {
+
+## capabilities of an unknown boiler dropped
+core/src/ot_capability.cpp
+-    if (record.identity != 0 && boiler_is_known && record.identity != identity) {
++    if (record.identity != 0 && record.identity != identity) {
+
+## an impossible ID 57 sets the limits again
+core/src/ot_answers.cpp
+-           (answer.data_id == data_id::kMaxChSetpoint && answer.type == MessageType::ReadAck &&
+-            is_plausible_limit(high_byte(answer.data)));
++           (answer.data_id == data_id::kMaxChSetpoint && answer.type == MessageType::ReadAck);
+
+## a failure before the first word is ignored
+core/src/ot_link.cpp
+-    if (link.repeat.must_repeat(now_ms)) {
++    if (link.last_word != 0 && link.repeat.must_repeat(now_ms)) {
+
+## health: count of ignored limits stops at 5
+core/src/ot_health.cpp
+-    ++count;
++    if (count < kIgnoredPasses) {
++        ++count;
++    }
+
+## target moves at 0.11
+core/src/ot_room_target.cpp
+-constexpr double kChangeK = 0.1;  // compared in double precision
++constexpr double kChangeK = 0.11;
+
+## target moves only above 0.10001
+core/src/ot_room_target.cpp
+-constexpr double kChangeK = 0.1;  // compared in double precision
++constexpr double kChangeK = 0.10001;
+
+## receive lock held 11 ms
+core/src/stm_rx_lock.cpp
+-constexpr std::uint32_t kHoldMs = 10;
++constexpr std::uint32_t kHoldMs = 11;
+
+## statistics limited to 255 instead of cut to 8 bits
+core/src/ot_errors.cpp
+-    const auto percentage = sent == 0 ? std::uint8_t{0} : static_cast<std::uint8_t>(count * kPercent / sent);
++    const auto percentage = sent == 0 ? std::uint8_t{0} : static_cast<std::uint8_t>(std::min<std::uint64_t>(count * kPercent / sent, 255));
+
+## DHW enable sent though the boiler has none
+core/src/ot_requests.cpp
+-    granted.hot_water = wishes.hot_water && boiler.dhw_present;
++    granted.hot_water = wishes.hot_water;
+
+## cooling requested from a lost boiler
+core/src/ot_requests.cpp
+-    granted.cooling = wishes.cooling && boiler.cooling_supported && !boiler_lost;
++    granted.cooling = wishes.cooling && boiler.cooling_supported;
+
+## damaged answer counts as sign of life
+core/src/ot_link.cpp
+     link.adapter.on_answer(now_ms);
++    link.presence.on_answer(now_ms);
+
+## control time moves with the target although the room is unknown
+core/src/ot_link.cpp
+-    if (is_due || (target_moved && input.room_known)) {
++    if (is_due || target_moved) {
+
+## health check runs without a room temperature
+core/src/ot_link.cpp
+-    if (!input.room_known) {
+-        return ControlWork::CoolingOnly;
+-    }
+-    link.health.run(now_ms, link.boiler, link.settings.max_modulation_percent, input.calibrating, link.capabilities);
++    link.health.run(now_ms, link.boiler, link.settings.max_modulation_percent, input.calibrating, link.capabilities);
++    if (!input.room_known) {
++        return ControlWork::CoolingOnly;
++    }
+
+## schedule conditions taken before the word is built
+core/src/ot_link.cpp
+no visible effect: the word changes only conditions of its own ID, and no ID follows itself in the schedule
+-    const std::uint32_t word = build_word_for(link, id, now_ms, request);
+-    link.ignored_words.on_new_word(id);
+-    link.schedule.advance(schedule_conditions(link, now_ms, request), link.capabilities);
++    const ScheduleConditions conditions = schedule_conditions(link, now_ms, request);
++    const std::uint32_t word = build_word_for(link, id, now_ms, request);
++    link.ignored_words.on_new_word(id);
++    link.schedule.advance(conditions, link.capabilities);
+
+## every answer sets the limits again
+core/src/ot_link.cpp
+-        result.ch_limits_answered = is_ch_limit_answer(frame);
++        result.ch_limits_answered = true;
+
+## WRITE-ACK of ID 56 changes the own setpoint
+core/src/ot_link.cpp
+-    } else if (answer.data_id == data_id::kDhwSetpoint && answer.type == MessageType::ReadAck) {
++    } else if (answer.data_id == data_id::kDhwSetpoint) {
+
+## an unknown boiler overwrites the stored identity
+core/src/ot_link.cpp
+-        .identity = identity != 0 ? identity : stored.identity,
++        .identity = identity,
+
+## repeat option does not start the count of ID 14 again
+core/src/ot_link.cpp
+-    if (link.settings.max_modulation_percent != limit_percent || link.settings.repeat_max_modulation != repeat) {
++    if (link.settings.max_modulation_percent != limit_percent) {
+
+## sleep after an answer one ms shorter
+core/src/ot_link.cpp
+-constexpr std::uint32_t kWordAfterAnswerMs = 500;
++constexpr std::uint32_t kWordAfterAnswerMs = 499;
+
+## B18 a boost does not count in the schedule
+core/src/ot_link.cpp
+-            link.dhw_setpoint.is_left_out(request.wishes.hot_water, link.dhw_boost, link.boiler, now_ms),
++            link.dhw_setpoint.is_left_out(request.wishes.hot_water, DhwBoost(true), link.boiler, now_ms),
+
+## capacity from 5 kW
+core/src/ot_answers.cpp
+-constexpr std::uint8_t kMinCapacityKw = 4;
++constexpr std::uint8_t kMinCapacityKw = 5;
+
+## lowest modulation up to 81 %
+core/src/ot_answers.cpp
+-constexpr std::uint8_t kMaxMinModulationPercent = 80;
++constexpr std::uint8_t kMaxMinModulationPercent = 81;
+
+## limits up to 101
+core/src/ot_answers.cpp
+-constexpr std::uint8_t kMaxLimitC = 100;
++constexpr std::uint8_t kMaxLimitC = 101;
+
+## B83 connection shown although the loss is held
+core/src/ot_presence.cpp
+-    if (!has_answered_ || is_lost(now_ms) || age_ms(now_ms) > kConnectionShownMs) {
++    if (!has_answered_ || age_ms(now_ms) > kConnectionShownMs) {
+
+## health: modulation margin one less
+core/src/ot_health.cpp
+-                         boiler.modulation_percent > modulation_limit_percent + kModulationMarginPercent);
++                         boiler.modulation_percent >= modulation_limit_percent + kModulationMarginPercent);
+
+## B108 fix always on
+core/src/ot_health.cpp
+-    if (boiler.modulation_percent <= kFullModulationPercent || !impossible_modulation_proves_nothing_) {
++    if (boiler.modulation_percent <= kFullModulationPercent) {
+
+## B108 100 % is impossible
+core/src/ot_health.cpp
+-    if (boiler.modulation_percent <= kFullModulationPercent || !impossible_modulation_proves_nothing_) {
++    if (boiler.modulation_percent < kFullModulationPercent || !impossible_modulation_proves_nothing_) {
+
+## B108 the link does not pass its switch on
+core/src/ot_link.cpp
+-        .health = HealthCheck(deviations.impossible_modulation_proves_nothing),
++        .health = HealthCheck(false),
+
+## health: known burner starts not kept
+core/src/ot_health.cpp
+-        known_burner_starts_ = burner_starts;
+
+## health: 0.5 K apart counts as equal
+core/src/ot_health.cpp
+-    } else if (boiler.flow_c.value > kMinFlowC && std::fabs(boiler.return_c.value - boiler.flow_c.value) < kMirrorK) {
++    } else if (boiler.flow_c.value > kMinFlowC && std::fabs(boiler.return_c.value - boiler.flow_c.value) <= kMirrorK) {
+
+## health: return of 0.5 counts as good
+core/src/ot_health.cpp
+-    if (boiler.return_c.value <= kZeroReturnC) {
++    if (boiler.return_c.value < kZeroReturnC) {
+
+## health: flame rises start again each hour
+core/src/ot_health.cpp
+     counters_.outside_samples = 0;
++    counters_.flame_rises = 0;
+
+## health: heat pump up to 59
+core/src/ot_health.cpp
+-constexpr std::uint8_t kHeatPumpMaxFlowC = 60;
++constexpr std::uint8_t kHeatPumpMaxFlowC = 59;
+
+## health: 61 samples needed
+core/src/ot_health.cpp
+-constexpr std::uint32_t kMinReturnSamples = 60;
++constexpr std::uint32_t kMinReturnSamples = 61;
+
+## stored: quarantined wins over unsupported
+core/src/ot_capability.cpp
+-        if ((record.unsupported & bit) != 0) {
+-            entry.state = Capability::Unsupported;
+-        } else if ((record.quarantined & bit) != 0 && may_be_quarantined(std::span(kIds)[i])) {
+-            entry.state = Capability::Quarantined;
++        if ((record.quarantined & bit) != 0 && may_be_quarantined(std::span(kIds)[i])) {
++            entry.state = Capability::Quarantined;
++        } else if ((record.unsupported & bit) != 0) {
++            entry.state = Capability::Unsupported;
+
+## loading keeps old states
+core/src/ot_capability.cpp
+-    entries_ = {};
+     // At start-up the member ID is still 0, so the stored states are taken as they are.
+
+## a replaced boiler keeps its states
+core/src/ot_capability.cpp
+-    entries_ = {};
+     return true;
+
+## order: ten IDs at the start
+core/src/ot_schedule.cpp
+-constexpr std::size_t kStartIds = 9;
++constexpr std::size_t kStartIds = 10;
+
+## B18 the acknowledge of the own setpoint does not count
+core/src/ot_setpoint_writers.cpp
+-        own_setpoint_again_.on_written();
+
+## a limit equal to the upper bound is none
+core/src/ot_setpoint_writers.cpp
+-    return user_limit_c >= lowest_c && user_limit_c <= boiler.ch_upper_c;
++    return user_limit_c >= lowest_c && user_limit_c < boiler.ch_upper_c;
+
+## a boost to the own value is corrected
+core/src/ot_setpoint_writers.cpp
+-    if (!boost.is_active(now_ms) || boost_c == own_c || is_too_low) {
++    if (!boost.is_active(now_ms) || is_too_low) {
+
+## B79 writes 80 instead of the upper bound
+core/src/ot_setpoint_writers.cpp
+-    return boiler.ch_upper_c;
++    return kAssumedChUpperC;
+
+## B79 low limit not corrected after a new user limit
+core/src/ot_setpoint_writers.cpp
+-        low_limit_was_seen_ = false;
+
+## remote setpoint of 30 refused
+core/src/ot_room_target.cpp
+-    const float setpoint_c = value_c < 0.0F || value_c > kMaxRemoteSetpointC ? 0.0F : value_c;
++    const float setpoint_c = value_c < 0.0F || value_c >= kMaxRemoteSetpointC ? 0.0F : value_c;
+
+## target: own setpoint of the pass before not kept
+core/src/ot_room_target.cpp
+-        previous_own_c_ = own_setpoint_c;
++        if (std::isnan(previous_own_c_)) {
++            previous_own_c_ = own_setpoint_c;
++        }
+
+## target: 0.1 in single precision
+core/src/ot_room_target.cpp
+-constexpr double kChangeK = 0.1;  // compared in double precision
++constexpr double kChangeK = 0.1F;
+
+## target: overruled setpoint never taken again
+core/src/ot_room_target.cpp
+-        remote_.cancelled_c = std::numeric_limits<float>::quiet_NaN();
+
+## target: a third function bit counts
+core/src/ot_room_target.cpp
+-constexpr std::uint8_t kUserMayOverrule = 0b11;  // bit 0: change by hand, bit 1: change by the program
++constexpr std::uint8_t kUserMayOverrule = 0b111;  // bit 0: change by hand, bit 1: change by the program
+
+## hot water off while the boiler is lost
+core/src/ot_requests.cpp
+-    granted.hot_water = wishes.hot_water && boiler.dhw_present;
++    granted.hot_water = wishes.hot_water && boiler.dhw_present && !boiler_lost;
+
+## receiver: the longest frame refused
+core/src/stm_receiver.cpp
+-    if (byte > kLargestNibble || nibble_count_ == kMaxNibbles) {
++    if (byte > kLargestNibble || nibble_count_ == kMaxNibbles - 1) {
+
+## ID 49 sets the limits only if they are plausible
+core/src/ot_answers.cpp
+-    return (answer.data_id == data_id::kChBounds && is_acknowledge(answer.type)) ||
++    return (answer.data_id == data_id::kChBounds && is_acknowledge(answer.type) && is_plausible_limit(high_byte(answer.data))) ||
+
+## repeated words not counted as sent
+core/src/ot_link.cpp
+-        ++link.statistics.sent;
++        if (!link.repeat.first_failure_ms().has_value()) {
++            ++link.statistics.sent;
++        }
+
+## WRITE-ACK of ID 57 changes the highest setpoint
+core/src/ot_answers.cpp
+-    if (type == MessageType::ReadAck && is_plausible_limit(limit_c)) {
++    if (is_acknowledge(type) && is_plausible_limit(limit_c)) {
+
+## sensor limit -55 left out
+core/include/ot3/sensor_rules.h
+-inline constexpr TemperatureRange kExternalRange{.lowest_c = -55.0F, .highest_c = 125.0F};
++inline constexpr TemperatureRange kExternalRange{.lowest_c = -54.99F, .highest_c = 125.0F};
+
+## sensor stays valid after a bad report
+core/src/external_sensor.cpp
+-        state_ = State::Implausible;
+
+## receive lock: every edge moves its end
+core/src/stm_rx_lock.cpp
+-    if (release_at_.is_set()) {
+-        return LockAction::None;
+-    }
+-    release_at_.set(now_ms, kHoldMs);
+-    return LockAction::Take;
++    const bool is_set = release_at_.is_set();
++    release_at_.set(now_ms, kHoldMs);
++    return is_set ? LockAction::None : LockAction::Take;
+
+## receive lock: stop byte leaves the deadline
+core/src/stm_rx_lock.cpp
+ LockAction ReceiveLock::on_stop_byte() {
+-    release_at_.clear();
+
+## an answer that nobody waits for makes no pause
+core/src/ot_adapter.cpp
++    if (state_ == State::Idle) {
++        return;
++    }
+     state_ = State::Pause;
+
+## B11 an answer of any type shows a sensor
+core/src/ot_answers.cpp
+-    return answer.type == MessageType::ReadAck && answer.data_id == data_id::kOutsideTemperature && answer.data != 0;
++    return answer.data_id == data_id::kOutsideTemperature && answer.data != 0;
+
+## B11 the stored bit is not taken
+core/src/ot_link.cpp
+-    link.boiler.outside_was_not_zero = is_of_this_boiler && stored.outside_was_not_zero;
++    link.boiler.outside_was_not_zero = is_of_this_boiler && false;
+
+## damaged words are evaluated
+core/src/ot_link.cpp
+-    if (result.accepted) {
++    if (result.accepted || answer.status == answer_status::kSuccess) {
+
+## health: count of ignored limits stops at 255
+core/src/ot_health.cpp
+-    ++count;
++    count += count < 255 ? 1 : 0;
+
+## health: calibration not handed on
+core/src/ot_link.cpp
+-    link.health.run(now_ms, link.boiler, link.settings.max_modulation_percent, input.calibrating, link.capabilities);
++    link.health.run(now_ms, link.boiler, link.settings.max_modulation_percent, false, link.capabilities);
+
+## health: outside minimum of the hour before kept
+core/src/ot_health.cpp
+-    outside_min_c_ = kNoMinimumC;
+
+## health: hour one ms too short
+core/src/ot_health.cpp
+-constexpr std::uint32_t kHourMs = 3'600'000;
++constexpr std::uint32_t kHourMs = 3'599'999;
+
+## health: hour one ms too long
+core/src/ot_health.cpp
+-constexpr std::uint32_t kHourMs = 3'600'000;
++constexpr std::uint32_t kHourMs = 3'600'001;
+
+## B18 B79 one write counts as several attempts
+core/src/ot_setpoint_writers.cpp
+-    is_written_ = false;
+
+## B83 an answer stamped after the pass counts as old
+core/src/ot_presence.cpp
+-    return lost_until_answered_ ? stamp_age_ms(now_ms, last_answer_ms_) : elapsed_ms(now_ms, last_answer_ms_);
++    return elapsed_ms(now_ms, last_answer_ms_);
+
+## B83 the original is given the age 0 too
+core/src/ot_presence.cpp
+-    return lost_until_answered_ ? stamp_age_ms(now_ms, last_answer_ms_) : elapsed_ms(now_ms, last_answer_ms_);
++    return stamp_age_ms(now_ms, last_answer_ms_);
+
+## B11 follows the switch of B80
+core/src/ot_link.cpp
+-        if (link.deviations.boiler_zero_is_a_value && shows_outside_sensor(frame)) {
++        if (link.deviations.invalid_data_is_no_value && shows_outside_sensor(frame)) {
+
+## B18 own setpoint not written after a start
+core/src/ot_setpoint_writers.cpp
+-    own_setpoint_again_.request();  // a restart may have interrupted a boost
+
+## B82 whole degrees compared
+core/src/ot_setpoint_writers.cpp
+-    const bool is_too_low = boost_never_lowers_ && boost.temperature_c() < own_setpoint_c;
++    const bool is_too_low = boost_never_lowers_ && boost_c < own_c;
+
+## ID 56: negative numbers give 255
+core/src/whole_degrees.cpp
+-    if (!(value_c < kTooLarge)) {                // written so that NaN takes this branch
++    if (!(value_c >= 0.0F && value_c < kTooLarge)) {
+
+## ID 56: NaN gives 0
+core/src/whole_degrees.cpp
+-    if (!(value_c < kTooLarge)) {                // written so that NaN takes this branch
++    if (value_c >= kTooLarge) {
+
+## ID 56: numbers above 2^31 are too large
+core/src/whole_degrees.cpp
+-    constexpr float kTooLarge = 4294967296.0F;   // 2^32
++    constexpr float kTooLarge = 2147483648.0F;
+
+## f8.8: too small numbers give FFFF
+core/src/ot_frame.cpp
+-    if (rounded <= -kInt32Limit) {
+-        return 0;
++    if (rounded <= -kInt32Limit) {
++        return kF88OfNoNumber;
+
+## target: a change by the user compared in double precision
+core/src/ot_room_target.cpp
+-    return std::fabs(a_c - b_c) > kUserChangeK;
++    return static_cast<double>(std::fabs(a_c - b_c)) > kChangeK;
+
+## B79 every write is an attempt, heard or not
+core/src/ot_setpoint_writers.cpp
+-    boiler_maximum_again_.on_written();
++    boiler_maximum_again_.on_written();
++    boiler_maximum_again_.on_result(false);
+
+## B18 every write is an attempt, heard or not
+core/src/ot_setpoint_writers.cpp
+-        own_setpoint_again_.on_written();
++        own_setpoint_again_.on_written();
++        own_setpoint_again_.on_result(false);
+
+## B79 the answer to a read ends an attempt
+core/src/ot_setpoint_writers.cpp
+-    boiler_maximum_again_.on_new_word();
+
+## B18 the answer to a read ends an attempt
+core/src/ot_setpoint_writers.cpp
+-    own_setpoint_again_.on_new_word();
+
+## B79 a refusal is no attempt
+core/src/ot_setpoint_writers.cpp
+-    boiler_maximum_again_.on_result(is_acknowledged);
++    if (is_acknowledged) {
++        boiler_maximum_again_.on_result(true);
++    }
+
+## B79 any answer is an acknowledge
+core/src/ot_setpoint_writers.cpp
+-    boiler_maximum_again_.on_result(is_acknowledged);
++    boiler_maximum_again_.on_result(true);
+
+## B18 any answer is an acknowledge
+core/src/ot_setpoint_writers.cpp
+-        own_setpoint_again_.on_result(answer.type == MessageType::WriteAck);
++        own_setpoint_again_.on_result(true);
+
+## B79 ignored writes are no attempts
+core/src/ot_link.cpp
+-        link.ch_limit.on_ignored(*ignored_id);
+
+## B18 ignored writes are no attempts
+core/src/ot_link.cpp
+-        link.dhw_setpoint.on_ignored(*ignored_id);
+
+## B79 every ignored word is an attempt
+core/src/ot_setpoint_writers.cpp
+-    if (data_id == data_id::kMaxChSetpoint) {
++    if (data_id != 0) {
+
+## B18 every ignored word is an attempt
+core/src/ot_setpoint_writers.cpp
+-    if (data_id == data_id::kDhwSetpoint) {
++    if (data_id != 0) {
+
+## ignored: link down before the word
+core/src/ot_ignored_words.cpp
+-    const bool link_worked = before_.follows_answer && !present_.has_failed;
++    const bool link_worked = !present_.has_failed;
+
+## ignored: link still down after the word
+core/src/ot_ignored_words.cpp
+-    const bool link_worked = before_.follows_answer && !present_.has_failed;
++    const bool link_worked = before_.follows_answer;
+
+## ignored: silent STM32
+core/src/ot_ignored_words.cpp
+-    const bool is_ignored = link_worked && before_.has_failed && !before_.is_answered;
++    const bool is_ignored = link_worked && !before_.is_answered;
+
+## ignored: answered after a repetition
+core/src/ot_ignored_words.cpp
+-    const bool is_ignored = link_worked && before_.has_failed && !before_.is_answered;
++    const bool is_ignored = link_worked && before_.has_failed;
+
+## ignored: any answer belongs to the present word
+core/src/ot_ignored_words.cpp
+-    if (data_id != present_.data_id || present_.is_answered) {
++    if (present_.is_answered) {
+
+## ignored: reported again with the next answer
+core/src/ot_ignored_words.cpp
+-    if (data_id != present_.data_id || present_.is_answered) {
++    if (data_id != present_.data_id) {
+
+## ignored: a word that the STM32 has not sent
+core/src/ot_link.cpp
+-    if (verdict.repeat == RepeatDecision::Start) {
++    if (verdict.repeat != RepeatDecision::Stop) {
+
+## B131 the pause after an answer has no end
+core/src/ot_adapter.cpp
+-    deadline_.set(now_ms, kPauseMs);
+
+## B131 waiting for an answer has no end
+core/src/ot_adapter.cpp
+-    deadline_.set(now_ms, kAnswerTimeoutMs);
+
+## B145 counted when it is built
+core/src/ot_link.cpp
+-    const bool counts_if_heard = link.deviations.modulation_limit_counts_if_heard;
++    const bool counts_if_heard = false;
+
+## B145 fix ignores its switch
+core/src/ot_link.cpp
+-    const bool counts_if_heard = link.deviations.modulation_limit_counts_if_heard;
++    const bool counts_if_heard = true;
+
+## B145 a limit that is ignored never counts
+core/src/ot_link.cpp
+-        count_heard_word(link.history, *ignored_id);
+
+## B145 each answer to a word counts
+core/src/ot_link.cpp
+-        history.max_modulation_is_open = false;
+
+## B145 the answer to any word counts
+core/src/ot_link.cpp
+-    if (data_id == data_id::kMaxModulation && history.max_modulation_is_open) {
++    if (history.max_modulation_is_open) {
+
+## B145 the answer to the old limit counts
+core/src/ot_link.cpp
+-        link.history.max_modulation_is_open = false;  // it carries the old value
+
+## B145 counted although it is repeated for ever
+core/src/ot_link.cpp
+-        link.history.max_modulation_is_open = is_counted && counts_if_heard;
++        link.history.max_modulation_is_open = counts_if_heard;
+
+## B145 only the first word has to be heard
+core/src/ot_link.cpp
+-        link.history.max_modulation_is_open = is_counted && counts_if_heard;
++        link.history.max_modulation_is_open = is_counted && counts_if_heard && link.history.max_modulation_sent == 0;
+     }
+-    return build_word(id, values, is_counted && !counts_if_heard, link.history);
++    return build_word(id, values, is_counted && !link.history.max_modulation_is_open, link.history);
+
+## B146 a range that cannot be true clears the one before
+core/src/ot_answers.cpp
+     if (must_be_believable && !is_believable(range)) {
++        boiler.dhw_range_is_known = false;
+         return;
+
+## B146 fix ignores its switch
+core/src/ot_answers.cpp
+-            take_dhw_range(boiler, {.lower_c = low, .upper_c = high}, deviations.dhw_setpoint_within_range);
++            take_dhw_range(boiler, {.lower_c = low, .upper_c = high}, true);
+
+## B146 fix off
+core/src/ot_answers.cpp
+-            take_dhw_range(boiler, {.lower_c = low, .upper_c = high}, deviations.dhw_setpoint_within_range);
++            take_dhw_range(boiler, {.lower_c = low, .upper_c = high}, false);
+
+## B146 every range is believed
+core/src/ot_answers.cpp
+-    if (must_be_believable && !is_believable(range)) {
++    if (false) {
+
+## B146 upper end up to 101
+core/src/ot_answers.cpp
+-    constexpr std::uint8_t kHighestUpperC = 100;
++    constexpr std::uint8_t kHighestUpperC = 101;
+
+## B146 upper end from 30
+core/src/ot_answers.cpp
+-    constexpr std::uint8_t kLowestUpperC = 31;
++    constexpr std::uint8_t kLowestUpperC = 30;
+
+## B146 lower end up to 61
+core/src/ot_answers.cpp
+-    constexpr std::uint8_t kHighestLowerC = 60;
++    constexpr std::uint8_t kHighestLowerC = 61;
+
+## B146 own setpoint not limited
+core/src/ot_setpoint_writers.cpp
+-    const std::uint8_t own_c = whole_degrees(within_range(own_setpoint_c, boiler));
++    const std::uint8_t own_c = whole_degrees(own_setpoint_c);
+
+## B146 boost not limited
+core/src/ot_setpoint_writers.cpp
+-    const std::uint8_t boost_c = whole_degrees(within_range(boost.temperature_c(), boiler));
++    const std::uint8_t boost_c = whole_degrees(boost.temperature_c());
+
+## B146 limited before the boiler has told its range
+core/src/ot_setpoint_writers.cpp
+-    if (!boiler.dhw_range_is_known) {
++    if (false) {
+
+## B80 a number that the boiler has taken back is still told
+core/src/ot_answers.cpp
+-    return from.state == ValueState::NoValue ? std::numeric_limits<float>::quiet_NaN() : from.value;
++    return from.value;
+
+## B146 lower end of the dial below 30
+core/src/ot_answers.cpp
+-        .lower_c = std::max(kDhwSetpointChoice.lower_c, boiler.dhw_lower_c),
++        .lower_c = boiler.dhw_lower_c,
+
+## B146 upper end of the dial above 80
+core/src/ot_answers.cpp
+-        .upper_c = std::min(kDhwSetpointChoice.upper_c, boiler.dhw_upper_c),
++        .upper_c = boiler.dhw_upper_c,
+
+## B146 dial with the assumed range
+core/src/ot_answers.cpp
+-    if (!boiler.dhw_range_is_known) {
++    if (false) {
+
+## health: a reset keeps the count of ignored limits
+core/src/ot_health.cpp
+-        counters_.modulation_ignored_count = 0;
+
+## F13 80 s of silence are enough
+core/src/chip_restart.cpp
+-constexpr std::uint32_t kChipSilentMs = 90'000;
++constexpr std::uint32_t kChipSilentMs = 80'000;
+
+## F13 100 s of silence are needed
+core/src/chip_restart.cpp
+-constexpr std::uint32_t kChipSilentMs = 90'000;
++constexpr std::uint32_t kChipSilentMs = 100'000;
+
+## F13 19 words are enough
+core/src/chip_restart.cpp
+-constexpr std::uint32_t kWordsWithoutReport = 20;
++constexpr std::uint32_t kWordsWithoutReport = 19;
+
+## F13 21 words are needed
+core/src/chip_restart.cpp
+-constexpr std::uint32_t kWordsWithoutReport = 20;
++constexpr std::uint32_t kWordsWithoutReport = 21;
+
+## F13 boiler not heard for 9 minutes is enough
+core/src/chip_restart.cpp
+-constexpr std::uint32_t kBoilerSilentMs = 10 * kMinuteMs;
++constexpr std::uint32_t kBoilerSilentMs = 9 * kMinuteMs;
+
+## F13 a blocked main loop counts in full
+core/src/chip_restart.cpp
+-    const std::uint32_t step_ms = std::min(passed_ms, kLongestStepMs);
++    const std::uint32_t step_ms = passed_ms;
+
+## F13 the boiler is silent also while the chip says nothing
+core/src/chip_restart.cpp
+-    } else if (chip_silent_ms_ <= kReportsWithinMs) {
++    } else {
+
+## F13 a pulse for the boiler without a report
+core/src/chip_restart.cpp
+-    const bool boiler_is_silent = has_reported_ && boiler_silent_ms_ == kBoilerSilentMs;
++    const bool boiler_is_silent = boiler_silent_ms_ == kBoilerSilentMs;
+
+## F13 one early pulse less
+core/src/chip_restart.cpp
+-constexpr std::uint32_t kEarlyRestarts = 3;
++constexpr std::uint32_t kEarlyRestarts = 2;
+
+## F13 one early pulse more
+core/src/chip_restart.cpp
+-constexpr std::uint32_t kEarlyRestarts = 3;
++constexpr std::uint32_t kEarlyRestarts = 4;
+
+## F13 any answer sets the count back
+core/src/chip_restart.cpp
+-    if (since_restart_ms_ == kLateGapMs) {
+-        in_a_row_ = 0;
+-    }
++    in_a_row_ = 0;
+
+## F13 the count never goes back
+core/src/chip_restart.cpp
+-    if (since_restart_ms_ == kLateGapMs) {
+-        in_a_row_ = 0;
+-    }
+
+## F13 the time of the chip goes on during an update
+core/src/chip_restart.cpp
+-    if (has_reported_ || input.updating) {
++    if (has_reported_) {
+
+## F13 the time of the boiler goes on after an update
+core/src/chip_restart.cpp
+-    if (input.updating) {
+-        boiler_silent_ms_ = 0;
+-    } else if (chip_silent_ms_ <= kReportsWithinMs) {
++    if (chip_silent_ms_ <= kReportsWithinMs) {
+
+## F13 a silence overflows
+core/src/chip_restart.cpp
+-    return more < limit - sum ? sum + more : limit;
++    return sum + more;
+
+## F13 switch for the boiler does nothing
+core/src/chip_restart.cpp
+-    return switches_.if_boiler_not_heard && boiler_is_silent ? std::optional(Reason::BoilerNotHeard) : std::nullopt;
++    return boiler_is_silent ? std::optional(Reason::BoilerNotHeard) : std::nullopt;
+
+## F13 switch for the chip does nothing
+core/src/chip_restart.cpp
+-    chip_is_silent_ = switches_.if_silent && chip_silent_ms_ == kChipSilentMs &&
++    chip_is_silent_ = chip_silent_ms_ == kChipSilentMs &&
+
+## F13 a time-out counts as an answer of the boiler
+core/src/chip_restart.cpp
+-    if (!is_accepted_answer(answer.word)) {
+-        return;
+-    }
+
+## F02 one proof is enough
+core/src/ot_exhaust.cpp
+-    if (proof == last_proof_) {
++    if (proof != ExhaustFormat::Unknown) {
+
+## F02 a value that proves nothing starts the count again
+core/src/ot_exhaust.cpp
+-    if (proof == ExhaustFormat::Unknown) {
+-        return;
++    if (proof == ExhaustFormat::Unknown) {
++        last_proof_ = proof;
++        return;
+
+## F02 a cold flame proves the standard
+core/src/ot_exhaust.cpp
+-    if (has_burnt_long && is_within(kStandardWhileBurning, number)) {
++    if (is_within(kStandardWhileBurning, number)) {
+
+## F02 a loss keeps the time of the flame
+core/src/ot_exhaust.cpp
+-    if (was_lost) {
++    if (false) {
+
+## F02 the link never says that the boiler was lost
+core/src/ot_link.cpp
+-        const bool was_lost = link.presence.is_lost(now_ms);
++        const bool was_lost = false;
+
+## F02 a long flame is forgotten when the counter wraps
+core/src/ot_exhaust.cpp
+-        has_burnt_long_ = has_burnt_long_ || has_elapsed(now_ms, *burning_since_ms_, kLongBurnMs);
++        has_burnt_long_ = has_elapsed(now_ms, *burning_since_ms_, kLongBurnMs);
+
+## F02 a value while the boiler is lost
+core/src/ot_exhaust.cpp
+-    if (is_lost || !boiler.exhaust_is_known) {
++    if (!boiler.exhaust_is_known) {
+
+## F02 a value after DATA-INVALID
+core/src/ot_exhaust.cpp
+-    if (is_lost || !boiler.exhaust_is_known) {
++    if (is_lost) {
+
+## F02 moving the switch keeps the last proof
+core/src/ot_exhaust.cpp
+-        last_proof_ = ExhaustFormat::Unknown;
+
+## F02 storing the settings forgets the format
+core/src/ot_exhaust.cpp
+-    if (on != was_on) {
++    if (on != was_on || on) {
+
+## F02 0x7FFF is a temperature
+core/src/ot_exhaust.cpp
+-constexpr Range kFraction = {.lowest = -10'240, .highest = std::numeric_limits<std::int16_t>::max() - 1};
++constexpr Range kFraction = {.lowest = -10'240, .highest = std::numeric_limits<std::int16_t>::max()};
+
+## B79 the limit from before a restart is not taken
+core/src/ot_link.cpp
+-    link.ch_limit.restore(is_of_this_boiler ? stored.ch_limit_c : std::uint8_t{0});
+
+## B79 the limit from before a restart is kept for another boiler
+core/src/ot_link.cpp
+-        link.ch_limit.restore(0);
+
+## B79 the boiler's own limit is overwritten after a restart
+core/src/ot_setpoint_writers.cpp
+-        const bool is_ours = limit_c == limit_to_undo_c_;
++        const bool is_ours = limit_c <= limit_to_undo_c_ || limit_c > 0;
+
+## B79 the kept limit outlives the acknowledge
+core/src/ot_setpoint_writers.cpp
+-        limit_to_undo_c_ = 0;  // what was written last is the boiler's own maximum
+
+## B79 the kept limit is dropped when the answer to the user's limit comes late
+core/src/ot_setpoint_writers.cpp
+-    if (is_acknowledged && user_limit_ == UserLimit::None) {
++    if (is_acknowledged) {

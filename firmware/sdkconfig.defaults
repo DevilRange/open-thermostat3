@@ -1,0 +1,167 @@
+# Build options of the original 3.0.0 for the comparison build (docs/research/build-recipe.md, section 2; decisions 0004 and 0008).
+# Only what differs from the defaults of ESP-IDF 5.5.5, or what the recipe names although it is the default. "Open" = not known from the original.
+
+# Flash, partitions, bootloader
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_BOOTLOADER_LOG_LEVEL_NONE=y
+# The unit never sleeps deeply. But with this option the vendor's boot loader, which stays, writes the last 16 bytes of the RTC memory at every start, and only
+# with the same option here they stay free. Otherwise the record of the clock lies there, and the clock is off after a restart (size_report.py checks the place).
+CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP=y
+
+# PSRAM: octal, 80 MHz, code and constants run from it. TRY_ALLOCATE_WIFI_LWIP follows from the 32 cache buffers of esp_wifi_init (05e, section 8).
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+# malloc() takes everything above 4,096 bytes from PSRAM (05c, section 5; the default of ESP-IDF is 16,384).
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=4096
+# No internal memory is kept back for DMA from small allocations
+CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=0
+# Fixed data of the radio, lwIP and NimBLE lies in PSRAM, as in the original; ours also large and rarely used objects (docs/resource-budget.md).
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+
+# A mark before and after every block of the heap, looked at when the block is freed or grown: a program that writes past its end stops there and restarts
+CONFIG_HEAP_POISONING_LIGHT=y
+
+# Compiler and C library. -Os: files of ESP-IDF compiled both ways, only this code is in the original. Open: stack check NORM or STRONG.
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_ENABLE=y
+CONFIG_COMPILER_STACK_CHECK_MODE_NORM=y
+CONFIG_COMPILER_HIDE_PATHS_MACROS=y
+CONFIG_LIBC_PICOLIBC=y
+
+# Log and console (console: chip's USB Serial/JTAG, no UART; spec 05a, section 15, point 5)
+CONFIG_LOG_VERSION_1=y
+CONFIG_LOG_COLORS=y
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# Processor, scheduler, system tasks, watchdogs. Open: clock before esp_pm_configure (240 MHz assumed).
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_PM_ENABLE=y
+CONFIG_FREERTOS_USE_TICKLESS_IDLE=y
+CONFIG_FREERTOS_IDLE_TIME_BEFORE_SLEEP=6
+CONFIG_RTC_CLK_CAL_CYCLES=576
+# A task that writes into the last 32 bytes of its stack is stopped at once and the unit restarts; without it only the next change of the task shows it
+CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y
+# Ours: 2,048 more than the original (ESP-IDF adds 512 to this value). With all pages and the radio 4,628 bytes are used, and a quarter has to stay free (docs/resource-budget.md)
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
+CONFIG_ESP_TIMER_TASK_STACK_SIZE=2048
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=2000
+CONFIG_LWIP_TCPIP_TASK_STACK_SIZE=2560
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
+
+# Network. Time servers: the original asks the router for one (number 0) and sets numbers 1 to 3 itself (05e, cold start); so there are at least four places.
+CONFIG_LWIP_DHCP_GET_NTP_SRV=y
+CONFIG_LWIP_SNTP_MAX_SERVERS=4
+# Without IPv6, as the original: nobody expects a second way to the web page
+CONFIG_LWIP_IPV6=n
+CONFIG_LWIP_DHCP_OPTIONS_LEN=128
+CONFIG_LWIP_TCP_MSS=1436
+# No quick repeats: the first one after 3 s, 6 attempts to connect
+CONFIG_LWIP_TCP_HIGH_SPEED_RETRANSMISSION=n
+CONFIG_LWIP_TCP_WND_DEFAULT=5760
+CONFIG_LWIP_TCP_MSL=15000
+CONFIG_LWIP_TCP_FIN_WAIT_TIMEOUT=5000
+# The last address is kept in `nvs`, name space `dhcp_state`, and asked for first after a restart, as the original does it.
+CONFIG_LWIP_DHCP_RESTORE_LAST_IP=y
+CONFIG_LWIP_MAX_SOCKETS=16
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048
+CONFIG_HTTPD_MAX_URI_LEN=512
+CONFIG_HTTPD_WS_SUPPORT=y
+CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT=y
+CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT=y
+# Ours: the connection to a weather service is ended when its time is over (network/weather/device). ESP-IDF ignores a connection of ours without a word if
+# HTTPS is off (esp_http_client_init), although the services are asked by plain HTTP (design decision 64).
+CONFIG_ESP_HTTP_CLIENT_ENABLE_HTTPS=y
+CONFIG_ESP_HTTP_CLIENT_ENABLE_CUSTOM_TRANSPORT=y
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=6
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=32
+CONFIG_ESP_WIFI_STATIC_TX_BUFFER=y
+CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM=6
+CONFIG_ESP_WIFI_CACHE_TX_BUFFER_NUM=32
+CONFIG_ESP_WIFI_RX_BA_WIN=12
+CONFIG_ESP_WIFI_RX_MGMT_BUF_NUM_DEF=5
+CONFIG_ESP_WIFI_MGMT_SBUF_NUM=32
+CONFIG_ESP_WIFI_TASK_PINNED_TO_CORE_0=y
+# No networks with a user name for each person; distance to the router: both as the original
+CONFIG_ESP_WIFI_ENTERPRISE_SUPPORT=n
+CONFIG_ESP_WIFI_FTM_ENABLE=y
+# Bluetooth and the set-up network keep the addresses that the unit has with the original
+CONFIG_ESP32S3_UNIVERSAL_MAC_ADDRESSES_TWO=y
+# The code of Wi-Fi and of the DMA control (forced by the two of SPI) lies in flash; with it in internal memory both radios do not fit
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n
+CONFIG_SPI_MASTER_ISR_IN_IRAM=n
+CONFIG_SPI_SLAVE_ISR_IN_IRAM=n
+
+# TLS. The list of the bundle is open ("common" assumed).
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN=y
+CONFIG_MBEDTLS_PSK_MODES=y
+CONFIG_MBEDTLS_KEY_EXCHANGE_PSK=y
+# Only as a client, with the key exchanges and curves of the original
+CONFIG_MBEDTLS_TLS_CLIENT_ONLY=y
+CONFIG_MBEDTLS_SSL_RENEGOTIATION=n
+CONFIG_MBEDTLS_SSL_KEEP_PEER_CERTIFICATE=n
+CONFIG_MBEDTLS_KEY_EXCHANGE_RSA=n
+CONFIG_MBEDTLS_KEY_EXCHANGE_ECDH_RSA=n
+CONFIG_MBEDTLS_KEY_EXCHANGE_ECDH_ECDSA=n
+CONFIG_MBEDTLS_KEY_EXCHANGE_ECDHE_PSK=n
+CONFIG_MBEDTLS_KEY_EXCHANGE_RSA_PSK=n
+CONFIG_MBEDTLS_ECP_DP_SECP192R1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_SECP224R1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_SECP521R1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_SECP192K1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_SECP224K1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_SECP256K1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_BP256R1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_BP384R1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_BP512R1_ENABLED=n
+# A connection: about 16.7 KB for receiving in PSRAM and 2,381 bytes for sending in internal memory (the rule of 4,096). The original has 6,144 for
+# receiving and cannot read larger pieces (decision 67, B175).
+CONFIG_MBEDTLS_DEFAULT_MEM_ALLOC=y
+CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN=16384
+CONFIG_MBEDTLS_SSL_OUT_CONTENT_LEN=2048
+
+# Bluetooth: NimBLE host only
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=4096
+# It searches and connects, nothing else, as the original
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=n
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=n
+CONFIG_BT_NIMBLE_GATT_SERVER=n
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=n
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=64
+# Its pools, 4,276 bytes instead of 20,948. The original has 4 blocks for events (288 bytes less); options_report.py says why ours has 8.
+# With so few blocks the controller has to be told how many are free (HS_FLOW_CTRL): only together.
+CONFIG_BT_NIMBLE_MSYS_1_BLOCK_COUNT=4
+CONFIG_BT_NIMBLE_MSYS_1_BLOCK_SIZE=128
+CONFIG_BT_NIMBLE_MSYS_2_BLOCK_COUNT=4
+CONFIG_BT_NIMBLE_MSYS_2_BLOCK_SIZE=256
+CONFIG_BT_NIMBLE_TRANSPORT_ACL_FROM_LL_COUNT=5
+CONFIG_BT_NIMBLE_TRANSPORT_EVT_COUNT=8
+CONFIG_BT_NIMBLE_TRANSPORT_EVT_DISCARD_COUNT=2
+CONFIG_BT_NIMBLE_HS_FLOW_CTRL=y
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_GATT_MAX_PROCS=1
+CONFIG_BT_NIMBLE_STATIC_TO_DYNAMIC=n
+# The controller sleeps between its events
+CONFIG_BT_CTRL_MODEM_SLEEP=y
+CONFIG_BT_CTRL_MODEM_SLEEP_MODE_1=y
+CONFIG_BT_CTRL_LPCLK_SEL_MAIN_XTAL=y
+# Without it the Bluetooth driver keeps the unit out of light sleep for as long as it is on, which is always
+CONFIG_BT_CTRL_MAIN_XTAL_PU_DURING_LIGHT_SLEEP=y

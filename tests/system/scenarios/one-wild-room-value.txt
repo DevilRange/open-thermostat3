@@ -1,0 +1,8 @@
+# Random day 1355, shortened. Without the room filter a wild value of the sensor (error of about 57 K) acts at once: the first
+# pass of the control that sees it adds a whole second of it to the integral.
+seed 1355
+duration 1924
+start 1798978982
+counter 4228588635
+at 0 room_filter 1
+at 1 builtin_fault 3

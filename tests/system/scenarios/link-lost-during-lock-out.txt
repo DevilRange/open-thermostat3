@@ -1,0 +1,12 @@
+# False alarm of a rule in random run 1568, 2026-12-29, shortened by hand. The link is lost during a lock-out: without a
+# link there is no control pass that could end it.
+seed 1568
+duration 2400
+start 1799918400
+counter 0
+at 0 tick_ms 250
+at 0 algorithm 3
+at 0 room_start_c 19
+at 300 target_c 15
+at 330 line 1
+at 2100 line 0

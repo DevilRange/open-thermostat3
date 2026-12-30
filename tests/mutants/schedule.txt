@@ -1,0 +1,745 @@
+# Mistakes in the schedule, the hold and the early start (specs/03b) that the tests have to notice. Format: tools/check/mutate.py.
+
+## old survivor: a point in the second of the start counts as later
+core/src/hold.cpp
+-    const bool came_later = in_force.has_value() && in_force->unix_s > started_s_;  // always if the start is unknown
++    const bool came_later = in_force.has_value() && in_force->unix_s >= started_s_;  // always if the start is unknown
+
+## old survivor: year 2017 in UTC
+core/src/schedule.cpp
+-    return zone.local_from_unix(unix_s) >= kYear2017S;
++    return unix_s >= kYear2017S && zone.local_from_unix(0) < kYear2017S;
+
+## old survivor: smallest deficit that teaches
+core/src/optimum_start.cpp
+-constexpr float kLearnAboveK = 0.3F;  // smaller deficits teach nothing
++constexpr float kLearnAboveK = 0.35F;  // smaller deficits teach nothing
+
+## old survivor: how far the setpoint was moved in an early start
+core/src/optimum_start.cpp
+-constexpr float kMovedK = 0.3F;       // the setpoint was changed by someone else
++constexpr float kMovedK = 0.35F;       // the setpoint was changed by someone else
+
+## old survivor: day 59 of a leap year
+core/src/time_zone.cpp
+-            date += change.day - (year.is_leap() && change.day > kLastDayOfFebruary ? 0 : 1);
++            date += change.day - (year.is_leap() && change.day >= kLastDayOfFebruary ? 0 : 1);
+
+## old survivor: a vacation is lost at a restart
+core/src/hold_storage.cpp
+-    if (stored_mode > static_cast<std::uint8_t>(HoldMode::Vacation)) {
++    if (stored_mode >= static_cast<std::uint8_t>(HoldMode::Vacation)) {
+
+## old survivor: the start of the hold is lost at a restart
+core/src/hold_storage.cpp
+-    all_written = write(holds, "start", started_s_) && all_written;
++    all_written = write(holds, "start", std::int64_t{0}) && all_written;
+
+## old survivor: the value put back is not raised to the lower limit
+core/src/hold.cpp
+-    settings.set<Id::RoomSp>(limited(settings, setpoint_after(settings, unix_s), fixes_));
++    settings.set<Id::RoomSp>(std::min(setpoint_after(settings, unix_s), static_cast<float>(settings.get<Id::RoomSpMax>())));
+
+## old survivor: a start with a wrong clock counts as known
+core/src/hold.cpp
+-        started_s_ = clock_set ? unix_s : 0;
++        started_s_ = unix_s;
+
+## old survivor: a text changed while off is not noticed
+core/src/schedule.cpp
+-    if (settings.changed_since(Id::Schedule, seen_revision_)) {
++    if (was_on_ && settings.changed_since(Id::Schedule, seen_revision_)) {
+
+## old survivor: missed checks are made up for
+core/src/schedule.cpp
+-        last_check_ms_ = now_ms;
++        last_check_ms_ = due ? *last_check_ms_ + kCheckEveryMs : now_ms;
+
+## old survivor: a schedule that is cut off has a value in force
+core/src/schedule_text.cpp
+                                     const ScheduleDeviations& fixes) {
+-    if (!is_json(schedule, kStored)) {
+-        return std::nullopt;
+-    }
+
+## old survivor: an early start ends with the next point
+core/src/optimum_start.cpp
+-    if (!reached && !moved && input.now_s <= started_for_.value_or(input.next).unix_s) {
++    if (!reached && !moved && input.now_s <= input.next.unix_s) {
+
+## B30 nothing is remembered to compare with
+core/src/schedule.cpp
+-    return wish == TakeOver::Apply || (point != last_point_ && !is_unknown);
++    return wish == TakeOver::Apply || !is_unknown;
+
+## 66 the first start applies the point in force
+core/src/schedule.cpp
+-    return wish == TakeOver::Apply || (point != last_point_ && !is_unknown);
++    return wish == TakeOver::Apply || point != last_point_;
+
+## 66 a new text at the first start is not applied
+core/src/schedule.cpp
+-    const bool is_unknown = wish == TakeOver::ApplyIfMissed && !last_point_.has_value();
++    const bool is_unknown = wish != TakeOver::Apply && !last_point_.has_value();
+
+## 66 a start after a known point applies nothing
+core/src/schedule.cpp
+-    const bool is_unknown = wish == TakeOver::ApplyIfMissed && !last_point_.has_value();
++    const bool is_unknown = wish == TakeOver::ApplyIfMissed;
+
+## 66 back from the original the old hold time stays
+core/src/our_entries.cpp
+-    ours.erase(our_entries::kHoldLeft);
+
+## 66 back from the original the old point stays
+core/src/our_entries.cpp
+-    ours.erase(our_entries::kPointTime);
+-    ours.erase(our_entries::kPointValue);
+
+## B30 a start does not look for the missed point
+core/src/schedule.cpp
+-        want(TakeOver::ApplyIfMissed);
+
+## B30 a new text does not apply the point in force
+core/src/schedule.cpp
+-        want(fixes_.missed_point_applied ? TakeOver::ApplyIfNew : TakeOver::Nothing);
++        want(TakeOver::Nothing);
+
+## B30 during a hold the value put back stays the old one
+core/src/schedule.cpp
+-            hold.replace_previous(*point, settings, storage);
++            static_cast<void>(hold);
+
+## 59 a missed point is stored for the end of the hold as it is
+core/src/hold.cpp
+-        previous_c_ = limited(settings, target_after(point, settings, fixes_), fixes_);
++        previous_c_ = point.value_c;
+
+## B30 the value of the last point is stored wrong
+core/src/schedule.cpp
+-        static_cast<void>(write_number(storage.ours(), our_entries::kPointValue, point.value_c));
++        static_cast<void>(write_number(storage.ours(), our_entries::kPointValue, 0.0F));
+
+## B31 the last point comes again
+core/src/schedule.cpp
+-    return fixes_.point_applied_once &&
++    return !fixes_.point_applied_once &&
+
+## B31 a clock that was set back brings points again
+core/src/schedule.cpp
+-           (point == last_point_ || (was_set_back(unix_s) && point.unix_s < last_point_.value_or(point).unix_s));
++           (point == last_point_ || (false));
+
+## B31 a clock that was wrong by years stops the schedule
+core/src/schedule.cpp
+-    return last_point_.has_value() && last_point_->unix_s > unix_s && last_point_->unix_s <= unix_s + kSecondsPerDay;
++    return last_point_.has_value() && last_point_->unix_s > unix_s;
+
+## B32 switching on applies only another point than the last one
+core/src/schedule.cpp
+-        want(TakeOver::Apply);
++        want(TakeOver::ApplyIfNew);
+
+## B32 switching on applies nothing
+core/src/schedule.cpp
+-        want(TakeOver::Apply);
+
+## B32 the old point stays when it is switched on
+core/src/schedule.cpp
+-    } else if (fixes_.switching_on_applies && !was_on_) {
++    } else if (false) {
+
+## B32 what was wanted before it was switched off comes later
+core/src/schedule.cpp
+-        take_over_ = TakeOver::Nothing;
+
+## the learned rate is not stored
+core/src/room_schedule.cpp
+         rate_kept_ms_ = surroundings.now_ms;
+-        keep_learned_rate(settings);
+
+## the learned rate is stored at once and not after an hour
+core/src/room_schedule.cpp
+-    constexpr std::uint32_t kKeepEveryMs = 3'600'000;
++    constexpr std::uint32_t kKeepEveryMs = 0;
+
+## the reset forgets the stored rate only, so the next hour brings it back
+core/src/room_schedule.cpp
+-    schedule_.forget_rate();
+-    keep_learned_rate(settings);
++    settings.set<settings::Id::LearnM0>(30.0F);
+
+## the reset forgets the rate in use only
+core/src/room_schedule.cpp
+     schedule_.forget_rate();
+-    keep_learned_rate(settings);
+
+## B185 the rate in use does not follow the setting
+core/src/schedule.cpp
+-        optimum_start_.take_rate(settings.get<Id::LearnM0>());
+
+## B185 a reset to the value of the setting does not count
+core/src/settings.cpp
+-        announce_learned_value(settings, row.id);
+
+## B185 a restored value that the setting has already does not count
+core/src/settings_requests.cpp
+-        announce_learned_value(settings, id);
+
+## B185 the rate follows only while the schedule is on
+core/src/schedule.cpp
+-    if (fixes_.learned_values_follow_settings && settings.changed_since(Id::LearnM0, seen_revision_)) {
++    if (on && fixes_.learned_values_follow_settings && settings.changed_since(Id::LearnM0, seen_revision_)) {
+
+## the reset takes another rate than that of a new thermostat
+core/src/optimum_start.cpp
+-    minutes_per_k_ = kFirstRate;
++    minutes_per_k_ = kLowestRate;
+
+## F01 changed: an early start learns from two sensors
+core/src/optimum_start.cpp
+-        deficit_k_ = 0.0F;
+
+## F01 changed: an early start learns if the first sensor is back
+core/src/optimum_start.cpp
+-    const bool is_another = input.on_fallback != began_on_fallback_ || input.is_corrected != began_corrected_;
++    const bool is_another = (input.on_fallback != began_on_fallback_ || input.is_corrected != began_corrected_) && target_c_ - kNearK <= input.room_c;
+
+## F01 changed: an early start with the built-in sensor teaches nothing
+core/src/optimum_start.cpp
+-    began_on_fallback_ = input.on_fallback;
+
+## F01 changed: the early start does not learn of the fallback
+core/src/schedule.cpp
+-        .on_fallback = surroundings.on_fallback,
++        .on_fallback = false,
+
+## F01 changed: an early start learns although the difference becomes known
+core/src/optimum_start.cpp
+-    const bool is_another = input.on_fallback != began_on_fallback_ || input.is_corrected != began_corrected_;
++    const bool is_another = input.on_fallback != began_on_fallback_;
+
+## F01 changed: an early start with a difference that was known before teaches nothing
+core/src/optimum_start.cpp
+-    began_corrected_ = input.is_corrected;
+
+## F01 changed: the early start does not learn of the correction
+core/src/schedule.cpp
+-        .is_corrected = surroundings.is_corrected,
++        .is_corrected = false,
+
+## B33 the early start comes again
+core/src/optimum_start.cpp
+-    if (once_per_point_ && started_for_ == input.next) {
++    if (once_per_point_ && !started_for_.has_value() && started_for_ == input.next) {
+
+## B33 only the first point can start early
+core/src/optimum_start.cpp
+-    if (once_per_point_ && started_for_ == input.next) {
++    if (once_per_point_ && started_for_.has_value()) {
+
+## B33 a new limit brings the early start back
+core/src/schedule.cpp
+-        .next = next_,
++        .next = {.unix_s = next_.unix_s, .value_c = value_c},
+
+## B34 early start without a room value
+core/src/schedule.cpp
+-        .enabled = settings.get<Id::OptStart>() && (surroundings.room_known || !fixes_.early_start_needs_room_value),
++        .enabled = settings.get<Id::OptStart>() && true,
+
+## B34 never an early start
+core/src/schedule.cpp
+-        .enabled = settings.get<Id::OptStart>() && (surroundings.room_known || !fixes_.early_start_needs_room_value),
++        .enabled = settings.get<Id::OptStart>() && !fixes_.early_start_needs_room_value,
+
+## B35 a new zone applies nothing
+core/src/schedule.cpp
+-        want(TakeOver::ApplyIfNew);
+
+## B35 the waiting point keeps the old zone
+core/src/schedule.cpp
+     if (fixes_.time_zone_acts_at_once && settings.changed_since(Id::Tz, seen_revision_)) {
+-        phase_ = Phase::Search;
+
+## B35 a new zone is not noticed
+core/src/schedule.cpp
+-    if (fixes_.time_zone_acts_at_once && settings.changed_since(Id::Tz, seen_revision_)) {
++    if (!fixes_.time_zone_acts_at_once && settings.changed_since(Id::Tz, seen_revision_)) {
+
+## B36 the first entry in the text wins, not the earliest
+core/src/schedule_text.cpp
+-            if (!fixes.entries_in_any_order) {
+-                break;
+-            }
++            break;
+
+## B36 of equal times the last one in the text
+core/src/schedule_text.cpp
+-        if (entry->minute >= minute && (!first.has_value() || entry->minute < first->minute)) {
++        if (entry->minute >= minute && (!first.has_value() || entry->minute <= first->minute)) {
+
+## B36 the last entry in the text is in force, not the latest
+core/src/schedule_text.cpp
+-        if (is_past && (!fixes.entries_in_any_order || entry->minute >= last_minute)) {
++        if (is_past && (true)) {
+
+## B37 parts of a second are lost between the passes
+core/src/hold.cpp
+-    *counted_ms_ += passed_s * kMsPerSecond;
++    *counted_ms_ = now_ms;
+
+## B37 a clock that is set back makes the hold longer
+core/src/hold.cpp
+-        left_s_ = static_cast<std::uint32_t>(std::clamp<std::int64_t>(until_s_ - unix_s, 1, *left_s_));
++        left_s_ = static_cast<std::uint32_t>(std::max<std::int64_t>(until_s_ - unix_s, 1));
+
+## B37 the time that is left is not stored
+core/src/hold.cpp
+         left_saved_ms_ = now_ms;
+-        save_changes(storage);
+
+## B37 the time that is left is stored too rarely
+core/src/hold.cpp
+-constexpr std::uint32_t kSaveLeftEveryMs = 900000;  // 15 minutes (spec 03b, 3b-5)
++constexpr std::uint32_t kSaveLeftEveryMs = 9000000;  // 15 minutes (spec 03b, 3b-5)
+
+## B37 the end without a clock is not seen
+core/src/hold.cpp
+-    return clock_is_set(unix_s) ? until_s_ > 0 && unix_s >= until_s_ : left_s_ == 0U;
++    return clock_is_set(unix_s) ? until_s_ > 0 && unix_s >= until_s_ : false;
+
+## B37 a new hold goes on counting from the old one
+core/src/hold.cpp
+-    counted_ms_.reset();
+
+## B38 refused without a message
+core/src/hold.cpp
+-        return fixes_.refused_hold_told ? Refusal::NoHold : Refusal::None;
++        return Refusal::None;
+
+## B42 a hold from a broken request
+core/src/hold_request.cpp
+-    const bool is_refused = fixes.broken_json_refused && json_break(body).has_value();
++    const bool is_refused = false;
+
+## B60 a point beyond the limits
+core/src/schedule.cpp
+-    settings.set<Id::RoomSp>(fixes_.setpoint_within_limits ? settings::target_of_point(settings, value_c) : value_c);
++    settings.set<Id::RoomSp>(value_c);
+
+## B60 an early start for a value beyond the limits
+core/src/schedule.cpp
+-        fixes_.setpoint_within_limits ? settings::target_of_point(settings, next_.value_c) : next_.value_c;
++        next_.value_c;
+
+## B60 new limits end a hold
+core/src/hold.cpp
+-    if (fixes_.setpoint_within_limits) {
+-        follow_limits(settings, storage, unix_s);
+-    }
+
+## B60 a setpoint of the user counts as moved by the limits
+core/src/hold.cpp
+-    if (settings.get<Id::RoomSp>() == within_c && (was_moved || was_confirmed)) {
++    if (was_moved || was_confirmed) {
+
+## F11 the start alone stores the hold within the limits
+core/src/hold.cpp
+-    if (settings.get<Id::RoomSp>() == within_c && (was_moved || was_confirmed)) {
++    if (settings.get<Id::RoomSp>() == within_c && (was_moved || stored_temperature_c_.has_value())) {
+
+## F11 a limited target that somebody confirms is not stored with its hold
+core/src/hold.cpp
+-    if (settings.get<Id::RoomSp>() == within_c && (was_moved || was_confirmed)) {
++    if (settings.get<Id::RoomSp>() == within_c && was_moved) {
+
+## F11 the hold of another target goes on, because that one is at the limit
+core/src/hold.cpp
+-    const bool was_moved = within_c != temperature_c_ && settings::are_room_limits_changed(settings);
++    const bool was_moved = within_c != temperature_c_;
+
+## F11 the start does not limit a stored hold
+core/src/hold_storage.cpp
+-        limit_in_use(settings);
+
+## 59 a stored hold puts back a target that is too high
+core/src/hold_storage.cpp
+-        previous_c_ = settings::usable_target(settings, previous_c_);
+
+## 59 nobody is told that a stored hold puts back another target
+core/src/hold_storage.cpp
+-    is_previous_unusable_ = mode_ != HoldMode::Off && is_replaced(storage.original(), "revert", previous_c_);
+
+## 59 a hold that has ended is told too
+core/src/hold_storage.cpp
+-    is_previous_unusable_ = mode_ != HoldMode::Off && is_replaced(storage.original(), "revert", previous_c_);
++    is_previous_unusable_ = is_replaced(storage.original(), "revert", previous_c_);
+
+## F11 the time that is left is stored with the limited target of the hold
+core/src/hold_storage.cpp
+-    bool all_written = write(holds, "temp", stored_temperature_c_.value_or(temperature_c_));
++    bool all_written = write(holds, "temp", temperature_c_);
+
+## F11 a new hold is stored with the temperature of the one before it
+core/src/hold.cpp
+-    temperature_c_ = target_c;
+-    stored_temperature_c_.reset();
++    temperature_c_ = target_c;
+
+## B60 swapped limits move a running hold
+core/src/hold.cpp
+-    const float within_c = settings::kept_within_room_limits(settings, temperature_c_);
++    const float within_c = settings::within_room_limits(settings, temperature_c_);
+
+## a stored hold without a number
+core/src/hold_storage.cpp
+-    return std::isfinite(stored_c) || !fixes.finite_numbers_only ? stored_c : otherwise;
++    return true ? stored_c : otherwise;
+
+## an infinite value in the schedule
+core/src/schedule_text.cpp
+-    const std::optional<float> value_c = finite_only ? number_of(value) : any_number_of(value);
++    const std::optional<float> value_c = any_number_of(value);
+
+## B148 days are counted in seconds
+core/src/schedule_text.cpp
+-        fixes.days_by_calendar ? day : day_of(zone.local_from_unix(now_s - (days_back * kSecondsPerDay)));
++        day_of(zone.local_from_unix(now_s - (days_back * kSecondsPerDay)));
+
+## B148 an entry later than now is in force
+core/src/schedule_text.cpp
+-        const bool is_past = fixes.days_by_calendar ? point.unix_s <= now_s : days_back > 0 || entry->minute <= minute;
++        const bool is_past = days_back > 0 || entry->minute <= minute;
+
+## B158 a text is not read as minutes
+core/src/hold_request.cpp
+-        sent.type == JsonValue::Type::Text ? number_in_text(sent) : any_number_of(sent);
++        any_number_of(sent);
+
+## B158 a text is not read as a temperature
+core/src/hold_request.cpp
+-    if (sent.type == JsonValue::Type::Text && fixes.hold_numbers_checked) {
++    if (false) {
+
+## B158 a part of a minute is lost
+core/src/hold_request.cpp
+-    request.minutes = static_cast<std::uint32_t>(std::min(std::ceil(*minutes), static_cast<float>(kMostHoldMinutes)));
++    request.minutes = static_cast<std::uint32_t>(std::min(std::floor(*minutes), static_cast<float>(kMostHoldMinutes)));
+
+## B158 minutes below 0 are taken
+core/src/hold_request.cpp
+-    if (*minutes < 0.0F) {
++    if (*minutes < -1000.0F) {
+
+## B158 no number is the usual temperature
+core/src/hold_request.cpp
+-    return is_good || !fixes.hold_numbers_checked ? Refusal::None : Refusal::HoldTemperature;
++    return is_good || fixes.hold_numbers_checked ? Refusal::None : Refusal::HoldTemperature;
+
+## B158 off looks at the numbers
+core/src/hold_request.cpp
+-    if (request.mode == HoldMode::Off) {
+-        return Refusal::None;
+-    }
+
+## B159 in the second after the point
+core/src/schedule.cpp
+-    if (phase_ == Phase::Waiting && unix_s >= next_.unix_s) {
++    if (phase_ == Phase::Waiting && unix_s > next_.unix_s) {
+
+## B159 only orders apply a point in time
+core/src/schedule.cpp
+-    if (applies_in_time() && take_over_ == TakeOver::Nothing) {
++    if (false) {
+
+## B159 an order does not wait for the restart to be made up for
+core/src/schedule.cpp
+-    take_over(settings, hold, storage, unix_s);
+
+## B159 an order does not search after an early start
+core/src/schedule.cpp
+-    if (phase_ == Phase::Search) {
+-        search(settings, unix_s);
+-    }
+
+## B159 a hold begins without looking at the schedule
+core/src/room_schedule.cpp
+ settings::Refusal RoomSchedule::request(const HoldRequest& wanted, settings::Settings& settings, std::int64_t unix_s) {
+-    schedule_.catch_up(settings, hold_, storage_, unix_s);
+
+## B159 a setpoint comes without looking at the schedule
+core/src/room_schedule.cpp
+ void RoomSchedule::set_setpoint(float value_c, settings::Settings& settings, std::int64_t unix_s) {
+-    schedule_.catch_up(settings, hold_, storage_, unix_s);
+
+## B159 a point just after the end of a hold is lost
+core/src/schedule.cpp
+-        count_as_done(settings, storage, applies_in_time() ? paused_at_s_ : unix_s);
++        count_as_done(settings, storage, unix_s);
+
+## B159 the point is applied but not remembered
+core/src/schedule.cpp
+     if (phase_ == Phase::Waiting && unix_s >= next_.unix_s) {
+         apply(settings, next_.value_c);
+-        remember(next_, settings, storage);
+
+## B173 a point is noted, its target is stored 5 s later
+core/src/schedule.cpp
+-        if (fixes_.target_stored_at_once && !settings::save_if_changed(Id::RoomSp, settings, storage.settings())) {
+-            return;
+-        }
+
+## B173 a point is noted without its target
+core/src/schedule.cpp
+-        if (fixes_.target_stored_at_once && !settings::save_if_changed(Id::RoomSp, settings, storage.settings())) {
++        if (fixes_.target_stored_at_once && !settings::save_if_changed(Id::RoomSp, settings, storage.settings()) && false) {
+
+## B173 the end of a hold is stored before the target
+core/src/hold_storage.cpp
+-    is_stored_ = store_target(settings, storage) && save(storage);
++    is_stored_ = save(storage) && store_target(settings, storage);
+
+## B173 an end that was refused is not tried again
+core/src/hold_storage.cpp
+-    if (mode_ == HoldMode::Off) {
+-        store_end(settings, storage);
+-        return;
++    if (mode_ == HoldMode::Off) {
++        return;
+
+## B173 a hold that was refused is not tried again
+core/src/hold_storage.cpp
+-    const bool may_store = store_none(settings, storage, unix_s);
+-    settings.set<Id::RoomSp>(temperature_c_);
+-    store_new(may_store, settings, storage);
++    static_cast<void>(unix_s);
+
+## B173 after a refusal the target counts as stored
+core/src/hold_storage.cpp
+-    return is_stored_ ? settings::save_if_changed(Id::RoomSp, settings, storage.settings())
++    return is_stored_ || true ? settings::save_if_changed(Id::RoomSp, settings, storage.settings())
+
+## B173 a point during a hold that is not stored counts as applied
+core/src/schedule.cpp
+-    if (hold.mode() == HoldMode::Off || hold.is_stored()) {
++    if (hold.mode() == HoldMode::Off || true) {
+
+## B159 after a short hold the next point is looked for at the next check only
+core/src/schedule.cpp
+-            search(settings, unix_s);  // not only at the next check: a point may come before it
+
+## B60 limits the wrong way round for the hold as in the original
+core/src/hold.cpp
+-    return fixes.setpoint_within_limits ? settings::kept_within_room_limits(settings, value_c)
++    return fixes.setpoint_within_limits && false ? settings::kept_within_room_limits(settings, value_c)
+
+## B60 limits the wrong way round for a temperature that was sent, as in the original
+core/src/hold.cpp
+-    return fixes.setpoint_within_limits ? rounded_c : std::min(std::max(rounded_c, lowest_c), highest_c);
++    return fixes.setpoint_within_limits && false ? rounded_c : std::min(std::max(rounded_c, lowest_c), highest_c);
+
+## B173 the target of a hold that begins is stored 5 s later
+core/src/hold_storage.cpp
+-        static_cast<void>(settings::save_if_changed(Id::RoomSp, settings, storage.settings()));
+
+## B173 the target of a hold that was refused is stored
+core/src/hold_storage.cpp
+-        settings.mark_saved(Id::RoomSp);
+
+## B173 the target of a hold that was refused is tried again without the hold
+core/src/hold_storage.cpp
+-        settings.mark_stored(Id::RoomSp, true);
+
+## B173 a hold that begins: the mode comes first
+core/src/hold_storage.cpp
+-        may_store && save_values(storage) && write(storage.original(), "mode", static_cast<std::uint8_t>(mode_));
++        may_store && write(storage.original(), "mode", static_cast<std::uint8_t>(mode_)) && save_values(storage);
+
+## B173 a hold is stored although the target from before it was refused
+core/src/hold_storage.cpp
+-        may_store && save_values(storage) && write(storage.original(), "mode", static_cast<std::uint8_t>(mode_));
++        (may_store || true) && save_values(storage) && write(storage.original(), "mode", static_cast<std::uint8_t>(mode_));
+
+## B173 another target: the old hold stays in the storage meanwhile
+core/src/hold_storage.cpp
+-    const bool none_is_stored = mode_ == HoldMode::Off && is_stored_;
++    const bool none_is_stored = true;
+
+## B173 another target: the one from before the hold is not stored first
+core/src/hold_storage.cpp
+-    if (mode_ != HoldMode::Off) {
+-        set_target_back(settings, unix_s);
+-    }
++    static_cast<void>(unix_s);
+
+## B173 a hold with the same target is stored in all steps
+core/src/hold.cpp
+-    const bool goes_on = mode_ != HoldMode::Off && target_c == temperature_c_ && is_stored_;
++    const bool goes_on = false;
+
+## the time left ignores the clock
+core/src/hold.cpp
+-    if (clock_s_ > 0 && until_s_ > 0) {
++    if (false) {
+
+## the time left is told from an old clock
+core/src/hold.cpp
+-    clock_s_ = clock_is_set(unix_s) ? unix_s : 0;
++    clock_s_ = clock_is_set(unix_s) ? unix_s : clock_s_;
+
+## a new setpoint ends a hold only in the next pass
+core/src/room_schedule.cpp
+-    hold_.notice_setpoint(settings, storage_, unix_s);
+
+## a new setpoint is replaced by the old one
+core/src/hold.cpp
+     if (fixes_.setpoint_ends_hold_at_once && mode_ != HoldMode::Off && has_other_setpoint(settings, storage, unix_s)) {
+-        end(false, settings, storage, unix_s);
++        end(true, settings, storage, unix_s);
+
+## any setpoint ends a hold
+core/src/hold.cpp
+-    if (fixes_.setpoint_ends_hold_at_once && mode_ != HoldMode::Off && has_other_setpoint(settings, storage, unix_s)) {
++    if (fixes_.setpoint_ends_hold_at_once && mode_ != HoldMode::Off) {
+
+## F11 the time left of another hold counts: other end
+core/src/hold_storage.cpp
+-        stored.until_s == until_s_ && stored.started_s == started_s_ && stored.pending_s == pending_s_;
++        stored.started_s == started_s_ && stored.pending_s == pending_s_;
+
+## F11 the time left of another hold counts: other start
+core/src/hold_storage.cpp
+-        stored.until_s == until_s_ && stored.started_s == started_s_ && stored.pending_s == pending_s_;
++        stored.until_s == until_s_ && stored.pending_s == pending_s_;
+
+## F11 the time left of another hold counts: other duration
+core/src/hold_storage.cpp
+-        stored.until_s == until_s_ && stored.started_s == started_s_ && stored.pending_s == pending_s_;
++        stored.until_s == until_s_ && stored.started_s == started_s_;
+
+## F11 the time left goes to the place of the original
+core/src/hold_storage.cpp
+-    save_time_left(storage.ours());
++    save_time_left(storage.original());
+
+## F11 a reset keeps the learned difference
+core/src/our_entries.cpp
+-    ours.erase(our_entries::kSensorDifference);
+
+## F07 the usual boost is not that of the setting
+core/src/hold.cpp
+-        return previous_c + settings.get<Id::BoostDelta>();
++        return previous_c + 2.0F;
+
+## F07 the usual length is not that of the setting
+core/src/hold.cpp
+-    return mode == HoldMode::Boost ? static_cast<std::uint32_t>(settings.get<Id::BoostMinutes>()) : 0;
++    return mode == HoldMode::Boost ? 60U : 0;
+
+## F07 away gets the length of a boost
+core/src/hold.cpp
+-    return mode == HoldMode::Boost ? static_cast<std::uint32_t>(settings.get<Id::BoostMinutes>()) : 0;
++    return mode != HoldMode::Vacation ? static_cast<std::uint32_t>(settings.get<Id::BoostMinutes>()) : 0;
+
+## a boost during a hold adds to the hold
+core/src/hold.cpp
+-    const float previous_c = mode_ == HoldMode::Off ? settings.get<Id::RoomSp>() : previous_c_;
++    const float previous_c = settings.get<Id::RoomSp>();
+
+## a hold ends a second too late
+core/src/hold.cpp
+-    return clock_is_set(unix_s) ? until_s_ > 0 && unix_s >= until_s_ : left_s_ == 0U;
++    return clock_is_set(unix_s) ? until_s_ > 0 && unix_s > until_s_ : left_s_ == 0U;
+
+## the usual time of the change of summer time
+core/src/time_zone.cpp
+-        constexpr std::int32_t kUsualTime = 2 * kSecondsPerHour;
++        constexpr std::int32_t kUsualTime = 3 * kSecondsPerHour;
+
+## edit: the comma behind a removed first entry stays
+core/src/schedule_edit.cpp
+-        text.erase(begin, entry.size() + (text.view()[begin + entry.size()] == ',' ? 1 : 0));
++        text.erase(begin, entry.size());
+
+## edit: a new entry goes before those of the same time
+core/src/schedule_edit.cpp
+-        if (other->minute <= minute) {
++        if (other->minute < minute) {
+
+## edit: one character too many is accepted
+core/src/schedule_edit.cpp
+-        if (piece.size() > memory_.size() - length_) {
++        if (piece.size() > memory_.size() - length_ + 1) {
+
+## edit: an empty text is no schedule
+core/src/schedule_edit.cpp
+-    std::optional<EditedText> text = rewrite(schedule.empty() ? "{}" : schedule, target);
++    std::optional<EditedText> text = rewrite(schedule, target);
+
+## edit: a text that looks like a list counts as one
+core/src/schedule_text.cpp
+-    return day.type == JsonValue::Type::Array ? day.raw : std::string_view();
++    return day.raw;
+
+## edit: a text that looks like a point counts as one
+core/src/schedule_text.cpp
+-        if (item->type == JsonValue::Type::Object) {
++        if (item->type != JsonValue::Type::Null) {
+
+## edit: the schedule goes by entries without a value
+core/src/schedule_text.cpp
+-        .is_usable = minute.has_value() && value_c.has_value(),
++        .is_usable = minute.has_value(),
+
+## next point: unknown while the schedule searches
+core/src/schedule.cpp
+-    std::optional<Point> point = is_known ? next_ : find_next(settings, unix_s);
++    std::optional<Point> point = is_known ? std::optional(next_) : std::nullopt;
+
+## next point: one that has just passed is shown
+core/src/schedule.cpp
+-    const bool is_known = phase_ == Phase::Waiting && next_.unix_s > unix_s;
++    const bool is_known = phase_ == Phase::Waiting;
+
+## next point: its setpoint is beyond the limits
+core/src/schedule.cpp
+-    if (fixes_.setpoint_within_limits) {
+-        point->value_c = settings::target_of_point(settings, point->value_c);
++    if (!fixes_.setpoint_within_limits) {
++        point->value_c = settings::target_of_point(settings, point->value_c);
+
+## next point: shown in the mode cool
+core/src/schedule.cpp
+-    return settings.get<Id::ScheduleEn>() && settings.get<Id::ChMode>() != "cool";
++    return settings.get<Id::ScheduleEn>();
+
+## next point: shown although the schedule is off
+core/src/schedule.cpp
+-    return settings.get<Id::ScheduleEn>() && settings.get<Id::ChMode>() != "cool";
++    return settings.get<Id::ChMode>() != "cool";
+
+## next point: shown without a clock
+core/src/schedule.cpp
+-    if (!is_in_use(settings) || !is_clock_set(settings, unix_s)) {
++    if (!is_in_use(settings)) {
+
+## next point: an applied one comes again
+core/src/schedule.cpp
+-    if (!found.has_value() || !is_done(*found, unix_s)) {
++    if (!found.has_value() || found->unix_s >= 0) {
+
+## 59 a schedule point above 30 goes to the highest limit
+core/src/room_limits.cpp
+-    return kept_within_room_limits(settings, usable_target(settings, point_c));
++    return kept_within_room_limits(settings, point_c);
+
+## 59 the default for a schedule point is not limited
+core/src/room_limits.cpp
+-    return kept_within_room_limits(settings, usable_target(settings, point_c));
++    return is_target_too_high(settings, point_c) ? 21.0F : kept_within_room_limits(settings, point_c);
+
+## 59 a point that came during a hold goes to the highest limit
+core/src/hold.cpp
+-    return came_later ? target_after(*in_force, settings, fixes_) : previous_c_;
++    return came_later ? in_force->value_c : previous_c_;

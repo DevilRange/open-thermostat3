@@ -1,0 +1,1215 @@
+# Mistakes in the sensors (specs/05b) that the tests have to notice. Format: tools/check/mutate.py.
+
+## reads stop after the first one
+core/src/sensors_ble_connection.cpp
+     is_resting_ = is_on_;
++    is_on_ = false;
+
+## pause without the 0.5 s for closing
+core/src/sensors_ble_connection.cpp
+-    plan(now_ms + close_delay_ms + kPauseMs);
++    plan(now_ms + kPauseMs);
+
+## custom packet ends connected mode
+core/src/sensors_ble_thermometer.cpp
+     last_kind_ = packet.kind;
++    schedule_.switch_off();
+
+## limit of connected mode is the broadcast one
+core/src/sensors_ble_thermometer.cpp
+-    if (schedule_.is_on()) {
+-        return kLimitWithConnectionMs;
+-    }
+
+## B118 always on
+core/src/sensors_ble_thermometer.cpp
+-    return statistics_.has_value() || (never_answered_ && deviations_.silence_from_start_fails);
++    return statistics_.has_value() || never_answered_;
+
+## B118 never
+core/src/sensors_ble_thermometer.cpp
+-    return statistics_.has_value() || (never_answered_ && deviations_.silence_from_start_fails);
++    return statistics_.has_value() || false;
+
+## B118 at 180 s instead of after it
+core/src/sensors_ble_thermometer.cpp
+-        never_answered_ = never_answered_ || elapsed_ms(now_ms, chosen_ms_) > kStartLimitMs;
++        never_answered_ = never_answered_ || elapsed_ms(now_ms, chosen_ms_) >= kStartLimitMs;
+
+## B118 forgets after the wrap
+core/src/sensors_ble_thermometer.cpp
+-        never_answered_ = never_answered_ || elapsed_ms(now_ms, chosen_ms_) > kStartLimitMs;
++        never_answered_ = elapsed_ms(now_ms, chosen_ms_) > kStartLimitMs;
+
+## B118 time not renewed by a new choice
+core/src/sensors_ble_thermometer.cpp
+-    chosen_ms_ = now_ms;
+
+## scan list: known device updated
+core/src/sensors_ble_scan_list.cpp
+-    if (packet.kind == PacketKind::Ignored || contains(advertisement.sender)) {
++    if (packet.kind == PacketKind::Ignored) {
+
+## scan list: 11th device written
+core/src/sensors_ble_scan_list.cpp
+-    if (size_ == kMost) {
++    if (size_ > kMost) {
+
+## same address restarts everything
+core/src/sensors_ble_thermometer.cpp
+-    if (wanted == configured_address()) {
+-        return is_valid;
+-    }
+
+## new address keeps the counts
+core/src/sensors_ble_thermometer.cpp
+-        statistics_.clear_counts();
+
+## invalid address is kept
+core/src/sensors_ble_thermometer.cpp
+-    const std::string_view wanted = is_valid ? address : std::string_view();
++    if (!is_valid) return false;
++    const std::string_view wanted = address;
+
+## source off stays ready
+core/src/sensors_ble_thermometer.cpp
+-        wait_for_value(now_ms);
+
+## time without a value runs while off
+core/src/sensors_ble_thermometer.cpp
+-    } else if (is_enabled_) {
++    } else {
+
+## packets are taken while off
+core/src/sensors_ble_thermometer.cpp
+-    if (!is_enabled_ || !is_configured(advertisement.sender, configured_address())) {
++    if (!is_configured(advertisement.sender, configured_address())) {
+
+## source off and on: counts cleared
+core/src/sensors_ble_thermometer.cpp
+         is_enabled_ = is_enabled;
++        statistics_.clear_counts();
+
+## 0 to 255 counted
+core/src/sensors_ble_statistics.cpp
+-    if (counter > last_counter_ && difference != kNotCounted) {
++    if (counter > last_counter_) {
+
+## average in 64 bits
+core/src/sensors_ble_statistics.cpp
+-    average_interval_ms_ = ((kWeightOfAverage * average_interval_ms_) + (since_last_ms / difference)) / kSumOfWeights;
++    average_interval_ms_ = static_cast<std::uint32_t>((std::uint64_t{kWeightOfAverage} * average_interval_ms_ + since_last_ms / difference) / kSumOfWeights);
+
+## average with the time not divided
+core/src/sensors_ble_statistics.cpp
+-    average_interval_ms_ = ((kWeightOfAverage * average_interval_ms_) + (since_last_ms / difference)) / kSumOfWeights;
++    average_interval_ms_ = ((kWeightOfAverage * average_interval_ms_) + (since_last_ms)) / kSumOfWeights;
+
+## average up to 33
+core/src/sensors_ble_statistics.cpp
+-    constexpr std::uint8_t kLargestDifference = 32;
++    constexpr std::uint8_t kLargestDifference = 33;
+
+## average also at time 0
+core/src/sensors_ble_statistics.cpp
+-    if (last_value_ms_ == 0 || since_last_ms == 0 || difference == 0 || difference > kLargestDifference) {
++    if (since_last_ms == 0 || difference == 0 || difference > kLargestDifference) {
+
+## percent without a value
+core/src/sensors_ble_statistics.cpp
+-    return has_loss() ? lost_ * kPercent / (lost_ + received_) : 0;
++    return (received_ + lost_) != 0 ? lost_ * kPercent / (lost_ + received_) : 0;
+
+## first value counts lost packets
+core/src/sensors_ble_statistics.cpp
+-    if (is_first_) {
+-        received_ += counter != last_counter_ ? 1 : 0;
+-        return;
+-    }
+
+## source off and on: counted like a new address
+core/src/sensors_ble_statistics.cpp
+-    if (is_first_) {
++    if (is_first_ || !has_value_) {
+
+## new address: counted like a pause
+core/src/sensors_ble_statistics.cpp
+-    is_first_ = true;
+
+## first value counts always
+core/src/sensors_ble_statistics.cpp
+-        received_ += counter != last_counter_ ? 1 : 0;
++        ++received_;
+
+## reads do not touch the average
+core/src/sensors_ble_thermometer.cpp
+-    take(now_ms, schedule_.number(), *news, signal_dbm);
++    take(now_ms, 0, *news, signal_dbm);
+
+## failure is not the first event
+core/src/sensors_ble_statistics.cpp
+     last_counter_ = counter;
+-    is_first_ = false;
+
+## failure leaves the counter
+core/src/sensors_ble_statistics.cpp
+     ++lost_;
+-    last_counter_ = counter;
++    (void)counter;
+
+## busy bit in the bytes
+core/src/sensors_aht20.cpp
+     constexpr std::uint32_t kLowHalf = 0xF;
++    if (result.size() == kSize && (result[0] & 0x80U) != 0) return {.status = control::RawMeasurement::Status::Busy};
+
+## failed status read counts as busy
+core/src/sensors_aht20.cpp
+-    return (status.value_or(0) & kBusy) != 0;
++    return (status.value_or(0xFF) & kBusy) != 0;
+
+## status bit 6 says busy
+core/src/sensors_aht20.cpp
+-    constexpr unsigned kBusy = 0x80;
++    constexpr unsigned kBusy = 0xC0;
+
+## stock packet clears the counts
+core/src/sensors_ble_thermometer.cpp
+         schedule_.switch_on();
++        statistics_.clear_counts();
+
+## stock packet starts again
+core/src/sensors_ble_thermometer.cpp
+         schedule_.switch_on();
++        statistics_.start_again();
+
+## handles forgotten
+core/src/sensors_ble_connection.cpp
+-            step_ = knows_handles_ ? ReadStep::ReadValue : ReadStep::FindService;
++            step_ = ReadStep::FindService;
+
+## handles kept after a failure
+core/src/sensors_ble_connection.cpp
+-    knows_handles_ = false;
+
+## step does not restart its time
+core/src/sensors_ble_connection.cpp
+     }
+-    step_started_ms_ = now_ms;
++    (void)now_ms;
+
+## connection has 5 s only
+core/src/sensors_ble_connection.cpp
+-    constexpr std::uint32_t kConnectMs = 12'000;
++    constexpr std::uint32_t kConnectMs = 5'000;
+
+## two reads at once
+core/src/sensors_ble_connection.cpp
+-    return is_on_ && step_ == ReadStep::None && (is_unplanned || is_time(now_ms));
++    return is_on_ && (is_unplanned || is_time(now_ms));
+
+## source off does not cut a read
+core/src/sensors_ble_connection.cpp
+-    is_cut_ = step_ != ReadStep::None;
+
+## cut without a read
+core/src/sensors_ble_connection.cpp
+-    is_cut_ = step_ != ReadStep::None;
++    is_cut_ = true;
+
+## cut never ends
+core/src/sensors_ble_connection.cpp
+-    is_cut_ = false;
+
+## value of the thermometer before is taken
+core/src/sensors_ble_thermometer.cpp
+-    drops_value_ = schedule_.step() != ReadStep::None;
+
+## dropped value: also the next one is dropped
+core/src/sensors_ble_thermometer.cpp
+-    drops_value_ = false;
+
+## new address keeps the handles
+core/src/sensors_ble_thermometer.cpp
+-        schedule_.forget_handles();
+
+## value after source off makes it ready later
+core/src/sensors_ble_thermometer.cpp
+-    if (!is_enabled_) {
+-        statistics_.start_again();  // while the source is off it has no value
+-    }
+
+## invalid address clears the counts
+core/src/sensors_ble_thermometer.cpp
+-        statistics_.clear_counts();
+         schedule_.switch_off();
+         schedule_.forget_handles();
+     }
++    statistics_.clear_counts();
+
+## invalid address ends connected mode
+core/src/sensors_ble_thermometer.cpp
+-        schedule_.switch_off();
+         schedule_.forget_handles();
+     }
++    schedule_.switch_off();
+
+## scan does not end connected mode
+core/src/sensors_ble_thermometer.cpp
+     is_scanning_ = true;
+-    schedule_.switch_off();
+
+## stock packets start it during a scan
+core/src/sensors_ble_thermometer.cpp
+-    if (packet.kind == PacketKind::Stock && !is_scanning_) {
++    if (packet.kind == PacketKind::Stock) {
+
+## pauses after a failure swapped
+core/src/sensors_ble_thermometer.cpp
+-    schedule_.fail(now_ms, statistics_.has_value() ? kPauseWithValueMs : kPauseWithoutValueMs);
++    schedule_.fail(now_ms, statistics_.has_value() ? kPauseWithoutValueMs : kPauseWithValueMs);
+
+## stack rests also without a success
+core/src/sensors_ble_connection.cpp
+     ++number_;
+-    is_resting_ = false;
+
+## guard: 60 s
+core/src/sensors_ble_connection.cpp
+-    constexpr std::uint32_t kLimitMs = 68'000;
++    constexpr std::uint32_t kLimitMs = 60'000;
+
+## guard: unit restarts without a packet
+core/src/sensors_ble_connection.cpp
+-    return is_connected_mode ? Action::RestartUnit : Action::None;
++    (void)is_connected_mode;
++    return Action::RestartUnit;
+
+## guard: second time counted from the start of the read
+core/src/sensors_ble_connection.cpp
+-        since_ms_ = now_ms;
+
+## guard: connected mode stays on
+core/src/sensors_ble_thermometer.cpp
+-    if (action == ReadGuard::Action::RestartStack) {
+-        schedule_.switch_off();
+-    }
+
+## guard: failure does not clear it
+core/src/sensors_ble_thermometer.cpp
+     constexpr std::uint32_t kPauseWithValueMs = 5'000;
+-    guard_.read_ended();
+
+## B117 always on
+core/src/sensors_ble_thermometer.cpp
+-    const bool has_failed_for_good = is_silent_ && deviations_.failure_lasts_until_value;
++    const bool has_failed_for_good = is_silent_;
+
+## B117 never
+core/src/sensors_ble_thermometer.cpp
+-    const bool has_failed_for_good = is_silent_ && deviations_.failure_lasts_until_value;
++    const bool has_failed_for_good = false;
+
+## B117 latched at the ordinary limit
+core/src/sensors_ble_thermometer.cpp
+-        is_silent_ = is_silent_ || age_ms(now_ms) > kLongestLimitMs;
++        is_silent_ = is_silent_ || !is_good(now_ms);
+
+## B117 a value does not end it
+core/src/sensors_ble_thermometer.cpp
+-    is_silent_ = false;
+
+## B119 always on
+core/src/sensors_ble_connection.cpp
+-    const bool is_unplanned = unplanned_read_is_due_ && !is_planned_;
++    const bool is_unplanned = !is_planned_;
+
+## B119 never
+core/src/sensors_ble_connection.cpp
+-    const bool is_unplanned = unplanned_read_is_due_ && !is_planned_;
++    const bool is_unplanned = false;
+
+## B119 plan dropped too early
+core/src/sensors_ble_connection.cpp
+-    is_planned_ = is_planned_ && !is_time(now_ms);
++    (void)now_ms;
++    is_planned_ = is_planned_ && is_on_;
+
+## failed start is noticed
+core/src/builtin_sensor.cpp
+-    (void)port.start_measurement();
+-    measuring_ = true;
++    measuring_ = port.start_measurement();
+
+## humidity of a refused reading is kept
+core/src/builtin_sensor.cpp
+     const float temperature_c = builtin_temperature(measurement.temperature_raw);
++    humidity_percent_ = builtin_humidity(measurement.humidity_raw);
+
+## humidity rounded
+core/src/builtin_sensor.cpp
+-    return static_cast<std::uint8_t>(static_cast<float>(humidity_raw) / kRawSteps * kPercent);
++    return static_cast<std::uint8_t>(static_cast<float>(humidity_raw) / kRawSteps * kPercent + 0.5F);
+
+## halves of the shared byte swapped
+core/src/sensors_aht20.cpp
+-    const std::uint32_t temperature_high = ((shared & kLowHalf) << kByteBits) | result[kTemperatureAt];
++    const std::uint32_t temperature_high = ((shared >> kHalfByteBits) << kByteBits) | result[kTemperatureAt];
+
+## checksum starts with 0
+core/src/sensors_aht20.cpp
+-    constexpr unsigned kStart = 0xFF;
++    constexpr unsigned kStart = 0x00;
+
+## average: time of the last value kept with a new address
+core/src/sensors_ble_thermometer.cpp
+-    statistics_.forget_last_time();
+
+## invalid address: reads go on
+core/src/sensors_ble_thermometer.cpp
+-    return address_size_ != 0 && schedule_.is_due(now_ms);
++    return schedule_.is_due(now_ms);
+
+## invalid address: value of a read under way taken
+core/src/sensors_ble_thermometer.cpp
+-    drops_value_ = schedule_.step() != ReadStep::None;
++    drops_value_ = is_valid && schedule_.step() != ReadStep::None;
+
+## invalid address forgets the handles
+core/src/sensors_ble_thermometer.cpp
+-        schedule_.forget_handles();
+     }
++    schedule_.forget_handles();
+
+## value of another address: 0.5 s more
+core/src/sensors_ble_thermometer.cpp
+-    schedule_.succeed(now_ms, is_of_other_address ? 0 : ReadSchedule::kCloseDelayMs);
++    schedule_.succeed(now_ms, is_of_other_address ? ReadSchedule::kCloseDelayMs : ReadSchedule::kCloseDelayMs);
+
+## value of a read before an invalid address: no 0.5 s
+core/src/sensors_ble_thermometer.cpp
+-    const bool is_of_other_address = drops_value_ && schedule_.is_cut();
++    const bool is_of_other_address = drops_value_;
+
+## dropped value does not teach the handles
+core/src/sensors_ble_thermometer.cpp
+     if (drops_value_) {
++        schedule_.forget_handles();
+
+## failure after connecting without the 0.5 s
+core/src/sensors_ble_connection.cpp
+-    const bool must_close = step_ != ReadStep::Connect && !is_cut_;
++    const bool must_close = false;
+
+## failed connect takes 0.5 s more
+core/src/sensors_ble_connection.cpp
+-    const bool must_close = step_ != ReadStep::Connect && !is_cut_;
++    const bool must_close = !is_cut_;
+
+## cut read takes 0.5 s more
+core/src/sensors_ble_connection.cpp
+-    const bool must_close = step_ != ReadStep::Connect && !is_cut_;
++    const bool must_close = step_ != ReadStep::Connect;
+
+## F04 reported although not read
+core/src/settings_pass.cpp
+-    if (!builtin_is_read() || !reading.good) {
++    if (!reading.good) {
+
+## F04 reported although failed
+core/src/settings_pass.cpp
+-    if (!builtin_is_read() || !reading.good) {
++    if (!builtin_is_read()) {
+
+## F04 reported with the offset of before
+core/src/settings_pass.cpp
+-    return room_sensor_.source == RoomSource::Builtin ? reading.value_c : builtin_.measured_c() + builtin_offset_k_;
++    return room_sensor_.source == RoomSource::Builtin ? reading.value_c : reading.value_c;
+
+## F04 reported without its offset beside another source
+core/src/settings_pass.cpp
+-    return room_sensor_.source == RoomSource::Builtin ? reading.value_c : builtin_.measured_c() + builtin_offset_k_;
++    return room_sensor_.source == RoomSource::Builtin ? reading.value_c : builtin_.measured_c();
+
+## F04 off for everybody
+core/src/settings_pass.cpp
+-    return room_sensor_.source == RoomSource::Builtin || deviations_.builtin_always_read || falls_back_;
++    return room_sensor_.source == RoomSource::Builtin || falls_back_;
+
+## F01 the built-in sensor is not read for it
+core/src/settings_pass.cpp
+-    return room_sensor_.source == RoomSource::Builtin || deviations_.builtin_always_read || falls_back_;
++    return room_sensor_.source == RoomSource::Builtin || deviations_.builtin_always_read;
+
+## F01 works although switched off
+core/src/sensor_fallback.cpp
+-    if (!input.enabled || input.sensor.source == RoomSource::Builtin) {
++    if (input.sensor.source == RoomSource::Builtin) {
+
+## F01 takes over from a sensor that is only not ready
+core/src/sensor_fallback.cpp
+-    const bool has_failed = input.chosen.ready && !input.chosen.good;
++    const bool has_failed = !input.chosen.good;
+
+## F01 takes a failed built-in sensor
+core/src/sensor_fallback.cpp
+-    if (!state_.active && has_failed && input.builtin.good) {
++    if (!state_.active && has_failed) {
+
+## F01 stays although the built-in sensor has failed
+core/src/sensor_fallback.cpp
+-    if (state_.active && (is_back || !input.builtin.good)) {
++    if (state_.active && is_back) {
+
+## F01 back at once
+core/src/sensor_fallback.cpp
+-    return is_good && has_elapsed(now_ms, good_since_ms_, fallback::kSensorIsBackMs);
++    return is_good;
+
+## F01 breaks in the 5 minutes do not count
+core/src/sensor_fallback.cpp
+-    if (is_good && !was_good_) {
++    if (is_good && !was_good_ && good_since_ms_ == 0) {
+
+## F01 another sensor goes on with the fallback
+core/src/sensor_fallback.cpp
+         sensor_ = sensor;
+-        stop();
+
+## F01 minutes stand still
+core/src/sensor_fallback.cpp
+-        ++state_.minutes;
+
+## F01 learned difference not used
+core/src/sensor_fallback.cpp
+-    const float correction_k = learned_k.value_or(input.manual_offset_k);
++    const float correction_k = input.manual_offset_k;
+
+## F01 difference with the wrong sign
+core/src/sensor_fallback.cpp
+-        difference_.observe(now_ms, input.chosen.value_c - input.builtin.value_c);
++        difference_.observe(now_ms, input.builtin.value_c - input.chosen.value_c);
+
+## F01 learns from a failed sensor
+core/src/sensor_fallback.cpp
+-    if (may_teach && input.chosen.good && input.builtin.good) {
++    if (may_teach && input.builtin.good) {
+
+## F01 changed: a sensor on trial teaches
+core/src/sensor_fallback.cpp
+-    const bool may_teach = !state_.active || !difference_.learned_k().has_value();
++    const bool may_teach = true;
+
+## F01 changed: a sensor on trial teaches nothing, although nothing is known
+core/src/sensor_fallback.cpp
+-    const bool may_teach = !state_.active || !difference_.learned_k().has_value();
++    const bool may_teach = !state_.active;
+
+## F01 changed: teaches only as long as nothing is known
+core/src/sensor_fallback.cpp
+-    const bool may_teach = !state_.active || !difference_.learned_k().has_value();
++    const bool may_teach = !difference_.learned_k().has_value();
+
+## F01 offset of the external sensor used
+core/src/settings_pass.cpp
+-    builtin_offset_k_ = is_of_external ? 0.0F : offset_from_steps(sensors.room_offset_steps).value_or(0.0F);
++    builtin_offset_k_ = is_of_external ? offset_from_steps(sensors.room_offset_steps).value_or(0.0F) : offset_from_steps(sensors.room_offset_steps).value_or(0.0F);
+
+## F01 change of the sensor not told
+core/src/settings_pass.cpp
+-        ++orders_.room_sensor_changes;
+
+## F01 changed: a difference that becomes known is not told
+core/src/settings_pass.cpp
+-    if (now.active != orders_.room_fallback.active || now.is_corrected != orders_.room_fallback.is_corrected) {
++    if (now.active != orders_.room_fallback.active) {
+
+## F01 changed: a known difference is told in every pass
+core/src/settings_pass.cpp
+-    if (now.active != orders_.room_fallback.active || now.is_corrected != orders_.room_fallback.is_corrected) {
++    if (now.active != orders_.room_fallback.active || now.is_corrected) {
+
+## F01 changed: the manual offset counts as the learned difference
+core/src/sensor_fallback.cpp
+-    state_.is_corrected = learned_k.has_value();
++    state_.is_corrected = true;
+
+## F01 unknown source goes on with it
+core/src/settings_pass.cpp
+-        fallback_.stop();
+
+## F01 difference known after 5 h
+core/src/sensor_difference.cpp
+-constexpr std::uint16_t kEnough = 6 * 60;   // observations: 6 h
++constexpr std::uint16_t kEnough = 5 * 60;   // observations: 6 h
+
+## F01 average over 48 h
+core/src/sensor_difference.cpp
+-constexpr std::uint16_t kWindow = 24 * 60;  // a whole day: the case is warmer while the screen is on
++constexpr std::uint16_t kWindow = 48 * 60;  // a whole day: the case is warmer while the screen is on
+
+## F01 difference without a limit
+core/src/sensor_difference.cpp
+-    const float limited_k = std::clamp(difference_k, -kLargestDifferenceK, kLargestDifferenceK);
++    const float limited_k = difference_k;
+
+## F01 changed: only the average has a limit
+core/src/sensor_difference.cpp
+-    average_k_ += (limited_k - average_k_) / static_cast<float>(observations_);
++    average_k_ += (difference_k - average_k_) / static_cast<float>(observations_);
++    average_k_ = std::clamp(average_k_, -kLargestDifferenceK, kLargestDifferenceK);
+
+## F01 changed: a refused write counts as stored
+core/src/sensor_difference.cpp
+-    is_stored_ = false;  // `stored_ms_` stays: at most one try a day
+
+## F01 changed: a refused write is tried again at once
+core/src/sensor_difference.cpp
+-    is_stored_ = false;  // `stored_ms_` stays: at most one try a day
++    is_stored_ = false;
++    has_stored_before_ = false;
+
+## F01 changed: a refused write is not told to the difference
+core/src/difference_store.cpp
+-        difference.note_refused_write();
+
+## F01 values that are no numbers count
+core/src/sensor_difference.cpp
+-    if (!is_due || !std::isfinite(difference_k)) {
++    if (!is_due) {
+
+## F01 observes in every pass
+core/src/sensor_difference.cpp
+-    const bool is_due = observations_ == 0 || has_elapsed(now_ms, observed_ms_, fallback::kMinuteMs);
++    const bool is_due = has_elapsed(now_ms, observed_ms_, 0);
+
+## F01 difference of the source before is kept
+core/src/sensor_difference.cpp
+-        forget();
+
+## F01 stored more than once a day
+core/src/sensor_difference.cpp
+-    if (observations_ < kEnough || !is_news || !is_allowed) {
++    if (observations_ < kEnough || !is_news) {
+
+## F01 stored without a change
+core/src/sensor_difference.cpp
+-    if (observations_ < kEnough || !is_news || !is_allowed) {
++    if (observations_ < kEnough || !is_allowed) {
+
+## F01 restores any number
+core/src/sensor_difference.cpp
+-    const bool is_ours = is_possible && std::fabs(stored.difference_k) <= kLargestDifferenceK;  // false for NaN too
++    const bool is_ours = is_possible && !std::isnan(stored.difference_k);
+
+## F01 restored value is stored again soon
+core/src/sensor_difference.cpp
+-        has_stored_before_ = true;
+
+## F01 restores a difference of any source
+core/src/sensor_difference.cpp
+-    const bool is_ours = is_possible && std::fabs(stored.difference_k) <= kLargestDifferenceK;  // false for NaN too
++    const bool is_ours = std::fabs(stored.difference_k) <= kLargestDifferenceK;
+
+## F01 another Bluetooth address is the same sensor
+core/src/sensor_difference.cpp
+-    return {.source = settings.room_source, .ble_address = is_ble ? settings.ble_address : sensors::BleAddressText{}};
++    return {.source = settings.room_source, .ble_address = is_ble ? sensors::BleAddressText{} : sensors::BleAddressText{}};
+
+## F01 the Bluetooth address counts for every source
+core/src/sensor_difference.cpp
+-    return {.source = settings.room_source, .ble_address = is_ble ? settings.ble_address : sensors::BleAddressText{}};
++    return {.source = settings.room_source, .ble_address = is_ble ? settings.ble_address : settings.ble_address};
+
+## F01 stored without the address
+core/src/difference_store.cpp
+-        .ble_address = news->sensor.ble_address,
+
+## F01 failed write not told
+core/src/difference_store.cpp
+-    return is_written;
++    return true;
+
+## F01 shorter entry taken
+core/src/difference_store.cpp
+-    if (storage.read(kKey, StoredType::Blob, bytes) != bytes.size()) {
++    if (!storage.read(kKey, StoredType::Blob, bytes).has_value()) {
+
+## F04 first value without the present offset
+core/src/settings_pass.cpp
+-        builtin_.correct_present_value();
+
+## F04 the original corrects the present value too
+core/src/settings_pass.cpp
+-    if (was_read_for_others && room_sensor_.source == RoomSource::Builtin) {
++    if (room_sensor_.source == RoomSource::Builtin) {
+
+## F04 offset alone is a value
+core/src/builtin_sensor.cpp
+-    if (has_value_) {
+         value_c_ = measured_c_ + offset_k_;
+-    }
+
+## weather the vendor's service is asked
+core/src/weather_request.cpp
++        case control::OutsideSource::Diyless:
+         case control::OutsideSource::WeatherApi:
+
+## weather asked without a position
+core/src/weather_request.cpp
+-    return has_position ? "" : "position";
++    return "";
+
+## weather a place at zero longitude is none
+core/src/weather_request.cpp
+-    const bool has_position = settings.get<Id::LocationLat>() != 0.0F || settings.get<Id::LocationLng>() != 0.0F;
++    const bool has_position = settings.get<Id::LocationLat>() != 0.0F && settings.get<Id::LocationLng>() != 0.0F;
+
+## weather asked without a key
+core/src/weather_request.cpp
+-        return has_position ? "key" : "key and position";
++        return has_position ? "" : "position";
+
+## weather position with 4 decimals
+core/src/weather_request.cpp
+-    constexpr unsigned kDecimals = 6;
++    constexpr unsigned kDecimals = 4;
+
+## weather key not encoded
+core/src/weather_request.cpp
+-        fits = fits && append(is_plain(character) ? std::string_view(&character, 1) : all);
++        fits = fits && append(is_plain(character) || !all.empty() ? std::string_view(&character, 1) : all);
+
+## weather address that does not fit is cut
+core/src/weather_request.cpp
+-        if (!request->read(settings)) {
++        if (!request->read(settings) && !request->append(kEnd)) {
+
+## weather address without an end mark
+core/src/weather_request.cpp
+-    return fits && append(kEnd);
++    return fits;
+
+## weather services exchanged
+core/src/weather_answer.cpp
+-    return service == Service::WeatherApi ? Names{"current", "temp_c", "feelslike_c"}
++    return service != Service::WeatherApi ? Names{"current", "temp_c", "feelslike_c"}
+
+## weather damaged answer counts
+core/src/weather_answer.cpp
+-    if (!is_json(body, kReading) || !measured_c.has_value() || !feels_like_c.has_value()) {
++    if (!measured_c.has_value() || !feels_like_c.has_value()) {
+
+## weather one number is enough
+core/src/weather_answer.cpp
+-    if (!is_json(body, kReading) || !measured_c.has_value() || !feels_like_c.has_value()) {
++    if (!is_json(body, kReading) || !measured_c.has_value()) {
+
+## weather temperature not checked
+core/src/weather_answer.cpp
+-    return number.has_value() && control::contains(control::kWeatherRange, *number) ? number : std::nullopt;
++    return number;
+
+## weather any status counts
+core/src/weather_answer.cpp
+-    return status == kOk ? read_temperatures(service, body)
++    return status >= kOk ? read_temperatures(service, body)
+
+## weather quota taken for a wrong key
+core/src/weather_answer.cpp
+-    return code == kMonthlyQuota || code == kOwnLimitOfKey ? Failure::QuotaUsedUp : Failure::WrongKey;
++    return code == kMonthlyQuota && code == kOwnLimitOfKey ? Failure::QuotaUsedUp : Failure::WrongKey;
+
+## weather redirect taken for a refusal
+core/src/weather_answer.cpp
+-    return status >= kFirstRedirect && status < kFirstError ? Failure::Redirected : Failure::Refused;
++    return status < kFirstRedirect || status >= kFirstError ? Failure::Redirected : Failure::Refused;
+
+## weather no limit for the time
+core/src/weather_transfer.cpp
+-    if (has_elapsed(now_ms, began_ms_, kLongestMs)) {
++    if (has_elapsed(now_ms, began_ms_, 100 * kLongestMs)) {
+
+## weather too large answer is cut
+core/src/weather_transfer.cpp
+-        stopped_by_ = Failure::TooLarge;
++        return false;
+
+## weather rest of the answer before is kept
+core/src/weather_transfer.cpp
+-    size_ = 0;
+
+## weather broken connection counts
+core/src/weather_transfer.cpp
+-    if (!status.has_value() && !stopped_by_.has_value()) {
++    if (!status.has_value() && !stopped_by_.has_value() && size_ == 0) {
+
+## weather reason of the request before is kept
+core/src/weather_transfer.cpp
+-    stopped_by_.reset();
+
+## weather two requests at a time
+core/src/weather_client.cpp
+-    if (!is_online || is_running_ || is_pausing_ || is_overlooked(now_ms)) {
++    if (!is_online || is_pausing_ || is_overlooked(now_ms)) {
+
+## weather asked while offline
+core/src/weather_client.cpp
+-    if (!is_online || is_running_ || is_pausing_ || is_overlooked(now_ms)) {
++    if (is_running_ || is_pausing_ || is_overlooked(now_ms)) {
+
+## weather late answer lands in the new source
+core/src/weather_client.cpp
+-    if (!was_running || was_outdated || !wanted_.has_value()) {
++    if (!was_running || !wanted_.has_value()) {
+
+## weather end without a request counts
+core/src/weather_client.cpp
+-    if (!was_running || was_outdated || !wanted_.has_value()) {
++    if (was_outdated || !wanted_.has_value()) {
+
+## weather always 6 s after a failure
+core/src/weather_client.cpp
+-    return is_early_ && !has_answered ? kEarlyRetryMs : kRetryMs;
++    return !has_answered ? kEarlyRetryMs : kRetryMs;
+
+## weather first answer does not end the 6 s
+core/src/weather_client.cpp
+-    return is_early_ && !has_answered ? kEarlyRetryMs : kRetryMs;
++    return is_early_ ? kEarlyRetryMs : kRetryMs;
+
+## weather answer of one service counts for the other
+core/src/weather_client.cpp
+-    (is_weather_api ? has_weather_api_answered_ : has_open_weather_map_answered_) = true;
++    has_weather_api_answered_ = has_open_weather_map_answered_ = true;
+
+## weather 6 s come back at the wrap
+core/src/weather_client.cpp
+-    is_early_ = is_early_ && elapsed_ms(now_ms, *started_ms_) <= kEarlyMs;
++    is_early_ = elapsed_ms(now_ms, *started_ms_) <= kEarlyMs;
+
+## weather a change of the place waits for the pause
+core/src/weather_client.cpp
+-    is_pausing_ = false;
+
+## weather every changed setting asks again
+core/src/weather_client.cpp
+-    if (request != wanted_) {
++    if (has_changed) {
+
+## weather pause comes back at the wrap
+core/src/weather_client.cpp
+-    is_pausing_ = is_pausing_ && !has_elapsed(now_ms, pause_began_ms_, pause_ms());
++    is_pausing_ = !has_elapsed(now_ms, pause_began_ms_, pause_ms());
+
+## weather temperatures exchanged
+core/src/weather_client.cpp
+-    report.take(now_ms, outcome.temperatures->measured_c, outcome.temperatures->feels_like_c);
++    report.take(now_ms, outcome.temperatures->feels_like_c, outcome.temperatures->measured_c);
+
+## decision 68: only with sensorFallback
+core/src/settings_pass.cpp
+-    falls_back_ = sensors.fallback_to_builtin || is_left_out_;
++    falls_back_ = sensors.fallback_to_builtin;
+
+## decision 68: the external sensor is left out too
+core/src/settings_pass.cpp
+-                   (room_sensor_.source == RoomSource::Ble || room_sensor_.source == RoomSource::Pushed);
++                   room_sensor_.source != RoomSource::Builtin;
+
+## decision 68: Bluetooth is forgotten
+core/src/settings_pass.cpp
+-                   (room_sensor_.source == RoomSource::Ble || room_sensor_.source == RoomSource::Pushed);
++                   room_sensor_.source == RoomSource::Pushed;
+
+## decision 68: MQTT and REST are forgotten
+core/src/settings_pass.cpp
+-                   (room_sensor_.source == RoomSource::Ble || room_sensor_.source == RoomSource::Pushed);
++                   room_sensor_.source == RoomSource::Ble;
+
+## decision 68: in every start
+core/src/settings_pass.cpp
+-    is_left_out_ = sensors.network_sources_left_out &&
++    is_left_out_ =
+
+## decision 68: the sensor gets its time as in a full start
+core/src/settings_pass.cpp
+-    chosen.ready = chosen.ready || is_left_out_;  // failed, if it is not good
+
+## decision 68: fail-safe before the first value of the built-in sensor
+core/src/settings_pass.cpp
+-        reading.ready = measured.ready;  // no failure before the built-in sensor has had its time for a first value
+
+## decision 68: no fail-safe if the built-in sensor is broken too
+core/src/settings_pass.cpp
+-        reading.ready = measured.ready;  // no failure before the built-in sensor has had its time for a first value
++        reading.ready = false;
+
+## decision 68: the curve waits for left-out sources
+core/src/outside_temperature.cpp
+-    const bool cannot_come = cannot_answer || (network_is_left_out_ && source != OutsideSource::External);
++    const bool cannot_come = cannot_answer;
+
+## decision 68: the wired sensor does not get its time
+core/src/outside_temperature.cpp
+-    const bool cannot_come = cannot_answer || (network_is_left_out_ && source != OutsideSource::External);
++    const bool cannot_come = cannot_answer || network_is_left_out_;
+
+## decision 68: the curve never waits
+core/src/outside_temperature.cpp
+-    const bool cannot_come = cannot_answer || (network_is_left_out_ && source != OutsideSource::External);
++    const bool cannot_come = true;
+
+## weather asked without entries only as ours
+core/src/weather_request.cpp
+-    const bool may_ask = missing_entries(settings).empty() || !deviations.weather_needs_key_and_position;
++    const bool may_ask = missing_entries(settings).empty();
+
+## weather a key that does not fit is not missing
+core/src/weather_request.cpp
+-    return entries.empty() ? "usable key or position" : entries;
++    return entries;
+
+## weather a new longitude is the same place
+core/src/weather_request.cpp
+-    return service_ == other.service_ && latitude_ == other.latitude_ && longitude_ == other.longitude_;
++    return service_ == other.service_ && latitude_ == other.latitude_;
+
+## weather a new key waits for its turn
+core/src/weather_client.cpp
+-    if (only_key_is_new && !deviations_.weather_needs_key_and_position) {
++    if (only_key_is_new) {
+
+## weather a new key acts at once also as the original
+core/src/weather_client.cpp
+-    if (only_key_is_new && !deviations_.weather_needs_key_and_position) {
++    if (false) {
+
+## weather not asked in the upper half of the counter
+core/src/weather_client.cpp
+-    return is_new_ && now_ms >= kUpperHalfMs && !deviations_.weather_asked_at_any_uptime;
++    return is_new_ && now_ms >= kUpperHalfMs;
+
+## weather asked in the upper half also as the original
+core/src/weather_client.cpp
+-    return is_new_ && now_ms >= kUpperHalfMs && !deviations_.weather_asked_at_any_uptime;
++    return false;
+
+## weather as the original it stops altogether on day 24.9
+core/src/weather_client.cpp
+-    return is_new_ && now_ms >= kUpperHalfMs && !deviations_.weather_asked_at_any_uptime;
++    return now_ms >= kUpperHalfMs && !deviations_.weather_asked_at_any_uptime;
+
+## weather never counts as asked
+core/src/weather_client.cpp
+-        is_new_ = false;
+
+## weather the curve waits for a service that nobody can ask
+core/src/settings_pass.cpp
+-        const bool cannot_answer = sensors.weather_is_incomplete && deviations_.weather_needs_key_and_position;
++        const bool cannot_answer = false;
+
+## weather the curve does not wait also as the original
+core/src/settings_pass.cpp
+-        const bool cannot_answer = sensors.weather_is_incomplete && deviations_.weather_needs_key_and_position;
++        const bool cannot_answer = sensors.weather_is_incomplete;
+
+## weather a deleted key ends the last value
+core/src/outside_temperature.cpp
+-    const std::uint32_t limit_ms = value_ == Value::Lost ? fallback::kCurveHoldMs : first_limit_ms;
++    const std::uint32_t limit_ms = value_ == Value::Lost && !cannot_answer ? fallback::kCurveHoldMs : first_limit_ms;
+
+## F12 encrypted packet is read
+core/src/sensors_ble_bthome.cpp
+-    constexpr unsigned kVersionAndEncryption = 0b1110'0001;
++    constexpr unsigned kVersionAndEncryption = 0b1110'0000;
+
+## F12 any version of BTHome is read
+core/src/sensors_ble_bthome.cpp
+-    if (contents.empty() || (contents.front() & kVersionAndEncryption) != kVersion2Plain) {
++    if (contents.empty() || (contents.front() & kVersionAndEncryption & 1U) != 0) {
+
+## F12 object beyond the end counts
+core/src/sensors_ble_bthome.cpp
+-        if (size >= objects.size()) {
++        if (size > objects.size()) {
+
+## F12 unknown object drops the packet
+core/src/sensors_ble_bthome.cpp
+         if (size == 0) {
+-            break;
++            return std::nullopt;
+
+## F12 last value of a kind counts
+core/src/sensors_ble_bthome.cpp
+-    if (!place.has_value()) {
++    if (true) {
+
+## F12 coarse temperature in hundredths
+core/src/sensors_ble_bthome.cpp
+-    constexpr float kCoarseStepsPerC = 10.0F;
++    constexpr float kCoarseStepsPerC = 100.0F;
+
+## F12 no frost
+core/src/sensors_ble_bthome.cpp
+-    return static_cast<float>(static_cast<std::int16_t>(read_low_byte_first(value, 0))) / steps_per_c;
++    return static_cast<float>(read_low_byte_first(value, 0)) / steps_per_c;
+
+## F12 packet without a temperature counts
+core/src/sensors_ble_bthome.cpp
+-    if (!reading.has_value() || !reading->temperature_c.has_value()) {
++    if (!reading.has_value()) {
+
+## F12 zero degrees without a humidity is empty
+core/src/sensors_ble_bthome.cpp
+-        .is_empty = *reading->temperature_c == 0.0F && reading->humidity_raw == 0,
++        .is_empty = *reading->temperature_c == 0.0F && humidity_raw == 0,
+
+## F12 wrong size of an object
+core/src/sensors_ble_bthome.cpp
+-    2, 2, 3, 2, 2, 2,                                // 0x40
++    2, 2, 2, 2, 2, 2,                                // 0x40
+
+## F12 fixed counter fails
+core/src/sensors_ble_repetition.cpp
+-    is_repeating_ = is_same && (is_repeating_ || (counts_ && is_long));
++    is_repeating_ = is_same && (is_repeating_ || is_long);
+
+## F12 repetition is for good
+core/src/sensors_ble_repetition.cpp
+-    is_repeating_ = is_same && (is_repeating_ || (counts_ && is_long));
++    is_repeating_ = is_repeating_ || (is_same && counts_ && is_long);
+
+## F12 repetition ends with a gap
+core/src/sensors_ble_repetition.cpp
+-    is_repeating_ = is_same && (is_repeating_ || (counts_ && is_long));
++    is_repeating_ = is_same && ((is_repeating_ && !has_gap) || (counts_ && is_long));
+
+## F12 a few packets are enough
+core/src/sensors_ble_repetition.cpp
+-    const bool is_long = packets_ == kEnoughPackets && has_elapsed(now_ms, same_since_ms_, kRepeatingMs);
++    const bool is_long = has_elapsed(now_ms, same_since_ms_, kRepeatingMs);
+
+## F12 20 packets at any speed
+core/src/sensors_ble_repetition.cpp
+-    const bool is_long = packets_ == kEnoughPackets && has_elapsed(now_ms, same_since_ms_, kRepeatingMs);
++    const bool is_long = packets_ == kEnoughPackets;
+
+## F12 gap does not start the time anew
+core/src/sensors_ble_repetition.cpp
+-    if (!is_same || has_gap) {
++    if (!is_same) {
+
+## F12 only the counter is compared
+core/src/sensors_ble_repetition.cpp
+-    const bool is_same = has_last_ && news == last_;
++    const bool is_same = has_last_ && news.counter == last_.counter;
+
+## F12 gap of 49.7 days is none
+core/src/sensors_ble_repetition.cpp
+-    const bool has_gap = was_silent || elapsed_ms(now_ms, last_ms_) > kLongestGapMs;
++    const bool has_gap = elapsed_ms(now_ms, last_ms_) > kLongestGapMs;
+
+## F12 repeating thermometer is good
+core/src/sensors_ble_thermometer.cpp
+-    return is_young(now_ms) && !repeats_itself();
++    return is_young(now_ms);
+
+## F12 repetition fails also as the original
+core/src/sensors_ble_thermometer.cpp
+-    return repetition_.is_repeating() && deviations_.repeating_thermometer_fails;
++    return repetition_.is_repeating();
+
+## F12 empty packet counts
+core/src/sensors_ble_thermometer.cpp
+-    if (packet.is_empty && deviations_.empty_value_is_none) {
++    if (false) {
+
+## F12 empty packet dropped also as the original
+core/src/sensors_ble_thermometer.cpp
+-    if (packet.is_empty && deviations_.empty_value_is_none) {
++    if (packet.is_empty) {
+
+## F12 empty read counts
+core/src/sensors_ble_thermometer.cpp
+-    const bool is_nothing = !news.has_value() || (deviations_.empty_value_is_none && is_empty(*news));
++    const bool is_nothing = !news.has_value();
+
+## F12 empty read dropped also as the original
+core/src/sensors_ble_thermometer.cpp
+-    const bool is_nothing = !news.has_value() || (deviations_.empty_value_is_none && is_empty(*news));
++    const bool is_nothing = !news.has_value() || is_empty(*news);
+
+## F12 two formats mixed
+core/src/sensors_ble_thermometer.cpp
+-    return packet.kind == PacketKind::Custom || (packet.kind == PacketKind::BtHome && is_bthome_in_use);
++    return packet.kind == PacketKind::Custom || packet.kind == PacketKind::BtHome;
+
+## F12 BTHome never follows the custom format
+core/src/sensors_ble_thermometer.cpp
+-    const bool is_bthome_in_use = last_kind_ == PacketKind::BtHome || !statistics_.has_value() || !is_young(now_ms);
++    const bool is_bthome_in_use = last_kind_ == PacketKind::BtHome || !statistics_.has_value();
+
+## F12 BTHome only as the first value
+core/src/sensors_ble_thermometer.cpp
+-    const bool is_bthome_in_use = last_kind_ == PacketKind::BtHome || !statistics_.has_value() || !is_young(now_ms);
++    const bool is_bthome_in_use = !statistics_.has_value() || !is_young(now_ms);
+
+## F12 another format counts as a loss
+core/src/sensors_ble_thermometer.cpp
+-        statistics_.start_new_count();  // each format has a counter of its own
+
+## F12 repetition goes on in another format
+core/src/sensors_ble_thermometer.cpp
+-        repetition_.start_again();
+
+## F12 repetition goes on after a read
+core/src/sensors_ble_thermometer.cpp
+-    repetition_.start_again();
+     take(now_ms, schedule_.number(), *news, signal_dbm);
+
+## F12 repetition goes on with another thermometer
+core/src/sensors_ble_thermometer.cpp
+-    repetition_.start_again();
+     chosen_ms_ = now_ms;
+
+## F12 format of a read forgotten
+core/src/sensors_ble_thermometer.cpp
+-    last_kind_ = PacketKind::Stock;
+
+## F12 BTHome read also as the original
+core/src/sensors_ble_packet.cpp
+-    if (uuid == kBtHome && deviations.reads_bthome) {
++    if (uuid == kBtHome) {
+
+## F12 zero degrees alone is empty
+core/src/sensors_ble_packet.cpp
+-        .is_empty = temperature_raw == 0 && humidity_raw == 0,
++        .is_empty = temperature_raw == 0,
+
+## F12 no room for the chosen thermometer
+core/src/sensors_ble_scan_list.cpp
+-        if (!is_chosen(advertisement.sender)) {
++        if (true) {
+
+## F12 every device takes the last place
+core/src/sensors_ble_scan_list.cpp
+-        if (!is_chosen(advertisement.sender)) {
++        if (false) {
+
+## F12 room for the chosen one also as the original
+core/src/sensors_ble_scan_list.cpp
+-    return deviations_.reads_bthome && is_configured(address, {chosen_.data(), chosen_.size()});
++    return is_configured(address, {chosen_.data(), chosen_.size()});
+
+## F12 a voltage that is not told is 0
+core/src/sensors_ble_bthome.cpp
+-                .tells_battery_mv = reading->battery_mv.has_value(),
++                .tells_battery_mv = true,
+
+## F12 the percent decides about the voltage
+core/src/sensors_ble_bthome.cpp
+-                .tells_battery_percent = reading->battery_percent.has_value(),
++                .tells_battery_percent = reading->battery_mv.has_value(),
+
+## a packet is not checked
+core/src/sensors_ble_thermometer.cpp
+-    if (!is_possible(packet.values)) {
++    if (false) {
+
+## a read is not checked
+core/src/sensors_ble_thermometer.cpp
+-    const bool is_refused = !is_nothing && !is_possible(*news);
++    const bool is_refused = false;
+
+## checked also as the original
+core/src/sensors_ble_thermometer.cpp
+-    return !deviations_.ble_range_checked || control::contains(control::kReportedRange, news.temperature_c);
++    return control::contains(control::kReportedRange, news.temperature_c);
+
+## limits of the built-in sensor
+core/src/sensors_ble_thermometer.cpp
+-    return !deviations_.ble_range_checked || control::contains(control::kReportedRange, news.temperature_c);
++    return !deviations_.ble_range_checked || control::contains(control::kBuiltinRange, news.temperature_c);
+
+## limits of the weather
+core/src/sensors_ble_thermometer.cpp
+-    return !deviations_.ble_range_checked || control::contains(control::kReportedRange, news.temperature_c);
++    return !deviations_.ble_range_checked || control::contains(control::kWeatherRange, news.temperature_c);
+
+## -40 left out
+core/include/ot3/sensor_rules.h
+-inline constexpr TemperatureRange kReportedRange{.lowest_c = -40.0F, .highest_c = 85.0F};
++inline constexpr TemperatureRange kReportedRange{.lowest_c = -39.995F, .highest_c = 85.0F};
+
+## 85 left out
+core/include/ot3/sensor_rules.h
+-inline constexpr TemperatureRange kReportedRange{.lowest_c = -40.0F, .highest_c = 85.0F};
++inline constexpr TemperatureRange kReportedRange{.lowest_c = -40.0F, .highest_c = 84.995F};
+
+## -40.01 let in
+core/include/ot3/sensor_rules.h
+-inline constexpr TemperatureRange kReportedRange{.lowest_c = -40.0F, .highest_c = 85.0F};
++inline constexpr TemperatureRange kReportedRange{.lowest_c = -40.01F, .highest_c = 85.0F};
+
+## 85.01 let in
+core/include/ot3/sensor_rules.h
+-inline constexpr TemperatureRange kReportedRange{.lowest_c = -40.0F, .highest_c = 85.0F};
++inline constexpr TemperatureRange kReportedRange{.lowest_c = -40.0F, .highest_c = 85.01F};
+
+## the limits of the weather are those of a pushed value
+core/include/ot3/sensor_rules.h
+-inline constexpr TemperatureRange kWeatherRange{.lowest_c = -50.0F, .highest_c = 85.0F};
++inline constexpr TemperatureRange kWeatherRange{.lowest_c = -40.0F, .highest_c = 85.0F};
+
+## the upper limit of the weather is that of a sensor
+core/include/ot3/sensor_rules.h
+-inline constexpr TemperatureRange kWeatherRange{.lowest_c = -50.0F, .highest_c = 85.0F};
++inline constexpr TemperatureRange kWeatherRange{.lowest_c = -50.0F, .highest_c = 125.0F};
+
+## the built-in sensor has the limits of the external one
+core/include/ot3/sensor_rules.h
+-inline constexpr TemperatureRange kBuiltinRange{.lowest_c = -40.0F, .highest_c = 125.0F};
++inline constexpr TemperatureRange kBuiltinRange{.lowest_c = -55.0F, .highest_c = 125.0F};
+
+## the built-in sensor has the limits of a pushed value
+core/include/ot3/sensor_rules.h
+-inline constexpr TemperatureRange kBuiltinRange{.lowest_c = -40.0F, .highest_c = 125.0F};
++inline constexpr TemperatureRange kBuiltinRange{.lowest_c = -40.0F, .highest_c = 85.0F};
+
+## the log gets every one
+core/src/sensors_ble_thermometer.cpp
+-    if (!has_refused_) {
++    if (true) {
+
+## the log gets one for ever
+core/src/sensors_ble_thermometer.cpp
+     is_silent_ = false;
+-    has_refused_ = false;
+
+## a new choice does not begin a new row
+core/src/sensors_ble_thermometer.cpp
+     never_answered_ = false;
+-    has_refused_ = false;
+
+## the value of the thermometer before stays for the log
+core/src/sensors_ble_thermometer.cpp
+-    refused_c_.reset();
+
+## a read of the thermometer before gets into the log
+core/src/sensors_ble_thermometer.cpp
+-    if (is_refused && !drops_value_) {  // one of the address before says nothing about this thermometer
++    if (is_refused) {
+
+## a read does not get into the log
+core/src/sensors_ble_thermometer.cpp
+-        note_refused(*news);
+
+## the log gets the same value again and again
+core/src/sensors_ble_thermometer.cpp
+-    return std::exchange(refused_c_, std::nullopt);
++    return refused_c_;
+
+## hangs on the switch of B162
+core/src/sensors_ble_thermometer.cpp
+-    return !deviations_.ble_range_checked || control::contains(control::kReportedRange, news.temperature_c);
++    return !deviations_.empty_value_is_none || control::contains(control::kReportedRange, news.temperature_c);

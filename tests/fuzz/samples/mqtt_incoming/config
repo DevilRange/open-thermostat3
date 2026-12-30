@@ -1,0 +1,2 @@
+B/cmnd/things/thermostat/properties/config
+{"chMin":37,"chMax":56,"pidKp":20,"mqttUser":"name"}

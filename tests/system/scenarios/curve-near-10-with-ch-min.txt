@@ -1,0 +1,17 @@
+# Was a real fault of the core, 2026-12-29: idle_is_off (K05) also turned the heating curve off at 10 C and below. Here
+# the curve gives about 10 C, so the heating switched with every step of the sensor. Repaired with design decision 40.
+seed 67
+duration 21600
+start 1795284870
+at 0 room_start_c 15
+at 0 algorithm 1
+at 0 room_source 3
+at 0 outside_source 0
+at 0 curve_slope -2.5
+at 0 target_c 22.5
+at 0 ch_min_c 40
+at 0 ch_max_c 55
+at 0 loss_w_per_k 200
+at 0 band_top_k 0.5
+at 0 band_bottom_k -0.5
+at 0 tick_ms 250

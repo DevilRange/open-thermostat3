@@ -1,0 +1,13 @@
+# Random run 322 of the night of 2026-12-30. The curve goes on with the last value that came until the new source has
+# one (spec 01, 8.4); the rule had computed with the wrong value.
+seed 322
+duration 8236
+start 1824904491
+counter 0
+at 0 outside_mean_c 12
+at 0 room_start_c 15
+at 0 boiler_outside 2
+at 0 algorithm 1
+at 0 outside_source 3
+at 8175 outside_source 0
+at 8176 outside_source 3

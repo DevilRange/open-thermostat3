@@ -1,0 +1,324 @@
+# What the finished file contains besides our own code; read by make_notices.py, which finds out by itself what is really in the image.
+# How a part is recognised: libraries, objects = pattern for names in the link map; files = where its source files begin; folder = its folder in
+# third_party/, named in the first line of a picture made from it. Paths: {idf} ESP-IDF, {gcc} compiler, {extra} libraries next to ESP-IDF, else this repository.
+# version: a file name means that the number stands there. texts: licence texts; those in the head of a source file are found without being named here.
+# note: what else the licence wants to be said.
+
+own = ["app", "bluetooth", "board", "core", "display", "main", "network", "screen", "update"]   # libraries made from our own files
+
+[[part]]
+name = "ESP-IDF"
+version = "{idf}"
+licence = "Apache 2.0"
+url = "https://github.com/espressif/esp-idf"
+files = ["{idf}/components/", "firmware/build/"]
+holders = "Espressif"      # any other name in these files needs a part of its own
+merge_years = true
+texts = ["{idf}/LICENSE"]
+note = "Changed by Open Thermostat 3: component nvs_flash, with Espressif's own later repair (firmware/patches/nvs_interrupted_update.patch)."
+
+[[part]]
+name = "Espressif's radio libraries"
+version = "{idf}"
+licence = "Apache 2.0"
+url = "https://github.com/espressif/esp-idf"
+libraries = 'components/(esp_wifi|esp_phy|esp_coex)/lib/esp32s3/lib\w+\.a|components/bt/controller/lib_esp32c3_family/esp32s3/lib\w+\.a'
+texts = ["{idf}/components/esp_wifi/lib/LICENSE", "{idf}/components/esp_phy/lib/LICENSE", "{idf}/components/esp_coex/lib/LICENSE", "{idf}/components/bt/controller/lib_esp32c3_family/LICENSE"]
+note = "Wi-Fi, Bluetooth and radio driver. Espressif publishes them only as finished libraries, without source."
+
+[[part]]
+name = "FreeBSD net80211 (in Espressif's Wi-Fi library)"
+licence = "BSD 2-clause"
+url = "https://github.com/freebsd/freebsd-src/tree/main/sys/net80211"
+libraries = 'components/esp_wifi/lib/esp32s3/libnet80211\.a'
+texts = ["third_party/licence_texts/freebsd-net80211.txt"]
+
+[[part]]
+name = "FreeRTOS"
+version = "{idf}/components/freertos/FreeRTOS-Kernel/sbom.yml"
+licence = "MIT"
+url = "https://www.freertos.org"
+libraries = 'esp-idf/freertos/libfreertos\.a'
+files = ["{idf}/components/freertos/FreeRTOS-Kernel/"]
+texts = ["{idf}/components/freertos/FreeRTOS-Kernel/LICENSE.md"]
+
+[[part]]
+name = "Xtensa code by Cadence and Tensilica"
+licence = "MIT"
+url = "https://github.com/espressif/esp-idf/tree/master/components/xtensa"
+libraries = 'components/xtensa/esp32s3/libxt_hal\.a|esp-idf/xtensa/libxtensa\.a'
+files = ["{idf}/components/xtensa/"]
+texts = ["{idf}/components/xtensa/include/xtensa/hal.h"]
+
+[[part]]
+name = "lwIP"
+version = "{idf}/components/lwip/lwip/sbom.yml"
+licence = "BSD 3-clause"
+url = "https://savannah.nongnu.org/projects/lwip/"
+libraries = 'esp-idf/lwip/liblwip\.a'
+files = ["{idf}/components/lwip/", "{idf}/components/esp_netif/lwip/netif/wlanif.c"]
+texts = ["{idf}/components/lwip/lwip/COPYING"]
+
+[[part]]
+name = "wpa_supplicant"
+version = "{idf}/components/wpa_supplicant/sbom.yml"
+licence = "BSD 3-clause"
+url = "https://w1.fi/wpa_supplicant/"
+libraries = 'esp-idf/wpa_supplicant/libwpa_supplicant\.a'
+files = ["{idf}/components/wpa_supplicant/"]
+texts = ["{idf}/components/wpa_supplicant/README"]
+
+[[part]]
+name = "Mbed TLS"
+version = "{idf}/components/mbedtls/mbedtls/sbom.yml"
+licence = "Apache 2.0 (chosen; offered under Apache 2.0 or GPL 2.0 or later)"
+url = "https://github.com/Mbed-TLS/mbedtls"
+libraries = 'esp-idf/mbedtls/(.*/)?libmbed\w+\.a'
+files = ["{idf}/components/mbedtls/"]
+merge_years = true
+texts = ["{idf}/components/mbedtls/mbedtls/LICENSE"]
+
+[[part]]
+name = "Mozilla's list of certificate authorities"
+licence = "MPL 2.0"
+url = "https://curl.se/docs/caextract.html"
+objects = 'libmbedtls\.a\(x509_crt_bundle\.'
+texts = ["third_party/licence_texts/MPL-2.0.txt"]
+note = "Names and public keys only. Source form: components/mbedtls/esp_crt_bundle/cacrt_all.pem of ESP-IDF, at the address of ESP-IDF, tag as its version."
+
+[[part]]
+name = "Apache Mynewt NimBLE"
+version = "{idf}/components/bt/host/nimble/nimble/sbom.yml"
+licence = "Apache 2.0"
+url = "https://github.com/espressif/esp-nimble"
+libraries = 'esp-idf/bt/libbt\.a'
+files = ["{idf}/components/bt/host/nimble/", "{idf}/components/bt/porting/"]
+merge_years = true
+texts = ["{idf}/components/bt/host/nimble/nimble/LICENSE", "{idf}/components/bt/host/nimble/nimble/NOTICE"]
+
+[[part]]
+name = "ESP-MQTT"
+version = "{idf}"
+licence = "Apache 2.0, one file BSD 3-clause"
+url = "https://github.com/espressif/esp-mqtt"
+libraries = 'esp-idf/mqtt/libmqtt\.a'
+files = ["{idf}/components/mqtt/"]
+texts = ["{idf}/components/mqtt/esp-mqtt/LICENSE"]
+
+[[part]]
+name = "http_parser"
+version = "{idf}/components/http_parser/sbom.yml"
+licence = "MIT"
+url = "https://github.com/nodejs/http-parser"
+libraries = 'esp-idf/http_parser/libhttp_parser\.a'
+files = ["{idf}/components/http_parser/"]
+texts = ["{idf}/components/http_parser/LICENSE.txt"]
+
+[[part]]
+name = "TLSF memory allocator"
+licence = "BSD 3-clause"
+url = "https://github.com/espressif/tlsf"
+files = ["{idf}/components/heap/tlsf/"]
+texts = ["third_party/lvgl/src/misc/lv_tlsf.h"]
+
+[[part]]
+name = "UBSAN runtime"
+licence = "BSD 2-clause"
+url = "https://github.com/espressif/esp-idf/blob/master/components/esp_system/ubsan.c"
+files = ["{idf}/components/esp_system/ubsan.c"]
+
+[[part]]
+name = "mDNS"
+version = "{extra}/mdns/idf_component.yml"
+licence = "Apache 2.0"
+url = "https://github.com/espressif/esp-protocols"
+libraries = 'esp-idf/mdns/libmdns\.a'
+files = ["{extra}/mdns/"]
+holders = "Espressif"
+merge_years = true
+texts = ["{extra}/mdns/LICENSE"]
+
+[[part]]
+name = "LovyanGFX"
+version = "{extra}/LovyanGFX/library.json"
+licence = "BSD 2-clause, MIT"
+url = "https://github.com/lovyan03/LovyanGFX"
+libraries = 'esp-idf/LovyanGFX/libLovyanGFX\.a'
+objects = 'libscreen\.a\(ot3_font4\.'
+files = ["{extra}/LovyanGFX/"]
+texts = ["{extra}/LovyanGFX/license.txt"]
+verbatim = true
+note = "With parts of TFT_eSPI, Adafruit_GFX and Adafruit_ILI9341. Also in our own files: the font of the messages, and the list of start commands of the panel, which is the same there."
+
+[[part]]
+name = "LVGL"
+version = "8.4.0"
+licence = "MIT"
+url = "https://github.com/lvgl/lvgl"
+libraries = 'esp-idf/lvgl/liblvgl\.a'
+files = ["third_party/lvgl/"]
+holders = "Paland"         # lv_printf.c, whose licence text stands in the file
+texts = ["third_party/lvgl/LICENCE.txt"]
+
+[[part]]
+name = "Montserrat"
+licence = "OFL 1.1"
+url = "https://github.com/JulietaUla/Montserrat"
+objects = 'lv_font_montserrat_'
+texts = ["third_party/lvgl_fonts/Montserrat-OFL.txt"]
+
+[[part]]
+name = "Font Awesome Free"
+version = "5"
+licence = "OFL 1.1"
+url = "https://fontawesome.com"
+objects = 'lv_font_montserrat_'
+texts = ["third_party/lvgl_fonts/FontAwesome-LICENSE.txt"]
+note = "Symbols in the Montserrat fonts."
+
+[[part]]
+name = "TeX Gyre Heros"
+version = "2.004"
+licence = "GUST Font License (LPPL 1.3c)"
+url = "https://ctan.org/pkg/tex-gyre-heros"
+objects = 'libscreen\.a\(ot3_digits_large\.'
+texts = ["third_party/tex-gyre-heros/GUST-FONT-LICENSE.txt", "third_party/tex-gyre-heros/LPPL-1.3c.txt"]
+note = "Changed: the digits only, in another format and under another name (ot3_digits_large). The unchanged font is at the address above."
+
+[[part]]
+name = "picolibc"
+version = "{gcc}/picolibc/include/picolibc.h"
+licence = "BSD and similar"
+url = "https://github.com/picolibc/picolibc"
+libraries = 'picolibc/xtensa-esp-elf/lib/.*/libc\.a'
+files = ["{gcc}/picolibc/include/", "{gcc}/xtensa-esp-elf/include/reent.h"]
+note = "With parts of newlib. This product includes software developed by the University of California, Berkeley and its contributors, and software developed at Cygnus Support, Inc."
+by_object = "{gcc}/share/licenses/picolibc/COPYING.picolibc"   # says for each source file which licence it has
+
+[[part]]
+name = "libgcc and libstdc++"
+version = "{gcc}"
+licence = "GPL 3.0 with GCC Runtime Library Exception"
+url = "https://gcc.gnu.org"
+libraries = 'picolibc/.*/(libgcc|libstdc\+\+)\.a'
+files = ["{gcc}/xtensa-esp-elf/include/c++/"]
+merge_years = true
+texts = ["{gcc}/share/licenses/gcc/COPYING.RUNTIME"]
+note = "The exception lets a program compiled with GCC be passed on under terms of one's own choice."
+
+[[part]]
+name = "pow() of FreeBSD msun"
+licence = "Sun Microsystems 1993, permissive"
+url = "https://github.com/freebsd/freebsd-src/tree/main/lib/msun"
+files = ["core/src/hybrid_pow.cpp"]
+
+[[part]]
+name = "Basil Icons by Craftwork"
+licence = "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+url = "https://www.figma.com/community/file/931906394678748246"
+folder = "basil"
+objects = 'page_data\.bin'
+texts = ["third_party/basil/LICENSE"]
+note = "Changed: \"fire-solid\" is mirrored, has another size and line width, and a smaller copy of the flame is cut out; \"processor-solid\" has another colour and size."
+
+[[part]]
+name = "Phosphor Icons"
+version = "2.1.1"
+licence = "MIT"
+url = "https://github.com/phosphor-icons/core"
+folder = "phosphor"
+
+[[part]]
+name = "Mage Icons"
+licence = "Apache 2.0"
+url = "https://github.com/Mage-Icons/mage-icons"
+folder = "mage-icons"
+note = "Changed: \"refresh-reverse\" was fitted to the screen."
+
+[[part]]
+name = "Material Icons"
+version = "4.0.0"
+licence = "Apache 2.0"
+url = "https://github.com/google/material-design-icons"
+folder = "material-icons"
+note = "Changed: \"wb_cloudy\" has the word MQTT in it."
+
+[[part]]
+name = "Keyline Icons"
+licence = "MIT"
+url = "https://github.com/keyline-icons/keyline-icons"
+folder = "keyline-icons"
+
+[[part]]
+name = "VK Icons"
+version = "3.86.0"
+licence = "MIT"
+url = "https://github.com/VKCOM/icons"
+folder = "vk-icons"
+
+[[part]]
+name = "Energy Icons"
+licence = "MIT"
+url = "https://github.com/Sam-r-passmore/energy-icons"
+folder = "energy-icons"
+
+[[part]]
+name = "Fluent UI System Icons"
+version = "1.1.348"
+licence = "MIT"
+url = "https://github.com/microsoft/fluentui-system-icons"
+folder = "fluent-icons"
+
+[[part]]
+name = "Boxicons"
+version = "2.1.4"
+licence = "MIT"
+url = "https://github.com/box-icons/boxicons"
+folder = "boxicons"
+
+[[part]]
+name = "Health Icons"
+version = "3.1.0"
+licence = "CC0 1.0"
+url = "https://github.com/resolvetosavelives/healthicons"
+objects = 'libscreen\.a\(ot3_menu_schedule\.'
+note = "The calendar around the clock of Boxicons."
+
+[[part]]
+name = "Noto Emoji"
+version = "6.0.0"
+licence = "OFL 1.1"
+url = "https://github.com/google/fonts/tree/main/ofl/notoemoji"
+folder = "noto-emoji"
+
+[[part]]
+name = "Lucide"
+version = "0.330.0; one icon 0.105.0"
+licence = "ISC, parts MIT"
+url = "https://github.com/lucide-icons/lucide"
+folder = "lucide-screen"
+objects = 'page_data\.bin'
+
+[[part]]
+name = "Feather"
+version = "4.29.2"
+licence = "MIT"
+url = "https://github.com/feathericons/feather"
+objects = 'page_data\.bin'
+texts = ["third_party/feather/LICENSE"]
+
+[[part]]
+name = "posix_tz_db"
+licence = "MIT; tzdata: public domain"
+url = "https://github.com/nayarsystems/posix_tz_db"
+objects = 'page_data\.bin'
+texts = ["third_party/posix_tz_db/LICENSE"]
+note = "Time zones: tzdata 2022g, some rules 2026f. The licence text there names no holder."
+
+[[part]]
+name = "OpenTherm symbol"
+licence = "no licence; trademark of the OpenTherm Association"
+url = "https://www.opentherm.eu"
+folder = "opentherm"
+texts = []
+note = "It only shows the state of the OpenTherm connection. This project is not certified by the association or connected with it."

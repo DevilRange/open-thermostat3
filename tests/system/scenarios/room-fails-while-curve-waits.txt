@@ -1,0 +1,12 @@
+# False alarm of a rule, 2026-12-29. The room sensor fails while the curve waits for an outside value: the fallback of
+# the room may begin exactly at the limit of 180 s.
+seed 1695
+duration 7022
+start 1806120680
+counter 4294125879
+at 0 tick_ms 1000
+at 0 boiler_outside 3
+at 0 algorithm 1
+at 0 heat_on_failure 1
+at 0 room_source 2
+at 1 ble_fault 5

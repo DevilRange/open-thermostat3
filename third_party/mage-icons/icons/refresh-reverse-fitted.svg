@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Mage Icons, "refresh-reverse", Apache 2.0. Changed: scaled, moved and line width changed to fit a picture of 64 x 64 pixels, turned by 2 degrees -->
+  <path fill="none" stroke="#000" stroke-width="5.31" stroke-linecap="round" stroke-linejoin="miter" d="M15.805 18.25C20.461 13.946 26.642 11.676 32.978 11.943C39.313 12.203 45.286 14.969 49.582 19.631C53.879 24.294 56.147 30.471 55.889 36.806C55.628 43.143 52.863 49.118 48.201 53.419C43.539 57.719 37.36 59.994 31.021 59.744C24.683 59.475 18.71 56.703 14.415 52.035C10.119 47.367 7.852 41.186 8.112 34.848"/>
+  <path fill="none" stroke="#000" stroke-width="5.31" stroke-linecap="round" stroke-linejoin="round" d="M18.6 3.413L15.262 14.917C14.645 17.041 15.864 19.263 17.986 19.884L29.526 23.217"/>
+</svg>

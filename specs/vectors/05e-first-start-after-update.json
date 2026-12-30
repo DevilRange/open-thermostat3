@@ -1,0 +1,16 @@
+{
+ "scenario": "first-start-after-update",
+ "what": "First start of a new image: confirmed after 60 s. Only update and storage",
+ "firmware": "3.0.0",
+ "evidence": "E",
+ "made_by": "tools/re/gen_vectors_05e.py",
+ "limits": "Code takes no time; delays, time-outs and simulated devices do. The order between tasks is one possible order. Answers of devices and network are simulated.",
+ "order_between_tasks": [],
+ "tasks": {
+  "main": [
+   [0, "nvs_flash_init"],
+   [0, "esp_reset_reason", {"result": "restart"}],
+   [60037, "esp_ota_mark_app_valid_cancel_rollback"]
+  ]
+ }
+}

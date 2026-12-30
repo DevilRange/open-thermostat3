@@ -1,0 +1,727 @@
+# Mistakes in the judge of the simulated house (tests/system) that system_tests have to notice: one for each rule and for each time or limit
+# that excuses a difference. Format: tools/check/mutate.py. Here the tests are the code under test, because their verdict is the proof for decision 0006.
+
+## J01 side effect does not fail
+tests/system/comparison.cpp
+-    if (side_effect || not_equal_again || !new_violations.empty() || !kept_violations.empty()) {
++    if (not_equal_again || !new_violations.empty() || !kept_violations.empty()) {
+
+## J02 not equal again does not fail
+tests/system/comparison.cpp
+-    if (side_effect || not_equal_again || !new_violations.empty() || !kept_violations.empty()) {
++    if (side_effect || !new_violations.empty() || !kept_violations.empty()) {
+
+## J03 broken rules do not fail
+tests/system/comparison.cpp
+-    if (side_effect || not_equal_again || !new_violations.empty() || !kept_violations.empty()) {
++    if (side_effect || not_equal_again || !kept_violations.empty()) {
+
+## J03b rules that both break do not fail
+tests/system/comparison.cpp
+-    if (side_effect || not_equal_again || !new_violations.empty() || !kept_violations.empty()) {
++    if (side_effect || not_equal_again || !new_violations.empty()) {
+
+## J04 ok without a condition
+tests/system/comparison.cpp
+-    return acted && equal_again_seen ? Outcome::Passed : Outcome::NotTested;
++    return Outcome::Passed;
+
+## J05 ok without having looked
+tests/system/comparison.cpp
+-    return acted && equal_again_seen ? Outcome::Passed : Outcome::NotTested;
++    return acted ? Outcome::Passed : Outcome::NotTested;
+
+## J06 ok although an algorithm was not looked at
+tests/system/fix_campaign.cpp
+-        looked_at_all = looked_at_all && (is_seen || !touches.has(algorithm));
+
+## J07 ok although nothing differed
+tests/system/fix_campaign.cpp
+-    if (acted == 0 || differed == 0 || !looked_at_all) {
++    if (acted == 0 || !looked_at_all) {
+
+## J08 hours count without the condition
+tests/system/judge.cpp
+-    if (is_due(last_ms) && acted_with_.at(algorithm) && truth.settings.mode == HeatingMode::Heat) {
++    if (truth.settings.mode == HeatingMode::Heat) {
+
+## J10 room not compared
+tests/system/judge.cpp
+-                   (one_unknown || apart(left.room_c, right.room_c) > kRoomK)
++                   false
+
+## J11 room: unknown is equal
+tests/system/judge.cpp
+-                   (one_unknown || apart(left.room_c, right.room_c) > kRoomK)
++                   apart(left.room_c, right.room_c) > kRoomK
+
+## J12 output not compared
+tests/system/judge.cpp
+-    return found ? "output" : "";
++    return "";
+
+## J13 output: only on and off
+tests/system/judge.cpp
+-    return flow_k < explained.lowest_k - tolerance_k || flow_k > explained.highest_k + tolerance_k;
++    return false;
+
+## J14 output: only the flow
+tests/system/judge.cpp
+-        return !(stays.integral && floor_explains(truth, left, right, kFlowK)) &&
+-               !(stays.hybrid && (limit_explains(truth, left, right) || demand_explains(truth, left, right)));
++        return false;
+
+## J15 output: colder is allowed
+tests/system/judge.cpp
+-    return flow_k < explained.lowest_k - tolerance_k || flow_k > explained.highest_k + tolerance_k;
++    return flow_k > explained.highest_k + tolerance_k;
+
+## J16 output: hotter is allowed
+tests/system/judge.cpp
+-    return flow_k < explained.lowest_k - tolerance_k || flow_k > explained.highest_k + tolerance_k;
++    return flow_k < explained.lowest_k - tolerance_k;
+
+## J17 flags not compared
+tests/system/judge.cpp
+-    const bool flags_too_long = other_flags_.update(tick_ms, other_flags, kShiftMs);
++    const bool flags_too_long = false;
+
+## J18 failed sensor not compared
+tests/system/judge.cpp
+-        (is_judged(note_.may_differ.room, note_.equal_again.output_ms) && left.room_failed != right.room_failed);
++        false;
+
+## J19 integral not compared
+tests/system/judge.cpp
+-        return is_judged(note_.may_differ.integral, *after_ms) && apart_k > kIntegralK ? "integral" : "";
++        return "";
+
+## J20c the lag of a stage has no limit
+tests/system/explained.cpp
+-    most_k_ = std::max(std::abs(flow_c - *mark_c_), std::abs(flow_c - before_c_.value_or(flow_c)));
++    most_k_ = 80.0;
+
+## J20b integral may grow after every new limit
+tests/system/judge.cpp
+-    if (!limits_are_settled(truth) && is_held(left) != is_held(right)) {
++    if (!limits_are_settled(truth) && (is_held(left) != is_held(right) || apart_k >= 0.0)) {
+
+## J20 growing integral not noticed
+tests/system/judge.cpp
+-    return grows ? "integral: the distance grows" : "";
++    return "";
+
+## J21 trim not compared
+tests/system/judge.cpp
+-    return trim_grown_k_ > kTrimK ? "trim" : "";
++    return "";
+
+## J22 line not compared
+tests/system/judge.cpp
+-    return other_line_.update(truth.tick_ms, !text.empty(), kLineShiftMs) ? text : "";
++    return "";
+
+## J23 line: a missing ID is equal
+tests/system/judge.cpp
+-        if (is_old != there_is_old) {
+-            return text(id);
+-        }
++        if (is_old != there_is_old) {
++        continue;
++        }
+
+## J24 line: another value is equal
+tests/system/judge.cpp
+-        if (((sent.data ^ there->second.data) & static_cast<std::uint16_t>(~ignored)) != 0) {
++        if (false) {
+
+## J25 line: other bits of ID 0 are equal
+tests/system/judge.cpp
+-    constexpr std::uint16_t kFollowsHeating = 0x2100;  // CH and summer bit of ID 0: they are part of the output
++    constexpr std::uint16_t kFollowsHeating = 0xff00;
+
+## J26 locks and window not compared
+tests/system/judge.cpp
+-    const bool other = other_heat(original, fixed, stays) || !same_holds(left, right);
++    const bool other = other_heat(original, fixed, stays);
+
+## J30 always too early to look
+tests/system/judge.cpp
+-    quiet_ms_ = quiet_.update(truth.now_ms, result.acted && !acts);
++    quiet_ms_ = 0;
+
+## J31 the condition excuses everything
+tests/system/judge.h
+-        return is_due(after_ms) || (acted_ && !may_differ);
++        return is_due(after_ms);
+
+## J32 nothing may differ
+tests/system/judge.h
+-        return is_due(after_ms) || (acted_ && !may_differ);
++        return acted_;
+
+## J33 every algorithm is touched
+tests/system/judge.h
+-        return is_judged(note_.may_differ.output && note_.touches.has(truth.settings.algorithm),
++        return is_judged(note_.may_differ.output,
+
+## J34 pulses may be apart ten times as long
+tests/system/pulses.h
+-inline constexpr std::int64_t kMostShiftMs = 25 * kMinuteMs;
++inline constexpr std::int64_t kMostShiftMs = 250 * kMinuteMs;
+
+## J35 good time takes back all
+tests/system/judge.h
+-    static constexpr double kDrain = 0.1;
++    static constexpr double kDrain = 2.0;
+
+## E01 integral: sign dropped
+tests/system/explained.cpp
+-    return at_limit ? from_zero_to(apart_k) : FlowApart{.lowest_k = apart_k, .highest_k = apart_k};
++    return {.lowest_k = -std::abs(apart_k), .highest_k = std::abs(apart_k)};
+
+## E02 integral: always at a limit
+tests/system/explained.cpp
+-    return at_limit ? from_zero_to(apart_k) : FlowApart{.lowest_k = apart_k, .highest_k = apart_k};
++    return from_zero_to(apart_k);
+
+## E03 integral: counted twice
+tests/system/explained.cpp
+-    return at_limit ? from_zero_to(apart_k) : FlowApart{.lowest_k = apart_k, .highest_k = apart_k};
++    return at_limit ? from_zero_to(apart_k) : FlowApart{.lowest_k = 2.0 * apart_k, .highest_k = 2.0 * apart_k};
+
+## E04 the floor always explains
+tests/system/explained.cpp
+-    return higher_k > 0.0 && flow_c <= floor_c + higher_k + tolerance_k;
++    return true;
+
+## E05 the floor: sign dropped
+tests/system/explained.cpp
+-    const double higher_k = left.heating ? -pid_apart(truth, left, right) : pid_apart(truth, left, right);
++    const double higher_k = std::abs(pid_apart(truth, left, right));
+
+## E06 memory: any flow
+tests/system/explained.cpp
+-    FlowApart apart = from_zero_to(hybrid_flow(truth, right) - hybrid_flow(truth, left));
++    FlowApart apart{.lowest_k = -80.0, .highest_k = 80.0};
+
+## E07 memory: sign dropped
+tests/system/explained.cpp
+-    FlowApart apart = from_zero_to(hybrid_flow(truth, right) - hybrid_flow(truth, left));
++    const double k = std::abs(hybrid_flow(truth, right) - hybrid_flow(truth, left));
++    FlowApart apart{.lowest_k = -k, .highest_k = k};
+
+## E08 too warm outside always explains
+tests/system/explained.cpp
+-    if (left_limited == (right.hybrid_phase == HybridPhase::Limited)) {
+-        return false;
+-    }
++    if (left_limited != (right.hybrid_phase == HybridPhase::Limited)) {
++    return true;
++    }
+
+## E09 no demand always explains
+tests/system/explained.cpp
+-    if (left_rests == (right.hybrid_phase == HybridPhase::Rests)) {
+-        return false;
+-    }
++    if (left_rests != (right.hybrid_phase == HybridPhase::Rests)) {
++    return true;
++    }
+
+## E10 any load explains burning on
+tests/system/explained.cpp
+-    return (std::isnan(load) || load >= kPulsesBelow - kRounding) &&
+-           low_load(truth, pulsing) <= kBurnsOnAbove + kRounding;
++    return true;
+
+## E11 fallback: the distance may grow
+tests/system/explained.cpp
+-    } else if (both_heat_ms_ < kLearnsMs && alike) {
++    } else if (alike) {
+
+## E12 trim: any speed
+tests/system/judge.cpp
+-            kMoreK * seconds * std::abs(original_trim_.speed(truth, left) - fixed_trim_.speed(truth, right));
++            kMoreK * seconds + 0.0 * std::abs(original_trim_.speed(truth, left) - fixed_trim_.speed(truth, right));
+
+## E12b trim: the note never stands
+tests/system/trim_note.cpp
+-    return is_held ? 0.0 : trim_speed(truth, state);
++    return is_held && false ? 0.0 : trim_speed(truth, state);
+
+## E12c trim: the note stands for ever
+tests/system/trim_note.cpp
+-        stands_ = false;
++        stands_ = true;
+
+## E13 pulses: the flow does not count
+tests/system/judge.cpp
+-    const bool wrong_pulses = other_pulses_.update(tick_ms, other_pulses, kMostShiftMs) && other_pulses;
++    const bool wrong_pulses = false;
+
+## E14 pulses: the heating time does not count
+tests/system/pulses.cpp
+-    return std::abs(left_more_ms_) > kLimitMs;
++    return false;
+
+## E15 heating time: sign of the expected share
+tests/system/pulses.cpp
+-    left_more_ms_ -= tick * expected_more;
++    left_more_ms_ += tick * expected_more;
+
+## E16 waiting for ignition excuses all
+tests/system/pulses.cpp
+-    return has_lit_ || waited_s_ > pulse_times(truth, state).on_s;
++    return has_lit_;
+
+## N01 a note excuses every aspect
+tests/system/fix_notes.cpp
+-        note.may_differ = either(note.may_differ, one.reach.may_differ);
++        note.may_differ = {.room = true, .output = true, .integral = true, .flags = true, .line = true};
+
+## N02 a note touches no algorithm
+tests/system/fix_notes.cpp
+-        note.touches = either(note.touches, one.reach.touches);
+
+## R01 words: gap
+tests/system/message_rules.cpp
+-    if (truth.running_ms > kFirstWordMs && word_gap_ms > kLongestGapMs + 3 * truth.tick_ms) {
++    if (false && (truth.running_ms > kFirstWordMs && word_gap_ms > kLongestGapMs + 3 * truth.tick_ms)) {
+
+## R02 words: ID 0 or 1 missing
+tests/system/message_rules.cpp
+-    if (round_gap_ms > longest_round_ms(truth)) {
++    if (false && (round_gap_ms > longest_round_ms(truth))) {
+
+## R03 words: heating bit
+tests/system/message_rules.cpp
+-    if (same_heating_ms_ > kFollowsMs && ((bits & kHeatingBit) != 0) != heating_) {
++    if (false && (same_heating_ms_ > kFollowsMs && ((bits & kHeatingBit) != 0) != heating_)) {
+
+## R04 words: hot water bit
+tests/system/message_rules.cpp
+-    if (settled && ((bits & kHotWaterBit) != 0) != truth.settings.hot_water) {
++    if (false && (settled && ((bits & kHotWaterBit) != 0) != truth.settings.hot_water)) {
+
+## R05 words: cooling
+tests/system/message_rules.cpp
+-    if ((bits & (kCoolingBit | kSecondCircuitBit | kNoMeaningBits)) != 0) {  // the simulated boiler cannot cool
++    if (false) {
+
+## R06 words: summer
+tests/system/message_rules.cpp
+-    if (is_summer && (settled || (bits & kHeatingBit) != 0)) {
++    if (false && (is_summer && (settled || (bits & kHeatingBit) != 0))) {
+
+## R07 words: told temperatures
+tests/system/message_rules.cpp
+-    if (range.empty() || value_c < range.lowest() - kStepK || value_c > range.highest() + kStepK) {
++    if (false && (range.empty() || value_c < range.lowest() - kStepK || value_c > range.highest() + kStepK)) {
+
+## R08 words: ID 27 not asked
+tests/system/message_rules.cpp
+-    if (std::min(missing_ms, truth.link_good_ms) > slow_rounds_ms(truth, 2) + kRepeatsMs) {
++    if (false && (std::min(missing_ms, truth.link_good_ms) > slow_rounds_ms(truth, 2) + kRepeatsMs)) {
+
+## R09 words: modulation
+tests/system/message_rules.cpp
+-            if (value != kFullModulation) {
++            if (false && (value != kFullModulation)) {
+
+## R10 words: hot water setpoint
+tests/system/message_rules.cpp
+-            if (!may_be_hot_water_setpoint(truth, value)) {
++            if (false && (!may_be_hot_water_setpoint(truth, value))) {
+
+## R11 words: flow limit
+tests/system/message_rules.cpp
+-            if (!may_be_limit(truth, value)) {
++            if (false && (!may_be_limit(truth, value))) {
+
+## R12 words: valid request
+tests/system/message_rules.cpp
+-    if (!parity_is_even(bits) || (word.type != WordType::ReadData && word.type != WordType::WriteData)) {
++    if (false && (!parity_is_even(bits) || (word.type != WordType::ReadData && word.type != WordType::WriteData))) {
+
+## R13 words: setpoint
+tests/system/message_rules.cpp
+-        if (!repeated && !was_flow_lately(from_f88(word.data))) {
++        if (false && (!repeated && !was_flow_lately(from_f88(word.data)))) {
+
+## R20 setpoint within limits
+tests/system/rules.cpp
+-    if (!std::isfinite(flow_c) || flow_c < kIdleFlowC || flow_c > truth.highest_flow_lately_c + kToleranceC) {
++    if (false && (!std::isfinite(flow_c) || flow_c < kIdleFlowC || flow_c > truth.highest_flow_lately_c + kToleranceC)) {
+
+## R21 the user's maximum
+tests/system/rules.cpp
+-    if (user_limit_acts && flow_c > user_limit_c + kToleranceC) {
++    if (false && (user_limit_acts && flow_c > user_limit_c + kToleranceC)) {
+
+## R22 heating needs a setpoint
+tests/system/rules.cpp
+-    if (state.heating && !(flow_c > kIdleFlowC)) {
++    if (false && (state.heating && !(flow_c > kIdleFlowC))) {
+
+## R23 expected: no heating
+tests/system/rules.cpp
+-        if (state.heating || static_cast<double>(state.flow_setpoint_c) > kIdleFlowC + kToleranceC) {
++        if (false && (state.heating || static_cast<double>(state.flow_setpoint_c) > kIdleFlowC + kToleranceC)) {
+
+## R24 expected: any flow
+tests/system/rules.cpp
+-                           std::abs(static_cast<double>(state.flow_setpoint_c) - expected.flow_c) > kToleranceC)) {
++                           false)) {
+
+## R25 expected: always too early
+tests/system/rules.cpp
+-    if (held_ms <= expected.grace_ms) {
++    if (held_ms <= 1000 * expected.grace_ms) {
+
+## R26 substitute for the outside
+tests/system/rules.cpp
+-    if (std::abs(static_cast<double>(state.flow_setpoint_c) - expected_c) > kToleranceC) {
++    if (false && (std::abs(static_cast<double>(state.flow_setpoint_c) - expected_c) > kToleranceC)) {
+
+## R27 failure of the sensor stays
+tests/system/rules.cpp
+-    if (state.room_failed && truth.room.good_ms > kEndsAfterPeriods * truth.room.period_ms + kEndsAfterMs) {
++    if (false && (state.room_failed && truth.room.good_ms > kEndsAfterPeriods * truth.room.period_ms + kEndsAfterMs)) {
+
+## R28 lost link stays
+tests/system/rules.cpp
+-    if (state.link_lost && truth.link_good_ms > 2 * kPassesMs) {
++    if (false && (state.link_lost && truth.link_good_ms > 2 * kPassesMs)) {
+
+## R29 lock without end
+tests/system/rules.cpp
+-    if (was_asked && locked_ms > kLongestLockMs + kLockReserveMs) {
++    if (false && (was_asked && locked_ms > kLongestLockMs + kLockReserveMs)) {
+
+## R30 open window without end
+tests/system/rules.cpp
+-    if (was_asked && assumed_ms > kLongestWindowMs + kLockReserveMs) {
++    if (false && (was_asked && assumed_ms > kLongestWindowMs + kLockReserveMs)) {
+
+## R31 cold room
+tests/system/rules.cpp
+-    if (!is_excused && too_little_heat_.update(truth.tick_ms, too_little, limit_ms) && too_little) {
++    if (false && (!is_excused && too_little_heat_.update(truth.tick_ms, too_little, limit_ms) && too_little)) {
+
+## R32 warm room
+tests/system/rules.cpp
+-    if (too_much_heat_.update(truth.tick_ms, too_much, limit_ms) && too_much) {
++    if (false && (too_much_heat_.update(truth.tick_ms, too_much, limit_ms) && too_much)) {
+
+## R33 frost
+tests/system/rules.cpp
+-    if (frost_.update(truth.tick_ms, missing, kMinuteMs) && missing) {
++    if (false && (frost_.update(truth.tick_ms, missing, kMinuteMs) && missing)) {
+
+## R34 boost without end
+tests/system/rules.cpp
+-    if (boosted_ms > boost_ms && limits_are_settled(truth) && truth.settings_age_ms > boosted_ms) {
++    if (false && (boosted_ms > boost_ms && limits_are_settled(truth) && truth.settings_age_ms > boosted_ms)) {
+
+## R35 hot water setpoint arrives
+tests/system/rules.cpp
+-    if (is_due && truth.boiler_hot_water_c != own_c && !settings.legionella_boost) {
++    if (false && (is_due && truth.boiler_hot_water_c != own_c && !settings.legionella_boost)) {
+
+## R36 fluttering
+tests/system/rules.cpp
+-    if (heating_starts_ms_.size() > most_starts) {
++    if (false && (heating_starts_ms_.size() > most_starts)) {
+
+## R37 integral kept
+tests/system/rules.cpp
+-        report(truth, Rule::IntegralKept, text);
+
+## R38 cold room: the pause is always long
+tests/system/rules.cpp
+-    too_little_heat_.set_drain(hybrid ? std::max((1.0 - share) / share * kDrainReserve, 1.0) : kDrain);
++    too_little_heat_.set_drain(hybrid ? 8.0 : kDrain);
+
+## B01 Hybrid: any warm water
+tests/system/flow_bounds.cpp
+-    const double useful_c = std::max(truth.room_lately->highest_c + kUsefulK, std::min(demand_c, kGuardC));
++    const double useful_c = truth.room_lately->highest_c + kUsefulK;
+
+## B02 Hybrid: trim does not grow
+tests/system/flow_bounds.cpp
+-        lowest_trim_k_ = std::min(lowest_trim_k_ + speed * error_k.lowest * seconds, kMostTrimK);
+
+## B03 Hybrid: may always rest
+tests/system/flow_bounds.cpp
+-    return {.may_rest = !must_heat,
++    return {.may_rest = true,
+
+## B04 Hybrid: may heat a warm room
+tests/system/flow_bounds.cpp
+-            .may_heat = error_k.highest > -kClearlyWarmK,
++            .may_heat = true,
+
+## M01 room not compared with the values
+tests/system/memory_rule.cpp
+-        return sentence("room ", room_c, ", but only ", truth.room_lately->lowest_c, " to ",
+-                        truth.room_lately->highest_c, " came");
++        return {};
+
+## M02 outside not compared with the values
+tests/system/memory_rule.cpp
+-        return sentence("outside ", outside_c, ", but only ", truth.outside_lately->lowest_c, " to ",
+-                        truth.outside_lately->highest_c, " came");
++        return {};
+
+## M03 fallback although the outside comes
+tests/system/memory_rule.cpp
+-    if (is_asked(truth, state) && outside_comes && state.hybrid.on_fallback) {
++    if (false && (is_asked(truth, state) && outside_comes && state.hybrid.on_fallback)) {
+
+## M04 integral follows the room
+tests/system/memory_rule.cpp
+-    } else if (!integral_.follows(integral_c, lowest_c, highest_c, truth.tick_ms)) {
++    } else if (false && (!integral_.follows(integral_c, lowest_c, highest_c, truth.tick_ms))) {
+
+## M05 integral and room give the flow
+tests/system/memory_rule.cpp
+-    return is_settled ? check_pid_output(truth, state, rests) : "";
++    return {};
+
+## M06 short outside filter
+tests/system/memory_rule.cpp
+-    if (std::abs(short_c - expected_c) > kToleranceK) {
++    if (false && (std::abs(short_c - expected_c) > kToleranceK)) {
+
+## M06b outside filters begin anew after a pause
+tests/system/memory_rule.cpp
+-        demand_is_known_ = false;
++        demand_is_known_ = false;
++        filters_.reset();
+
+## M06c outside filters stand still for the judge, whatever they show
+tests/system/memory_rule.cpp
+-    if (!std::isnan(outside_c) && (asked || have_moved)) {
++    if (!std::isnan(outside_c) && asked && have_moved && false) {
+
+## M06d outside filters may be forgotten
+tests/system/memory_rule.cpp
+-        return std::exchange(filters_, std::nullopt) ? "outside filters are gone without a restart" : "";
++        filters_.reset();
++        return "";
+
+## M05b integral may jump while the sensor has failed
+tests/system/memory_rule.cpp
+-        integral_.wait(lowest_c, highest_c);  // with a failed sensor it stands still
++        integral_.accept(integral_c);
+
+## M07 long outside filter
+tests/system/memory_rule.cpp
+-    if (std::abs(long_c - filters.mean_c) > kToleranceK && !may_be_later) {
++    if (false && (std::abs(long_c - filters.mean_c) > kToleranceK && !may_be_later)) {
+
+## M08 outside filters begin anywhere
+tests/system/memory_rule.cpp
+-        return begin_filters(truth.now_ms, short_c, long_c)
++        return begin_filters(truth.now_ms, short_c, long_c) || true
+
+## M09 trim may move
+tests/system/memory_rule.cpp
+-    if (trim_.follows(trim_k, std::min(step_k, 0.0), std::max(step_k, 0.0), truth.tick_ms)) {
++    if (trim_.follows(trim_k, std::min(step_k, 0.0), std::max(step_k, 0.0), truth.tick_ms) || true) {
+
+## M10 the preset counts always
+tests/system/memory_rule.cpp
+-    if (truth.now_ms - event_ms_ > kPresetMs + 2 * truth.tick_ms) {
+-        return false;
++    if (false) {
++    return false;
+
+## M11 learned flow
+tests/system/memory_rule.cpp
+-    if (!design_.follows(design_c, 0.0, rise_k, truth.tick_ms)) {
++    if (false && (!design_.follows(design_c, 0.0, rise_k, truth.tick_ms))) {
+
+## M12 reach assist
+tests/system/memory_rule.cpp
+-    if (assist_k != 0.0 && !assist_.follows(assist_k, -step_k, rise_k, truth.tick_ms)) {
++    if (false && (assist_k != 0.0 && !assist_.follows(assist_k, -step_k, rise_k, truth.tick_ms))) {
+
+## M13 trim after a restart
+tests/system/memory_rule.cpp
+-    if (!is_possible(static_cast<double>(state.hybrid.trim_k), kept_trim_k_, 0.0)) {
++    if (false && (!is_possible(static_cast<double>(state.hybrid.trim_k), kept_trim_k_, 0.0))) {
+
+## M14 learned flow after a restart
+tests/system/memory_rule.cpp
+-    if (!is_possible(static_cast<double>(state.hybrid.design_flow_c), kept_design_c_, kDesignFlowC)) {
++    if (false && (!is_possible(static_cast<double>(state.hybrid.design_flow_c), kept_design_c_, kDesignFlowC))) {
+
+## M15 the long mean never catches up
+tests/system/memory_rule.cpp
+-    const bool catches_up = fixes_.mean_catches_up && (is_close ? is_nearer : gap_ms > kLostMs);
++    const bool catches_up = false;
+
+## M16 the long mean catches up after any gap
+tests/system/memory_rule.cpp
+-    const bool catches_up = fixes_.mean_catches_up && (is_close ? is_nearer : gap_ms > kLostMs);
++    const bool catches_up = fixes_.mean_catches_up && gap_ms > kMinuteMs;
+
+## M17 the long mean may catch up or not
+tests/system/memory_rule.cpp
+-    const bool catches_up = fixes_.mean_catches_up && (is_close ? is_nearer : gap_ms > kLostMs);
++    const bool catches_up = is_nearer;
+
+## M18 the long mean may catch up an hour later
+tests/system/memory_rule.cpp
+-    constexpr std::int64_t kNextPassMs = 3 * kSecondMs;
++    constexpr std::int64_t kNextPassMs = kHourMs;
+
+## M19 the limit of the outside temperature may follow an hour later
+tests/system/memory_rule.cpp
+-    if (truth.now_ms - asked_anew_ms_ <= kNextPassMs) {
++    if (truth.now_ms - asked_anew_ms_ <= kHourMs) {
+
+## M20 steady water
+tests/system/burner_memory.cpp
+-    if (!check(steady_, state.hybrid.steady_flow_c, coldest_c, warmest_c, kSteadyS)) {
++    if (false && (!check(steady_, state.hybrid.steady_flow_c, coldest_c, warmest_c, kSteadyS))) {
+
+## M21 water at the lowest power
+tests/system/burner_memory.cpp
+-    if (!check(lowest_, state.hybrid.lowest_flow_c, kLowestWaterC, warmest_c, kLowestS)) {
++    if (false && (!check(lowest_, state.hybrid.lowest_flow_c, kLowestWaterC, warmest_c, kLowestS))) {
+
+## M22 the guard more than 8 K below
+tests/system/burner_memory.cpp
+-    if (too_low_.update(truth.now_ms, too_low) > kRampMs) {
++    if (false && (too_low_.update(truth.now_ms, too_low) > kRampMs)) {
+
+## M22b the guard begins only at the demand of now
+tests/system/burner_memory.cpp
+-        guard_begins_c_.add(truth.now_ms, demands_c_.lowest());
++        guard_begins_c_.add(truth.now_ms, demand_c);
+
+## M23 the guard moves as it likes
+tests/system/burner_memory.cpp
+-    if (guard_.has_begun() && guard_.follows(guard_c, sinks ? -step_k : 0.0, rises ? step_k : 0.0, truth.tick_ms)) {
++    if (guard_.has_begun() && (guard_.follows(guard_c, sinks ? -step_k : 0.0, rises ? step_k : 0.0, truth.tick_ms) || true)) {
+
+## M30 may catch up an hour
+tests/system/follower.cpp
+-    constexpr double kCatchesUpS = 30.0;  // a step comes every 10 s, and a slow pass delays it
++    constexpr double kCatchesUpS = 3600.0;
+
+## M31 too much up is forgotten
+tests/system/follower.cpp
+-    return std::max(above_k_, below_k_) <= most_k_;
++    return below_k_ <= most_k_;
+
+## M32 too much down is forgotten
+tests/system/follower.cpp
+-    return std::max(above_k_, below_k_) <= most_k_;
++    return above_k_ <= most_k_;
+
+## L01 every fault is listed
+tests/system/known_faults.cpp
+-        return one.rule == rule && one.bug == bug && one.with == with;
++        return one.rule == rule;
+
+## L02 a new violation needs no place of its own
+tests/system/known_faults.cpp
+-        return one.rule == rule && one.bug == bug && one.with == with;
++        return one.rule == rule && one.bug == bug;
+
+## L03 the run with the other fixes need not be clean
+tests/system/excuse.cpp
+-    if (run.added.empty() || !run.is_clean) {
++    if (false && (run.added.empty() || !run.is_clean)) {
+
+## L04 what is not listed is excused too
+tests/system/excuse.cpp
+-    if (!excuse.missing.empty()) {
++    if (false && (!excuse.missing.empty())) {
+
+## L05 not equal again is excused too
+tests/system/excuse.cpp
+-    if (run.comparison.side_effect || run.comparison.not_equal_again) {
++    if (false && (run.comparison.side_effect || run.comparison.not_equal_again)) {
+
+## L06 what both break needs no fault of its own
+tests/system/excuse.cpp
+-    return std::nullopt;
++    return run.added.front();
+
+## L07 a listed fault explains it without a proof
+tests/system/excuse.cpp
+-        if (one.rule == rule && one.with.empty() && run.holds_with(rule, one.bug)) {
++        if (one.rule == rule && one.with.empty()) {
+
+## L08 a fault that only shows with this fix is not looked for
+tests/system/fix_campaign.cpp
+-        if (lets_it_show && is_broken && holds_with(one.rule, one.bug)) {
++        if (lets_it_show && is_broken && !holds_with(one.rule, one.bug)) {
+
+## W10 the last value of the old source is forgotten
+tests/system/world.cpp
+-        room_range_.extend(room_values_ms_);
++        room_range_.clear();
+
+## T01 every value comes with the step
+tests/system/moments.cpp
+-    return static_cast<std::int32_t>(std::lround(from_minus_to_plus * static_cast<double>(limit_ms)));
++    return 0;
+
+## T02 a fresh value need not count
+tests/system/rules.cpp
+-    if (std::isnan(state.outside_c) && std::min(truth.outside.good_ms, truth.running_ms) > known_after_ms) {
++    if (false && (std::isnan(state.outside_c) && std::min(truth.outside.good_ms, truth.running_ms) > known_after_ms)) {
+
+## M40 the old outside value counts no longer as soon as another one comes
+tests/system/world_inputs.cpp
+-        outside_range_.extend(now_ms_);  // the thermostat has worked with the last one until now, however old it is
+
+## M41 the floor does not lift the integral when CH max goes
+tests/system/flow_bounds.cpp
+-    integral.highest = std::clamp(integral.highest, floor.highest, widest.highest);
++    integral.highest = std::clamp(integral.highest, widest.lowest, widest.highest);
+
+## M42 nothing happens while the judge does not look
+tests/system/burner_memory.cpp
+-        unseen_return_ = widest(unseen_return_.value_or(now), now);
+
+## M43 the integral may only move as the room gives it in this tick
+tests/system/memory_rule.cpp
+-    const double ahead_c = (step_c - std::exchange(integral_step_c_, step_c)) / in_seconds(truth.tick_ms);
++    const double ahead_c = 0.0;
+
+## M44 the judge's reach assist has no end
+tests/system/hybrid_in_core.cpp
+-        assist_k_ = std::max(assist_k_, std::min(assist_k_ + step_k, kHighestDesignC - static_cast<double>(base_c)));
++        assist_k_ = assist_k_ + step_k + 0.0 * static_cast<double>(base_c);
+
+## M44b the judge's curve has no end
+tests/system/explained.cpp
+-    return hybrid_curve_flow(target_of(truth), std::min(design_c, kHighestDesignC),
++    return hybrid_curve_flow(target_of(truth), std::max(design_c, 0.0 * kHighestDesignC),
+
+## M45 a guard that was hidden may come out anywhere below
+tests/system/burner_memory.cpp
+-    return hidden_guard_ && guard_c >= hidden_guard_->lowest_c - kNearK && guard_c <= hidden_guard_->highest_c + kNearK;
++    return hidden_guard_ && guard_c <= hidden_guard_->highest_c + kNearK;
+
+## M46 a rest is excused also while burner protection is off
+tests/system/burner_rest.cpp
+-    return settings.burner_protection >= 1 && settings.burner_protection <= kLevels.size() &&
++    return settings.burner_protection <= kLevels.size() &&
+
+## M47 a rest may go on in a room that is too cool
+tests/system/burner_rest.cpp
+-        !(too_cool_k(truth, state) < kComfortLimitK + kRoundingK)) {
++        std::isnan(too_cool_k(truth, state) + kComfortLimitK + kRoundingK)) {
+
+## M48 a rest may last for ever
+tests/system/burner_rest.cpp
+-    return truth.now_ms - flame_ms_ <= level.rest_ms + kToldLateMs || is_below_margin(truth, state, level.margin_k);
++    return level.rest_ms + kToldLateMs > 0 || is_below_margin(truth, state, level.margin_k);

@@ -1,0 +1,36 @@
+name: Problem
+description: Something does not work as it should
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never attach a backup, a settings file or a crash report (`crash-report-….bin`). They contain your passwords.**
+        If the heating does not work, first go back to the original: docs/go-back.md.
+        Reports are read, but an answer or a fix is not promised.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: At the bottom of every web page of the thermostat, after "fw"
+    validations:
+      required: true
+  - type: input
+    id: boiler
+    attributes:
+      label: Boiler
+      description: Maker and model
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: With the algorithm (PID, Hybrid, ...) and the room sensor, if it is about heating
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: More, if you have it
+      description: |
+        "Last restart" on the System page; the sentence that the installation tool shows after "Last trial"; pictures without passwords and addresses

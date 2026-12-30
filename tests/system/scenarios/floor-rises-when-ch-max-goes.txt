@@ -1,0 +1,12 @@
+# As random day 1755, shortened. PID floor 60 with CH max 55 acts as 50. When CH max is removed, the floor becomes 60 and lifts
+# the integral with it, so a room just below the target gets 60 and a little more.
+seed 1755
+duration 1300
+start 1824937936
+at 0 outside_mean_c -2
+at 0 loss_w_per_k 150
+at 0 room_start_c 21.2
+at 0 ch_max_c 55
+at 0 pid_floor_c 60
+at 900 ch_max_c 0
+at 0 tick_ms 500

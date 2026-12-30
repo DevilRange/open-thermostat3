@@ -1,0 +1,11 @@
+# Random day 896, reduced. The pushed sensor fails during a lock. A failed sensor counts as manual mode, so Hybrid is
+# not asked and its lock stands still until the sensor is back (spec 01, 4.2 and 4.7).
+seed 896
+duration 10766
+start 1810119797
+at 0 push_period_s 900
+at 0 push_loss_percent 30
+at 0 algorithm 3
+at 0 room_source 1
+at 3657 power_cut_s 30
+at 9300 tap_minutes 8

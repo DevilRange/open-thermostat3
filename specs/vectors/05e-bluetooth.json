@@ -1,0 +1,24 @@
+{
+ "scenario": "bluetooth",
+ "what": "Bluetooth thermometer as room source: 0 to 13 s, only Bluetooth",
+ "firmware": "3.0.0",
+ "evidence": "E",
+ "made_by": "tools/re/gen_vectors_05e.py",
+ "limits": "Code takes no time; delays, time-outs and simulated devices do. The order between tasks is one possible order. Answers of devices and network are simulated.",
+ "order_between_tasks": [],
+ "tasks": {
+  "OT Init": [
+   [0, "esp_log_level_set", {"tag": "BTDM_INIT", "level": 1}],
+   [0, "esp_log_level_set", {"tag": "NimBLE", "level": 1}],
+   [0, "nimble_port_init"],
+   [0, "nimble_port_freertos_init"]
+  ],
+  "nimble_host": [
+   [0, "nimble_port_run"]
+  ],
+  "main": [
+   [480, "ble_gap_disc", {"own_addr_type": 0, "duration_ms": 10000, "interval": 150, "window": 120, "filter_policy": 0, "limited": 0, "passive": 1, "filter_duplicates": 0}],
+   [10527, "ble_gap_disc", {"own_addr_type": 0, "duration_ms": 10000, "interval": 150, "window": 120, "filter_policy": 0, "limited": 0, "passive": 1, "filter_duplicates": 0}]
+  ]
+ }
+}

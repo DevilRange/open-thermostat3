@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wi-Fi setup · Open Thermostat 3</title>
+<!-- The page of the set-up access point (spec 03e, 6.9). One file, because the phone has no other connection while it loads. -->
+<style>
+:root {
+  color-scheme: light dark;
+  --background: #F7F9FA; --surface: #FFFFFF; --surface-2: #EEF1F4; --border: #E1E6EB; --text: #11161B; --quiet: #5B6672;
+  --blue: #0CA1EA; --blue-pressed: #0B6FA4;
+  --good: #137333; --good-back: #E6F4EA; --bad: #C5221F; --bad-back: #FCE8E6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #11161B; --surface: #1A2129; --surface-2: #252C34; --border: #2C343D; --text: #F2F5F7; --quiet: #9AA6B2;
+    --good: #4ADE80; --good-back: #12291B; --bad: #F87171; --bad-back: #2C1517;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+body { padding: 24px 16px; background: var(--background); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+[hidden] { display: none !important; }
+main { max-width: 400px; margin: 6vh auto 0; padding: 26px 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 6px 18px rgb(16 24 40 / 10%); }
+.word-mark { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.word-mark b { color: var(--blue); }
+.device { margin: 2px 0 18px; font-size: 13px; color: var(--quiet); }
+h1 { margin-bottom: 12px; font-size: 16px; font-weight: 700; }
+button { width: 100%; min-height: 44px; margin-top: 12px; padding: 12px; border: 0; border-radius: 8px; font: 600 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+button:disabled { opacity: .55; }
+#scan { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+#connect { background: var(--blue); color: #FFFFFF; }
+#connect:hover { background: var(--blue-pressed); }
+#networks { max-height: 220px; margin-top: 10px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+.network { display: flex; justify-content: space-between; gap: 12px; padding: 11px 12px; font-size: 14px; cursor: pointer; }
+.network + .network { border-top: 1px solid var(--border); }
+.network:hover { background: var(--surface-2); }
+.network > :last-child { font-size: 12px; color: var(--quiet); white-space: nowrap; }
+label { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 600; }
+input { width: 100%; height: 44px; padding: 0 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 15px; }
+#message, #storage { margin-top: 14px; padding: 11px 12px; background: var(--surface-2); border-radius: 8px; font-size: 13.5px; line-height: 1.5; }
+#storage { margin: 0 0 18px; background: var(--bad-back); color: var(--bad); }
+#message[data-tone="good"] { background: var(--good-back); color: var(--good); }
+#message[data-tone="bad"] { background: var(--bad-back); color: var(--bad); }
+.ring { display: inline-block; width: 13px; height: 13px; margin-right: 7px; vertical-align: -2px; border: 2px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: turn .6s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .ring { animation-duration: 1.5s; } }
+.joined { font-size: 24px; font-weight: 700; }
+.link { display: block; margin: 10px 0; padding: 13px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--text); font-size: 15px; font-weight: 500; text-align: center; text-decoration: none; }
+.link.main { border: 0; background: var(--blue); color: #FFFFFF; font-weight: 600; }
+.quiet { font-size: 13px; line-height: 1.5; color: var(--quiet); }
+</style>
+</head>
+<body>
+<main id="card">
+<div class="word-mark">Open<b>Thermostat</b></div>
+<p class="device" id="device">Thermostat · Wi-Fi setup</p>
+<p id="storage" role="alert" hidden>The stored settings cannot be read. What you set now lasts until the next restart. If this comes back after a restart, reset the thermostat on its screen.</p>
+<h1>Connect to your network</h1>
+<button type="button" id="scan">Scan for networks</button>
+<div id="networks" hidden></div>
+<form id="form">
+<label for="name">Network name (SSID)</label>
+<input id="name" required maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false">
+<label for="password">Password</label>
+<input id="password" type="password" maxlength="63" autocomplete="off">
+<button id="connect">Connect</button>
+</form>
+<div id="message" hidden></div>
+</main>
+<script>
+const STATUS_PERIOD_MS = 1500;
+const MOST_QUESTIONS = 41;
+const SEARCH_LIMIT_MS = 2500;
+const SEARCH_PAUSE_MS = 1500;
+const MOST_SEARCHES = 81;
+
+const place = id => document.getElementById(id);
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/** Every text goes in as text, never as HTML. */
+function make(tag, className, ...contents) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.append(...contents);
+  return element;
+}
+const strong = text => make('b', '', text);
+const ring = () => make('span', 'ring');
+
+function say(tone, ...contents) {
+  const message = place('message');
+  message.hidden = false;
+  message.dataset.tone = tone;
+  message.replaceChildren(...contents);
+}
+
+async function askStatus() {
+  const status = await (await fetch('/api/status')).json();
+  if (status.host) place('device').textContent = `${status.host.replace(/\.local$/, '')} · Wi-Fi setup`;
+  place('storage').hidden = status.nvsStatus !== 'FAILED'; // B144
+  return status;
+}
+
+function showNetworks(networks) {
+  const lines = networks.map(({ ssid, rssi }) => {
+    const line = make('div', 'network', make('span', '', ssid), make('span', '', `${rssi} dBm`));
+    line.addEventListener('click', () => {
+      place('name').value = ssid;
+      place('password').focus();
+    });
+    return line;
+  });
+  place('networks').hidden = false;
+  place('networks').replaceChildren(...(lines.length ? lines : [make('div', 'network', 'No networks found')]));
+}
+
+/** Leaves the message alone: a connection may be going on. */
+async function scan() {
+  const button = place('scan');
+  button.disabled = true;
+  button.replaceChildren(ring(), 'Scanning...');
+  place('networks').hidden = true;
+  try {
+    const answer = await fetch('/api/scan');
+    if (!answer.ok) throw new Error('the thermostat could not scan just now — try again in a moment');
+    showNetworks(await answer.json());
+  } catch (error) {
+    say('bad', `Scan failed: ${error.message}`);
+  }
+  button.disabled = false;
+  button.textContent = 'Scan for networks';
+}
+
+/** Also saves again: then the thermostat stays joined and only stores. */
+async function connect(ssid, password) {
+  const button = place('connect');
+  button.disabled = true;
+  button.replaceChildren(ring(), 'Connecting...');
+  say('', ring(), 'Applying credentials...');
+  try {
+    const answer = await fetch('/api/configure', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ssid, password }),
+    });
+    const { success, error } = await answer.json();
+    if (success) await followConnection(ssid, password);
+    else say('bad', `Error: ${error || 'unknown'}`);
+  } catch (error) {
+    say('bad', `Request failed: ${error.message}`);
+  }
+  button.disabled = false;
+  button.textContent = 'Connect';
+}
+
+async function followConnection(ssid, password) {
+  say('', ring(), 'Connecting to ', strong(ssid), '...');
+  for (let question = 0; question < MOST_QUESTIONS; question += 1) {
+    await pause(STATUS_PERIOD_MS);
+    let status = {};
+    try {
+      status = await askStatus();
+    } catch {
+      // The phone may lose the access point for a moment while the thermostat connects.
+    }
+    if (status.state === 'connected') return status.notSaved?.includes('wifi') ? showNotSaved(ssid, password, status) : showConnected(ssid, status);
+    if (status.state === 'failed') return say('bad', status.reason || 'Could not connect');
+  }
+  return say('bad', 'Still connecting. If the thermostat does not appear on your network, re-check the password.');
+}
+
+function link(className, address) {
+  const element = make('a', className, `Open ${address}`);
+  element.href = `http://${address}/`;
+  return element;
+}
+
+/** Only for the addresses that the answer names. */
+const linksTo = ({ ip, host }, ofIp = 'link main') => [ip, host].filter(Boolean).map(address => link(address === ip ? ofIp : 'link', address));
+
+/** The set-up network stays open: no /api/done, and the page does not leave by itself. */
+function showNotSaved(ssid, password, status) {
+  const again = make('button', 'link main', 'Save again');
+  again.type = 'button';
+  again.addEventListener('click', () => connect(ssid, password));
+  say('bad', 'Connected, but not saved. Save again; otherwise it is gone after a restart.', again, ...linksTo(status, 'link'));
+}
+
+function showConnected(ssid, status) {
+  const addresses = [status.ip, status.host].filter(Boolean);
+  const search = make('p', 'quiet', ring(), 'Looking for the thermostat on ', strong(ssid), ' — this page will open it automatically. You can also use a link above.');
+  place('card').replaceChildren(
+    make('p', 'joined', 'Connected'), make('p', '', 'Your thermostat joined ', strong(ssid), '.'),
+    ...linksTo(status), ...(addresses.length ? [search] : []));
+  fetch('/api/done', { method: 'POST' }).catch(() => {});
+  if (addresses.length) findThermostat(addresses, ssid, search);
+}
+
+async function findThermostat(addresses, ssid, search) {
+  for (let round = 0; round < MOST_SEARCHES; round += 1) {
+    const address = `http://${addresses[round % addresses.length]}/`;
+    try {
+      await fetch(address, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(SEARCH_LIMIT_MS) });
+      location.href = address;
+      return;
+    } catch {
+      await pause(SEARCH_PAUSE_MS);
+    }
+  }
+  search.replaceChildren('Could not reach the thermostat automatically. Once this browser is back on ', strong(ssid), ', use a link above.');
+}
+
+place('scan').addEventListener('click', scan);
+place('form').addEventListener('submit', event => {
+  event.preventDefault();
+  connect(place('name').value, place('password').value);
+});
+askStatus().catch(() => {});
+</script>
+</body>
+</html>

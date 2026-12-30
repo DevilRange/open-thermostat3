@@ -1,0 +1,9 @@
+# The thermostat reads its own old limit back from ID 57 after CH max was raised, and lowers the flow for a while. The
+# original does the same (2026-12-29).
+seed 1191
+duration 700
+start 1824902955
+counter 0
+at 0 ch_max_c 40
+at 1 mode 2
+at 94 ch_max_c 60

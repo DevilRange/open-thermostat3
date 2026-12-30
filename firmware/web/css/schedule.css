@@ -1,0 +1,26 @@
+/* Schedule (spec 03e, 6.3) */
+.days { display: flex; gap: 6px; margin: 14px 0 12px; }
+.day {
+  flex: 1; min-width: 0; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-small);
+  font-size: 13px; font-weight: 600; color: var(--quiet);
+}
+.day-points { font-size: 10px; font-weight: 400; }
+.day[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+
+.row.point { min-height: 56px; padding: 8px 12px 8px 16px; gap: 10px; }
+.point-tools { display: contents; } /* no box: the row is laid out as in the original */
+@media (max-width: 365px) { /* from 366 on the row fits, also with AM/PM */
+  .row.point.wraps { flex-wrap: wrap; }
+  .wraps > .point-tools { flex: 1; display: flex; align-items: center; gap: 10px; }
+}
+.field.time { height: 38px; padding: 0 10px; font-variant-numeric: tabular-nums; }
+.delete { display: grid; place-items: center; width: 36px; height: 36px; margin-left: auto; border-radius: var(--radius-small); color: var(--quiet); }
+.delete:hover { background: color-mix(in oklab, var(--danger) 10%, transparent); color: var(--danger); }
+.day-empty { padding: 22px 16px; text-align: center; font-size: 13.5px; color: var(--quiet); }
+.day-actions { display: flex; gap: 10px; margin-top: 12px; }
+.day-actions > .button { flex: 1; }
+.dialog-buttons { flex-wrap: wrap; } /* the two answers of decision 73 do not fit beside each other below about 409 px, so on most phones */
+.day-line { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.dialog .button { position: relative; } /* decides on which pixel the browser draws its text; so it is as in the original */
+main > .banner:not([hidden]) + .card { margin-top: 12px; }

@@ -1,0 +1,927 @@
+# Mistakes in the Hybrid core (specs/04, 04b) that the tests have to notice. Format: tools/check/mutate.py.
+
+## night target is remembered without the change
+core/src/hybrid_learner.cpp
+-        }
+-        night_target_c_ = pass.in.target_c;
++            night_target_c_ = pass.in.target_c;
++        }
++        if (!known(night_target_c_)) { night_target_c_ = pass.in.target_c; }
+
+## hour is lost while it is unknown
+core/src/hybrid_learner.cpp
+     if (hour < 0) {
++        last_hour_ = hour;
+
+## heating off clears the heating limit
+core/src/hybrid_governor.cpp
+         coasting_ = false;
++        heating_limited_ = false;
+
+## heating limit: error of exactly 1 K
+core/src/hybrid_governor.cpp
+-        pass.error_k > kRoomTooColdK) {
++        pass.error_k >= kRoomTooColdK) {
+
+## reach assist lowers the learned flow
+core/src/hybrid_learner.cpp
+-    } else if (base < raised) {
++    } else {
+
+## night step keeps its sum with adaption off
+core/src/hybrid_learner.cpp
+-        trim_sum_ = 0.0;
+-        trim_time_s_ = 0.0;
++        if (settings.adapt_curve) {
++            trim_sum_ = 0.0;
++            trim_time_s_ = 0.0;
++        }
+
+## new settings do not limit the fallback
+core/src/hybrid_demand.cpp
+-    fallback_.apply_limit(fallback_tuning(settings));
+
+## NaN as trim from outside
+core/include/ot3/hybrid_demand.h
+-        trim_.set_integral(known(integral_k) ? integral_k : 0.0F, settings.trim_limit_k);
++        trim_.set_integral(integral_k, settings.trim_limit_k);
+
+## modulation limit is written once only
+core/src/hybrid_low_power.cpp
+-    }
+-    limit = {0, true};
++        limit = {0, true};
++    }
+
+## coasting at an error of exactly 0
+core/src/hybrid_algorithm.cpp
+-    if (settings_.quick_setback && target_change <= kSetbackK && pass.error_k < 0.0F) {
++    if (settings_.quick_setback && target_change <= kSetbackK && pass.error_k <= 0.0F) {
+
+## setpoint without looking at heat
+core/include/ot3/hybrid_result.h
+-    return decision.heat ? decision.flow_c : kFlowOffC;
++    return decision.flow_c;
+
+## filter without fma
+core/src/hybrid_math.cpp
+-    value = std::fma(share, input - value, value);
++    value = value + share * (input - value);
+
+## outside value held for one pass less
+core/src/hybrid_outside.cpp
+-    return known(first_stage_c_) && !is_lost && elapsed_ms(now_ms, last_value_ms_) <= kHoldMs;
++    return known(first_stage_c_) && !is_lost && elapsed_ms(now_ms, last_value_ms_) < kHoldMs;
+
+## curve with the exponent turned round
+core/src/hybrid_curve.cpp
+-    return std::fma(flow_at_design - target, curve_power(load, 1.0F / exponent), target);
++    return std::fma(flow_at_design - target, curve_power(load, exponent), target);
+
+## trim unwinds slower
+core/src/hybrid_trim.cpp
+-constexpr float kUnwindFactor = 2.5F;
++constexpr float kUnwindFactor = 2.0F;
+
+## trim at an error of exactly 1.5 K
+core/src/hybrid_trim.cpp
+-    if (moves && std::fabs(error) <= kLargestIntegratedErrorK) {
++    if (moves && std::fabs(error) < kLargestIntegratedErrorK) {
+
+## trim at an error of exactly the deadband
+core/src/hybrid_trim.cpp
+-    if (std::fabs(error) <= kDeadbandK) {
++    if (std::fabs(error) < kDeadbandK) {
+
+## demand at an interval of exactly 10 s
+core/src/hybrid_demand.cpp
+-        if (elapsed < kIntervalMs) {
++        if (elapsed <= kIntervalMs) {
+
+## target change of exactly 1 K
+core/src/hybrid_demand.cpp
+-    if (std::fabs(change) > kChangeWithoutJumpK && !keeps_trim && curve_has_run_ && known(demand_c_)) {
++    if (std::fabs(change) >= kChangeWithoutJumpK && !keeps_trim && curve_has_run_ && known(demand_c_)) {
+
+## target change of exactly 0.5 K
+core/src/hybrid_demand.cpp
+-    if (!(std::fabs(change) > kSmallestChangeK)) {
++    if (!(std::fabs(change) >= kSmallestChangeK)) {
+
+## preset at the wrong change of fallback
+core/src/hybrid_demand.cpp
+-    if (was_on_fallback_ && curve_has_run_ && known(demand_c_) && known(curve_flow_c)) {
++    if (curve_has_run_ && !was_on_fallback_ && known(demand_c_) && known(curve_flow_c)) {
+
+## 30 minutes after a new target, one pass more
+core/src/hybrid_demand.cpp
+-    return target_changed_.is_set() && target_changed_.elapsed_ms(now_ms) < kPauseMs;
++    return target_changed_.is_set() && target_changed_.elapsed_ms(now_ms) <= kPauseMs;
+
+## window needs a fourth drop
+core/src/hybrid_window.cpp
+-    if (drops_ >= kEnoughDrops && room_before_drops_c_ - pass.in.room_c >= smallest_drop) {
++    if (drops_ > kEnoughDrops && room_before_drops_c_ - pass.in.room_c >= smallest_drop) {
+
+## window closes only when it gets warmer
+core/src/hybrid_window.cpp
+no visible effect: a rate of exactly 0 is handled before
+-            if (rate >= 0.0F) {
++            if (rate > 0.0F) {
+
+## window drop of exactly the limit
+core/src/hybrid_window.cpp
+-    if (drops_ >= kEnoughDrops && room_before_drops_c_ - pass.in.room_c >= smallest_drop) {
++    if (drops_ >= kEnoughDrops && room_before_drops_c_ - pass.in.room_c > smallest_drop) {
+
+## window after exactly 120 s
+core/src/hybrid_window.cpp
+-    if (!known(reference_c_) || !reference_time_.is_set() || elapsed > kLongestS) {
++    if (!known(reference_c_) || !reference_time_.is_set() || elapsed >= kLongestS) {
+
+## burn settled after exactly 120 s
+core/src/hybrid_burn.cpp
+-        if (burn_ms(now) > kSettleMs && std::fabs(demand_c - last_flow_c) < kSettledK) {
++        if (burn_ms(now) >= kSettleMs && std::fabs(demand_c - last_flow_c) < kSettledK) {
+
+## short burn one pass longer
+core/src/hybrid_burn.cpp
+-           burn_end_.elapsed_ms(now_ms) < kJustMs;
++           burn_end_.elapsed_ms(now_ms) <= kJustMs;
+
+## burn before the last is forgotten
+core/src/hybrid_burn.cpp
+-        burn_before_s_ = last_burn_s_;
+
+## hour of starts one pass longer
+core/src/hybrid_burn.cpp
+-    if (!hour_start_.is_set() || hour_start_.elapsed_ms(now) >= kMsInHour) {
++    if (!hour_start_.is_set() || hour_start_.elapsed_ms(now) > kMsInHour) {
+
+## pulse pause at equality
+core/src/hybrid_pulse.cpp
+no visible effect: at equality both pauses are 30 s
+-            ignition_delay_s_ + kShortestPauseS < times.off_s ? times.off_s - ignition_delay_s_ : kShortestPauseS;
++            ignition_delay_s_ + kShortestPauseS <= times.off_s ? times.off_s - ignition_delay_s_ : kShortestPauseS;
+
+## pulse high load at equality
+core/src/hybrid_pulse.cpp
+-    if (!(duty > kHighLoad)) {
++    if (!(duty >= kHighLoad)) {
+
+## pulse low load one pass less
+core/src/hybrid_pulse.cpp
+-    if (low_since_.elapsed_ms(now_ms) <= kLowForMs) {
++    if (low_since_.elapsed_ms(now_ms) < kLowForMs) {
+
+## pulse forgets the duty
+core/src/hybrid_pulse.cpp
+-        return {State::Demand, duty_percent};
++        return {State::Demand};
+
+## pulse starts at the maximum
+core/src/hybrid_pulse.cpp
+-        if (elapsed_s < pause_s || input.starts_this_hour >= max_cycles_per_h) {
++        if (elapsed_s < pause_s || input.starts_this_hour > max_cycles_per_h) {
+
+## condensing guard is lifted in every call
+core/src/hybrid_condensing.cpp
+-        if (input.demand_c <= limit_c_) {
+-            limit_c_ = kNoValue;
+-        }
++    }
++    if (known(limit_c_) && input.return_mean_c < input.return_target_c - kReturnHysteresisK && input.demand_c <= limit_c_) {
++        limit_c_ = kNoValue;
+
+## condensing at exactly the room limit
+core/src/hybrid_condensing.cpp
+-    if (input.return_target_c < input.return_mean_c && std::fabs(input.error_k) < kRoomSettledK) {
++    if (input.return_target_c < input.return_mean_c && std::fabs(input.error_k) <= kRoomSettledK) {
+
+## defrost reference at equality
+core/src/hybrid_defrost.cpp
+-    if (!known(reference_c_) || elapsed_ms(now_ms, reference_ms_) > kReferenceMs) {
++    if (!known(reference_c_) || elapsed_ms(now_ms, reference_ms_) >= kReferenceMs) {
+
+## frost hysteresis at equality
+core/src/hybrid_governor.cpp
+-    } else if (state_ == State::Frost && room > settings.frost_room_c + kHysteresisK) {
++    } else if (state_ == State::Frost && room >= settings.frost_room_c + kHysteresisK) {
+
+## off-lock one pass longer
+core/src/hybrid_governor.cpp
+-    const bool cooled_down = pause_ms >= shortest_ms && degree_minutes_ <= -settings.release_degree_minutes;
++    const bool cooled_down = pause_ms > shortest_ms && degree_minutes_ <= -settings.release_degree_minutes;
+
+## ramp falls slower
+core/src/hybrid_governor.cpp
+-    constexpr float kFallFactor = -3.0F;
++    constexpr float kFallFactor = -2.0F;
+
+## gentle ramp at exactly 48 h
+core/src/hybrid_governor.cpp
+-    const bool broken_in = demand_hours_ >= kGentleHours;
++    const bool broken_in = demand_hours_ > kGentleHours;
+
+## too warm at exactly -0.5 K
+core/src/hybrid_governor.cpp
+-    if (!(pass.error_k <= kTooWarmK)) {
++    if (!(pass.error_k < kTooWarmK)) {
+
+## defrost does not keep the setpoint
+core/src/hybrid_governor.cpp
+-    return state_ == State::Defrost && known(last_flow_c_) ? last_flow_c_ : demand_c;
++    return demand_c;
+
+## ramp start is not remembered without ramp
+core/src/hybrid_governor.cpp
+-    last_flow_c_ = decision.flow_c;
++    if (needs_ramp(settings)) {
++        last_flow_c_ = decision.flow_c;
++    }
+
+## off-lock at exactly the degree-minutes
+core/src/hybrid_governor.cpp
+-    const bool cooled_down = pause_ms >= shortest_ms && degree_minutes_ <= -settings.release_degree_minutes;
++    const bool cooled_down = pause_ms >= shortest_ms && degree_minutes_ < -settings.release_degree_minutes;
+
+## learner day is an hour longer
+core/src/hybrid_learner.cpp
+-    constexpr std::int8_t kLastDayHour = 21;
++    constexpr std::int8_t kLastDayHour = 22;
+
+## learner time step at equality
+core/src/hybrid_learner.cpp
+-        rate_k_per_min_ = elapsed > kLongestMs
++        rate_k_per_min_ = elapsed >= kLongestMs
+
+## reach assist at exactly the trim limit
+core/src/hybrid_learner.cpp
+-        !(trim_k >= settings.trim_limit_k - kNearLimitK)) {
++        !(trim_k > settings.trim_limit_k - kNearLimitK)) {
+
+## learner does not learn at night
+core/src/hybrid_learner.cpp
+-    learn_from_night(pass.in.hour, settings);
+
+## statistics lose the rest of a minute
+core/src/hybrid_statistics.cpp
+-        carried_s_ -= kSecondsPerMinute;
++        carried_s_ = 0.0F;
+
+## open window without effect
+core/src/hybrid_algorithm.cpp
+-        governor_.step(pass, settings_, window_open ? kNoValue : demand_.demand_c(), outside.mean_for_limit_c(now));
++        governor_.step(pass, settings_, demand_.demand_c(), outside.mean_for_limit_c(now));
+
+## first time step 0.5 s
+core/src/hybrid_algorithm.cpp
+-    const float elapsed = last_call_.is_set() ? to_seconds(last_call_.elapsed_ms(now_ms)) : 1.0F;
++    const float elapsed = last_call_.is_set() ? to_seconds(last_call_.elapsed_ms(now_ms)) : 0.5F;
+
+## coasting after exactly 1 K
+core/src/hybrid_algorithm.cpp
+-    if (settings_.quick_setback && target_change <= kSetbackK && pass.error_k < 0.0F) {
++    if (settings_.quick_setback && target_change < kSetbackK && pass.error_k < 0.0F) {
+
+## calibration ends one pass earlier
+core/src/hybrid_low_power.cpp
+-    if (elapsed > kLongestMs || input.link_lost) {
++    if (elapsed >= kLongestMs || input.link_lost) {
+
+## calibration settles one pass earlier
+core/src/hybrid_low_power.cpp
+-    if (!burning || elapsed <= kSettleMs) {
++    if (!burning || elapsed < kSettleMs) {
+
+## boiler values at the limits count
+core/src/hybrid_inputs.cpp
+-    return low < value && value < high ? value : kNoValue;
++    return low <= value && value <= high ? value : kNoValue;
+
+## pow with a shorter upper part
+core/src/hybrid_pow.cpp
+-    const float t = upper_part(power.low + power.high);
++    const float t = std::bit_cast<float>(std::bit_cast<std::uint32_t>(power.low + power.high) & 0xFFFF8000U);
+
+## floor heating at exactly the cap
+core/src/hybrid_settings.cpp
+-    return emitter_cap_c > 0.0F && emitter_cap_c <= kHighestFloorHeatingCap ? kFloorHeating : kRadiators;
++    return emitter_cap_c > 0.0F && emitter_cap_c < kHighestFloorHeatingCap ? kFloorHeating : kRadiators;
+
+## B70 hot water ends the burn as in the original
+core/src/hybrid_burn.cpp
+-    } else if (burning_ && !hot_water_interrupts(pass)) {
++    } else if (burning_) {
+
+## B70 fix always on
+core/include/ot3/hybrid_burn.h
+-        return hot_water_is_no_short_burn_ && pass.in.boiler.hot_water_active;
++        return pass.in.boiler.hot_water_active;
+
+## B70 degree-minutes count during hot water
+core/src/hybrid_governor.cpp
+-    if (!pass.ch_burning && !burns_.hot_water_interrupts(pass) && known(flow) && demand_c > kFlowOffC) {
++    if (!pass.ch_burning && known(flow) && demand_c > kFlowOffC) {
+
+## B70 maximum always on
+core/src/hybrid_governor.cpp
+-    const bool too_long = pause_has_a_maximum_ && pause_ms >= shortest_ms * kLongestPauseFactor;
++    const bool too_long = pause_ms >= shortest_ms * kLongestPauseFactor;
+
+## B70 maximum one pass later
+core/src/hybrid_governor.cpp
+-    const bool too_long = pause_has_a_maximum_ && pause_ms >= shortest_ms * kLongestPauseFactor;
++    const bool too_long = pause_has_a_maximum_ && pause_ms > shortest_ms * kLongestPauseFactor;
+
+## B70 maximum of two pauses
+core/src/hybrid_governor.cpp
+-    constexpr std::uint32_t kLongestPauseFactor = 3;  // spec 04, H1 `LOCK_MAX_FACTOR`
++    constexpr std::uint32_t kLongestPauseFactor = 2;  // spec 04, H1 `LOCK_MAX_FACTOR`
+
+## B185 fix always on
+core/src/hybrid_algorithm.cpp
+-    if (!learned_values_follow_settings_) {
+-        return;
+-    }
+
+## B185 the curve does not follow
+core/src/hybrid_algorithm.cpp
+-        learner_.set_learned_flow(*changes.design_flow_c);
+
+## B185 the addition of the reach assist stays
+core/src/hybrid_algorithm.cpp
+         learner_.set_learned_flow(*changes.design_flow_c);
+-        learner_.end_assist();
+
+## B185 the steady flow does not follow
+core/src/hybrid_algorithm.cpp
+-        governor_.burns().set_steady_flow(*changes.steady_flow_c);
+
+## B185 no lowest flow is ignored
+core/src/hybrid_algorithm.cpp
+-        set_lowest_flow(is_plausible_lowest_flow(*changes.lowest_flow_c) ? *changes.lowest_flow_c : kNoValue);
++        if (is_plausible_lowest_flow(*changes.lowest_flow_c)) {
++            set_lowest_flow(*changes.lowest_flow_c);
++        }
+
+## B185 a lowest flow of any size
+core/src/hybrid_algorithm.cpp
+-        set_lowest_flow(is_plausible_lowest_flow(*changes.lowest_flow_c) ? *changes.lowest_flow_c : kNoValue);
++        set_lowest_flow(*changes.lowest_flow_c);
+
+## B185 no hours are ignored
+core/src/hybrid_algorithm.cpp
+-        governor_.set_demand_hours(are_plausible_hours(*changes.demand_hours) ? *changes.demand_hours : 0.0F);
++        if (are_plausible_hours(*changes.demand_hours)) {
++            governor_.set_demand_hours(*changes.demand_hours);
++        }
+
+## B185 the earlier change wins
+core/src/hybrid_algorithm.cpp
+-        .steady_flow_c = later.steady_flow_c ? later.steady_flow_c : earlier.steady_flow_c,
++        .steady_flow_c = earlier.steady_flow_c ? earlier.steady_flow_c : later.steady_flow_c,
+
+## B185 the learned curve of a backup is cleared with another design flow
+core/src/settings_watch.cpp
+-        learned_at_design_flow_c_ = design_flow_c;
+-    }
+-    const Notice notice{
++    }
++    const Notice notice{
+
+## B185 no design flow clears the learned curve
+core/src/settings_watch.cpp
+-    if (learned_curve_given) {
+-        learned_at_design_flow_c_ = design_flow_c;
+-    }
++    learned_at_design_flow_c_ = design_flow_c;
+
+## B186 fix always on, limit
+core/include/ot3/hybrid_outside.h
+-        return limit_needs_outside_ && !valid(now_ms) ? kNoValue : mean_c_;
++        return !valid(now_ms) ? kNoValue : mean_c_;
+
+## B186 fix never on, limit
+core/include/ot3/hybrid_outside.h
+-        return limit_needs_outside_ && !valid(now_ms) ? kNoValue : mean_c_;
++        return mean_c_;
+
+## B186 fix always on, mean
+core/src/hybrid_outside.cpp
+-    const bool was_lost = limit_needs_outside_ && gap_ms_ > kHoldMs;
++    const bool was_lost = gap_ms_ > kHoldMs;
+
+## B186 the mean goes on slowly after a loss
+core/src/hybrid_outside.cpp
+-    const float mean_dt_s = was_lost ? to_seconds(gap_ms_) : dt_s;
++    const float mean_dt_s = dt_s;
+
+## B186 every gap counts as a loss
+core/src/hybrid_outside.cpp
+-    const bool was_lost = limit_needs_outside_ && gap_ms_ > kHoldMs;
++    const bool was_lost = limit_needs_outside_;
+
+## B186 the gap stays after the value is back
+core/src/hybrid_outside.cpp
+     last_value_ms_ = now_ms;
+-    gap_ms_ = 0;
+
+## B187 fix always on
+core/src/hybrid_outside.cpp
+-    const bool is_lost = lost_stays_lost_ && gap_ms_ > kHoldMs;
++    const bool is_lost = gap_ms_ > kHoldMs;
+
+## B187 fix never on
+core/src/hybrid_outside.cpp
+-    const bool is_lost = lost_stays_lost_ && gap_ms_ > kHoldMs;
++    const bool is_lost = false;
+
+## B187 the gap is forgotten when the counter starts anew
+core/src/hybrid_outside.cpp
+-    gap_ms_ = std::max(gap_ms_, elapsed_ms(now_ms, last_value_ms_));
++    gap_ms_ = elapsed_ms(now_ms, last_value_ms_);
+
+## B187 not while another algorithm heats
+core/include/ot3/hybrid_algorithm.h
+-        demand_.skip(now_ms);
+
+## B71 real drop always needed
+core/src/hybrid_window.cpp
+-    const float smallest_drop = needs_real_drop_ ? kSmallestDropK : kSmallestDropOfOriginalK;
++    const float smallest_drop = kSmallestDropK;
+
+## B71 real drop never needed
+core/src/hybrid_window.cpp
+-    const float smallest_drop = needs_real_drop_ ? kSmallestDropK : kSmallestDropOfOriginalK;
++    const float smallest_drop = kSmallestDropOfOriginalK;
+
+## B71 real drop 0.4 K
+core/src/hybrid_window.cpp
+-    constexpr float kSmallestDropK = 0.5F;  // spec 04, H2 `WINDOW_MIN_DROP`
++    constexpr float kSmallestDropK = 0.4F;  // spec 04, H2 `WINDOW_MIN_DROP`
+
+## B71 new sensor: fix always on
+core/include/ot3/hybrid_window.h
+-    [[nodiscard]] bool waits(const Pass& pass) const { return waits_after_new_sensor_ && pass.new_sensor; }
++    [[nodiscard]] bool waits(const Pass& pass) const { return pass.new_sensor; }
+
+## B71 new sensor: no pause
+core/src/hybrid_window.cpp
+-    if (!settings.detect_open_window || waits(pass)) {
++    if (!settings.detect_open_window) {
+
+## B71 the first sensor counts as new
+core/src/hybrid_sensor_change.cpp
+-    if (sensor_.has_value() && *sensor_ != sensor) {
++    if (sensor_ != sensor) {
+
+## B71 4 minutes after a new sensor
+core/src/hybrid_sensor_change.cpp
+-    constexpr std::uint32_t kPauseMs = 300'000;  // spec 04, H2 `WINDOW_PAUSE`
++    constexpr std::uint32_t kPauseMs = 240'000;  // spec 04, H2 `WINDOW_PAUSE`
+
+## B71 the second change does not start the time again
+core/src/hybrid_sensor_change.cpp
+-    if (sensor_.has_value() && *sensor_ != sensor) {
++    if (!is_new_ && sensor_.has_value() && *sensor_ != sensor) {
+
+## F01 learning: fix always on, night
+core/src/hybrid_learner.cpp
+-    const bool waits = waits_after_new_sensor_ && pass.new_sensor;
++    const bool waits = pass.new_sensor;
+
+## F01 learning: the night goes on
+core/src/hybrid_learner.cpp
+-    if (!waits) {
+-        sum_up_night(pass, settings, decision, trim_k);
+-    }
++    sum_up_night(pass, settings, decision, trim_k);
+
+## F01 learning: the reach assist goes on
+core/src/hybrid_learner.cpp
+-    const bool assists = assist_reach(pass, settings, trim_k, heats && !held && !waits);
++    const bool assists = assist_reach(pass, settings, trim_k, heats && !held);
+
+## F01 learning: fix always on, burn
+core/src/hybrid_burn.cpp
+-    if (waits_after_new_sensor_ && pass.new_sensor) {
++    if (pass.new_sensor) {
+
+## F01 learning: the burn goes on
+core/src/hybrid_burn.cpp
+-    if (waits_after_new_sensor_ && pass.new_sensor) {
++    if (false) {
+
+## B71 nobody tells Hybrid which sensor it is
+core/src/controller.cpp
+-        .room_sensor = hybrid::RoomSensorNumber(orders.room_sensor_changes),
++        .room_sensor = hybrid::RoomSensorNumber(0),
+
+## B71 Hybrid hears only of the sensor that stands in
+core/src/controller.cpp
+-        .room_sensor = hybrid::RoomSensorNumber(orders.room_sensor_changes),
++        .room_sensor = hybrid::RoomSensorNumber(orders.room_fallback.active ? 1 : 0),
+
+## F06 switched off: the pause goes on
+core/src/hybrid_window.cpp
+     if (!settings.detect_open_window || waits(pass)) {
+-        open_until_.clear();
+
+## F06 switched off: drops are kept
+core/src/hybrid_window.cpp
+         open_until_.clear();
+-        forget_drops();
+
+## F06 without effect
+core/src/hybrid_window.cpp
+-    if (!settings.detect_open_window || waits(pass)) {
++    if (waits_after_new_sensor_ && pass.new_sensor) {
+
+## B72 fix always on, heating off
+core/src/hybrid_demand.cpp
+-    if (held || (trim_waits_without_request_ && !pass.in.heating_enabled)) {
++    if (held || !pass.in.heating_enabled) {
+
+## B72 fix always on, no request
+core/src/hybrid_demand.cpp
+-    return trim_waits_without_request_ && stops_at_zero ? IntegralMoves::DownToZero : IntegralMoves::Both;
++    return stops_at_zero ? IntegralMoves::DownToZero : IntegralMoves::Both;
+
+## B72 the integral stands still, also upwards
+core/src/hybrid_demand.cpp
+-    return trim_waits_without_request_ && stops_at_zero ? IntegralMoves::DownToZero : IntegralMoves::Both;
++    return trim_waits_without_request_ && stops_at_zero ? IntegralMoves::None : IntegralMoves::Both;
+
+## B72 stops at 0 whenever nothing is requested
+core/src/hybrid_demand.cpp
+-    const bool stops_at_zero = limits.no_request && (after_setback_ || limits.held_back);
++    const bool stops_at_zero = limits.no_request;
+
+## B72 stops at 0 while heat is requested too
+core/src/hybrid_demand.cpp
+-    const bool stops_at_zero = limits.no_request && (after_setback_ || limits.held_back);
++    const bool stops_at_zero = after_setback_ || limits.held_back;
+
+## B72 a start is no setback
+core/include/ot3/hybrid_demand.h
+-    bool after_setback_ = true;
++    bool after_setback_ = false;
+
+## B72 a lower target is no setback
+core/src/hybrid_demand.cpp
+-    after_setback_ = change < 0.0F;
++    after_setback_ = false;
+
+## B72 a lower target changes nothing
+core/src/hybrid_demand.cpp
+-    after_setback_ = change < 0.0F;
+
+## B72 a higher target is a setback too
+core/src/hybrid_demand.cpp
+-    after_setback_ = change < 0.0F;
++    after_setback_ = true;
+
+## B72 a setback lasts until the next target
+core/src/hybrid_demand.cpp
+-    after_setback_ = after_setback_ && !(pass.error_k >= 0.0F);
+
+## B72 a setback lasts until the room is too cold
+core/src/hybrid_demand.cpp
+-    after_setback_ = after_setback_ && !(pass.error_k >= 0.0F);
++    after_setback_ = after_setback_ && !(pass.error_k > 0.0F);
+
+## B72 not in the pause for a window
+core/src/hybrid_algorithm.cpp
+-                     .held_back = result_.window_open || result_.decision.heating_limited,
++                     .held_back = result_.decision.heating_limited,
+
+## B72 not with the heating limit
+core/src/hybrid_algorithm.cpp
+-                     .held_back = result_.window_open || result_.decision.heating_limited,
++                     .held_back = result_.window_open,
+
+## B72 with heating off it may rise
+core/src/hybrid_demand.cpp
+-    if (held || (trim_waits_without_request_ && !pass.in.heating_enabled)) {
++    if (held) {
+
+## B72 only idle counts, not frost protection
+core/include/ot3/hybrid_governor.h
+no visible effect: frost protection also sets `freeze` (4.10, step 2), and with that the integral stands still
+-    [[nodiscard]] bool has_no_demand() const { return state_ == State::Idle || state_ == State::Frost; }
++    [[nodiscard]] bool has_no_demand() const { return state_ == State::Idle; }
+
+## B72 also between two pulses
+core/include/ot3/hybrid_governor.h
+-    [[nodiscard]] bool has_no_demand() const { return state_ == State::Idle || state_ == State::Frost; }
++    [[nodiscard]] bool has_no_demand() const {
++        return state_ == State::Idle || state_ == State::Frost || state_ == State::PulseOff;
++    }
+
+## B72 up means down
+core/src/hybrid_trim.cpp
+-    const bool stops_at_zero = input.moves == IntegralMoves::DownToZero && !(error > 0.0F);
++    const bool stops_at_zero = input.moves == IntegralMoves::DownToZero && error > 0.0F;
+
+## B72 the integral does not fall at all
+core/src/hybrid_trim.cpp
+-    const bool moves = stops_at_zero ? state_.integral_k > 0.0F : input.moves != IntegralMoves::None;
++    const bool moves = !stops_at_zero && input.moves != IntegralMoves::None;
+
+## B72 an integral below 0 is lifted to 0
+core/src/hybrid_trim.cpp
+-    const bool moves = stops_at_zero ? state_.integral_k > 0.0F : input.moves != IntegralMoves::None;
++    const bool moves = input.moves != IntegralMoves::None;
+
+## B72 the integral falls below 0
+core/src/hybrid_trim.cpp
+-        set_integral(stops_at_zero ? std::max(integral, 0.0F) : integral, tuning.limit_k);
++        set_integral(integral, tuning.limit_k);
+
+## B72 also a cold room stops at 0
+core/src/hybrid_trim.cpp
+-        set_integral(stops_at_zero ? std::max(integral, 0.0F) : integral, tuning.limit_k);
++        set_integral(input.moves == IntegralMoves::DownToZero ? std::max(integral, 0.0F) : integral, tuning.limit_k);
+
+## B73 fix always on
+core/src/hybrid_demand.cpp
+-    const bool keeps_trim = rise_keeps_trim_ && change > 0.0F;
++    const bool keeps_trim = change > 0.0F;
+
+## B73 a lower target keeps the trim too
+core/src/hybrid_demand.cpp
+-    const bool keeps_trim = rise_keeps_trim_ && change > 0.0F;
++    const bool keeps_trim = rise_keeps_trim_;
+
+## B74 fix always on
+core/src/hybrid_demand.cpp
+-    } else if (hold && fallback_integral_holds_) {
++    } else if (hold) {
+
+## B74 the demand is frozen as a whole
+core/src/hybrid_demand.cpp
+-        demand_c_ = fallback_.held(pass.error_k, tuning);
+
+## B75 24 hours: fix always on
+core/src/hybrid_statistics.cpp
+-    if (covers_24_hours_) {
+-        follow_the_clock(pass.in.now_ms);
+-    }
++    follow_the_clock(pass.in.now_ms);
+
+## B75 an hour is forgotten
+core/src/hybrid_statistics.cpp
+-        hour_start_ms_ += kMsInHour;
++        hour_start_ms_ = now_ms;
+
+## B75 old hours stay after a day without calls
+core/src/hybrid_statistics.cpp
+no visible effect: the loop below then moves all 24 hours out one by one; the shortcut only saves time
+-    if (!counting_ || elapsed_ms(now_ms, hour_start_ms_) >= kHours * kMsInHour) {
++    if (!counting_) {
+
+## B75 only the starts follow the clock
+core/src/hybrid_statistics.cpp
+-        start_next_hour(burn_minutes_);
+
+## B75 the sum overflows
+core/src/hybrid_statistics.cpp
+-        std::min(std::accumulate(counters.begin(), counters.end(), std::uint32_t{0}), kLargest));
++        std::max(std::accumulate(counters.begin(), counters.end(), std::uint32_t{0}), std::uint32_t{0} * kLargest));
+
+## B75 burns: fix always on
+core/src/hybrid_statistics.cpp
+-    const bool interrupted = joins_burns_ && burning_ && !pass.ch_burning && pass.in.boiler.hot_water_active;
++    const bool interrupted = burning_ && !pass.ch_burning && pass.in.boiler.hot_water_active;
+
+## B75 time of the hot water counts as burning
+core/src/hybrid_statistics.cpp
+-        hot_water_s_ += pass.dt_s;
+
+## B75 time of the hot water is kept for the next burn
+core/src/hybrid_statistics.cpp
+-        hot_water_s_ = 0.0F;
+
+## B76 fix always on
+core/src/hybrid_algorithm.cpp
+-    if (end_times_are_cleared_) {
+-        window_.clear_if_ended(now_ms);
+-        governor_.clear_ended_defrost(now_ms);
+-    }
++    window_.clear_if_ended(now_ms);
++    governor_.clear_ended_defrost(now_ms);
+
+## B76 only the defrost
+core/src/hybrid_algorithm.cpp
+-        window_.clear_if_ended(now_ms);
+
+## B76 only the window
+core/src/hybrid_algorithm.cpp
+-        governor_.clear_ended_defrost(now_ms);
+
+## B76 not while another algorithm heats
+core/include/ot3/hybrid_algorithm.h
+-        clear_ended_times(now_ms);
+         learner_.end_assist();
+
+## B76 not while heating is off
+core/src/hybrid_algorithm.cpp
+-    clear_ended_times(now);
++    if (inputs.heating_enabled) {
++        clear_ended_times(now);
++    }
+
+## B77a fix always on
+core/src/hybrid_algorithm.cpp
+-    if (reset_forgets_everything_) {
++    if (reset_forgets_everything_ || known(governor_.demand_hours())) {
+
+## B77a the lowest flow stays
+core/src/hybrid_algorithm.cpp
+-        governor_.burns().set_lowest_flow(kNoValue);
+
+## B77a the settled flow stays
+core/src/hybrid_algorithm.cpp
+-        governor_.burns().set_steady_flow(kNoValue);
+
+## B77a the hours stay
+core/src/hybrid_algorithm.cpp
+-        governor_.set_demand_hours(0.0F);
+
+## B77b fix always on
+core/src/hybrid_algorithm.cpp
+-        governor_.set_demand_hours(values.demand_hours + (restore_sets_hours_ ? 0.0F : governor_.demand_hours()));
++        governor_.set_demand_hours(values.demand_hours);
+
+## B77b fix never on
+core/src/hybrid_algorithm.cpp
+-        governor_.set_demand_hours(values.demand_hours + (restore_sets_hours_ ? 0.0F : governor_.demand_hours()));
++        governor_.set_demand_hours(values.demand_hours + governor_.demand_hours());
+
+## B77c fix always on
+core/src/hybrid_governor.cpp
+-    return burn_hold_needs_flame_ ? State::Demand : state_;
++    return State::Demand;
+
+## B77c fix never on
+core/src/hybrid_governor.cpp
+-    return burn_hold_needs_flame_ ? State::Demand : state_;
++    return state_;
+
+## B77d frost protection stays below the cap
+core/src/hybrid_governor.cpp
+-        last_flow_c_ = kFrostFlowC;
++        last_flow_c_ = settings.emitter_cap_c > kFlowOffC ? std::min(kFrostFlowC, settings.emitter_cap_c) : kFrostFlowC;
+
+## B77d the ramp after the frost protection starts at the cap
+core/src/hybrid_governor.cpp
+-        last_flow_c_ = kFrostFlowC;
+-        return without_demand(State::Frost, last_flow_c_);
++        last_flow_c_ = std::min(kFrostFlowC, settings.emitter_cap_c);
++        return without_demand(State::Frost, kFrostFlowC);
+
+## B77f fix always on
+core/src/hybrid_low_power.cpp
+-    if (held_ && new_limit_waits_) {
++    if (held_) {
+
+## B77f the new limit is lost
+core/src/hybrid_low_power.cpp
+-        saved_ = wanted;
+
+## B139 fix always on
+core/src/hybrid_learner.cpp
+-    if (assist_is_temporary_) {
++    if (true) {
+
+## B139 fix never on
+core/src/hybrid_learner.cpp
+-    if (assist_is_temporary_) {
++    if (false) {
+
+## B139 not while the boiler pulses
+core/src/hybrid_learner.cpp
+-    const bool heats = heats_normally(decision.state) || (assist_is_temporary_ && pulses(decision.state));
++    const bool heats = heats_normally(decision.state);
+
+## B139 while the boiler pulses in the original too
+core/src/hybrid_learner.cpp
+-    const bool heats = heats_normally(decision.state) || (assist_is_temporary_ && pulses(decision.state));
++    const bool heats = heats_normally(decision.state) || pulses(decision.state);
+
+## B139 only while the pulse is on
+core/src/hybrid_learner.cpp
+-    return state == State::PulseOn || state == State::PulseOff;
++    return state == State::PulseOn;
+
+## B139 the addition falls below 0
+core/src/hybrid_learner.cpp
+-        assist_k_ = std::max(assist_k_ - assist_step(pass.dt_s), 0.0F);
++        assist_k_ = assist_k_ - assist_step(pass.dt_s);
+
+## B139 falls at exactly 0.3 K
+core/src/hybrid_learner.cpp
+-    } else if (pass.error_k < kWarmEnoughK) {
++    } else if (pass.error_k <= kWarmEnoughK) {
+
+## B139 heating off keeps the addition
+core/src/hybrid_learner.cpp
+-    if (!settings.adapt_curve || !pass.in.heating_enabled) {
++    if (!settings.adapt_curve) {
+
+## B139 learning off keeps the addition
+core/src/hybrid_learner.cpp
+-    if (!settings.adapt_curve || !pass.in.heating_enabled) {
++    if (!pass.in.heating_enabled) {
+
+## B139 curve above the limit
+core/src/hybrid_learner.cpp
+-    return assist_k_ > 0.0F ? std::min(base + assist_k_, highest_learned_flow(settings)) : base;
++    return assist_k_ > 0.0F ? base + assist_k_ : base;
+
+## B139 a lowered cap acts by 1 K a night only
+core/src/hybrid_learner.cpp
+-                learned_flow_c_ = within_learning_range(base_flow_c(settings) + change, settings);
++                learned_flow_c_ =
++                    std::max(within_learning_range(base_flow_c(settings) + change, settings), base_flow_c(settings) - kStepK);
+
+## B139 also just after a new target
+core/src/hybrid_learner.cpp
+-    const bool assists = assist_reach(pass, settings, trim_k, heats && !held && !waits);
++    const bool assists = assist_reach(pass, settings, trim_k, heats && (assist_is_temporary_ || !held) && !waits);
+
+## B139 just after a new target, told by the algorithm
+core/src/hybrid_algorithm.cpp
+-                               window_open || demand_.target_changed_recently(now);
++                               window_open;
+
+## B139 the trim is preset without the addition
+core/src/hybrid_algorithm.cpp
+-    const float target_change = demand_.follow_target(pass, settings_, learner_.design_flow_c(settings_));
++    const float target_change = demand_.follow_target(
++        pass, settings_, known(learner_.learned_flow_c()) ? learner_.learned_flow_c() : settings_.flow_at_design_c);
+
+## B139 the night learns the addition
+core/src/hybrid_learner.cpp
+-                learned_flow_c_ = within_learning_range(base_flow_c(settings) + change, settings);
++                learned_flow_c_ = within_learning_range(design_flow_c(settings) + change, settings);
+
+## B139 the addition does not add up
+core/src/hybrid_learner.cpp
+-    const float raised = within_learning_range(assist_step(dt_s) + (base + assist_k_), settings);
++    const float raised = within_learning_range(assist_step(dt_s) + base, settings);
+
+## B139 reset keeps the addition
+core/src/hybrid_algorithm.cpp
+     restore({});
+-    learner_.end_assist();
+
+## B139 an edited curve keeps the addition
+core/src/hybrid_algorithm.cpp
+     restore(kept);
+-    learner_.end_assist();
+
+## B139 another algorithm keeps the addition
+core/include/ot3/hybrid_algorithm.h
+-        learner_.end_assist();
+
+## B107 fix always on
+core/src/hybrid_low_power.cpp
+-    return input.flame && (!needs_heating_flame_ || (input.ch_active && !input.hot_water_active));
++    return input.flame && (input.ch_active && !input.hot_water_active);
+
+## B107 hot water with heating active counts
+core/src/hybrid_low_power.cpp
+-    return input.flame && (!needs_heating_flame_ || (input.ch_active && !input.hot_water_active));
++    return input.flame && (!needs_heating_flame_ || input.ch_active);
+
+## B107 any flame without hot water counts
+core/src/hybrid_low_power.cpp
+-    return input.flame && (!needs_heating_flame_ || (input.ch_active && !input.hot_water_active));
++    return input.flame && (!needs_heating_flame_ || !input.hot_water_active);
+
+## B108 fix always on
+core/src/hybrid_low_power.cpp
+-    const bool is_possible = input.modulation_percent <= kPercent || !impossible_modulation_is_unknown_;
++    const bool is_possible = input.modulation_percent <= kPercent;
+
+## B108 100 % is impossible
+core/src/hybrid_low_power.cpp
+-    const bool is_possible = input.modulation_percent <= kPercent || !impossible_modulation_is_unknown_;
++    const bool is_possible = input.modulation_percent < kPercent || !impossible_modulation_is_unknown_;
+
+## B109 fix always on
+core/src/hybrid_low_power.cpp
+-    if (!respects_cap_ || !(settings.emitter_cap_c > 0.0F)) {
++    if (!(settings.emitter_cap_c > 0.0F)) {
+
+## B109 cap 0 means no heat
+core/src/hybrid_low_power.cpp
+-    if (!respects_cap_ || !(settings.emitter_cap_c > 0.0F)) {
++    if (!respects_cap_) {
+
+## B109 setpoint below 10
+core/src/hybrid_low_power.cpp
+-    return std::max(std::min(flow_c, settings.emitter_cap_c), kFlowOffC);
++    return std::min(flow_c, settings.emitter_cap_c);

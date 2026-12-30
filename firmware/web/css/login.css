@@ -1,0 +1,10 @@
+/* Sign in (spec 03e, 6.9) */
+.login { padding: calc(12vh + 16px) 16px 24px; }
+.login-column { display: flex; flex-direction: column; gap: 18px; max-width: 360px; margin: 0 auto; }
+.word-mark { text-align: center; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.word-mark > span { font-weight: 900; color: var(--blue); }
+.login-intro { text-align: center; font-size: 14px; color: var(--quiet); }
+.login-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.login .button { width: 100%; margin-top: 14px; }
+/* Not a block here, as in the original: the 4 px of the eye button count from the top of a line of text, so it stands lower than on the settings pages. */
+.login .password { display: inline; }

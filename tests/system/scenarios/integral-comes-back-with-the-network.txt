@@ -1,0 +1,10 @@
+# Random day 507, reduced. A restart without network; when it is back after 82 minutes, the integral from before the
+# start replaces the one that has been running since (spec 01, 4.12). As in the original.
+seed 507
+duration 33535
+start 1810121671
+at 28554 network 0
+at 28555 restart_s 0
+at 28556 hold_minutes 60
+at 33474 network 1
+at 0 tick_ms 500

@@ -1,0 +1,50 @@
+%02x:%02x:%02x:%02x:%02x:%02x
+%d mac type is incorrect (not found)
+%s does not have H2E enabled. Using WPA2-PSK to connect
+%s does not have H2E enabled. Using WPA2-PSK-SHA256 to connect
+%s(%d): ethernet mac set duplex failed
+%s(%d): ethernet mac set link failed
+%s(%d): ethernet mac set peer pause ability failed
+%s(%d): ethernet mac set speed failed
+%s: Cannot find client key
+%s: Failed to configure netif with config=%p (config or if_key is NULL or duplicate key)
+%s: Failed to receive mask key
+%s: calibration data MAC check failed: expected %02x:%02x:%02x:%02x:%02x:%02x, found %02x:%02x:%02x:%02x:%02x:%02x
+%s: store calibration mac failed(0x%x)
+<ba-add>idx:%d (ifx:%d, %02x:%02x:%02x:%02x:%02x:%02x), tid:%d, ssn:%d, winSize:%d
+AP's AKM suite is 'SAE Extended Key' but %s does not have H2E enabled
+BD_ADDR: %02X:%02X:%02X:%02X:%02X:%02X
+Bluetooth MAC: %02x:%02x:%02x:%02x:%02x:%02x
+CCMP mgmt frame from %02x:%02x:%02x:%02x:%02x:%02x used non-zero reserved bit
+CCMP replay detected: A1=%02x:%02x:%02x:%02x:%02x:%02x A2=%02x:%02x:%02x:%02x:%02x:%02x PN=%llu, RSC=%llu seq=%u
+Expected CCMP frame from %02x:%02x:%02x:%02x:%02x:%02x did not have ExtIV bit set to 1
+Invalid AP(%02x:%02x:%02x:%02x:%02x:%02x) SSID=%s: PMF Required but TKIP pairwise cipher. proto=0x%x keymgmt=0x%x pairwise=%d group=%d rsn_cap=0x%x
+MAC address (type %d) is not set in mac table
+OWE is enabled, but authmode threshold is %d or password length is %d, making it impossible to connect to an AP with authmode OWE
+Password length is zero, but authmode threshold is %d, making it impossible to connect to an AP with authmode OPEN
+Removing the station %02x:%02x:%02x:%02x:%02x:%02x
+Starting FTM session with %02x:%02x:%02x:%02x:%02x:%02x
+Starting FTM session with %02x:%02x:%02x:%02x:%02x:%02x in %u mSec
+This was attack!!! <%02x:%02x:%02x:%02x:%02x:%02x> responded within %d SA Query attempts.
+WEP key pasrsing failed%s
+WPA3 SAE %02x:%02x:%02x:%02x:%02x:%02x start reauthentication
+[ADDBA]RX addba response, tid:%d, txa_attempts:%d, token mismatch, expect:%d(rx:%d), status:%d%s
+\nSec-WebSocket-Key: %s
+a pass of the main loop took %lu ms
+addba response cb: bssid change from %02x:%02x:%02x:%02x:%02x:%02x to %02x:%02x:%02x:%02x:%02x:%02x
+connected with %s, aid = %d, channel %d, %s, bssid = %02x:%02x:%02x:%02x:%02x:%02x
+dhcps cb: failed to post IP_EVENT_AP_STAIPASSIGNED (%x)
+failed to get bss for bssid=%02x:%02x:%02x:%02x:%02x:%02x
+inactive timer: now=%x last_rx_time=%x diff=%x, aid[%d]%02x:%02x:%02x:%02x:%02x:%02x leave
+invalid wifi nvs key index %d
+mbedtls_pk_parse_keyfile returned -0x%04X
+mode : softAP (%02x:%02x:%02x:%02x:%02x:%02x)
+mode : sta (%02x:%02x:%02x:%02x:%02x:%02x)
+mode : sta (%02x:%02x:%02x:%02x:%02x:%02x) + softAP (%02x:%02x:%02x:%02x:%02x:%02x)
+owe half %02x:%02x:%02x:%02x:%02x:%02x has no cached ssid, owe_data left alone
+owe half %02x:%02x:%02x:%02x:%02x:%02x has no open half %02x:%02x:%02x:%02x:%02x:%02x in the scan queue, owe_data stale
+removing station <%02x:%02x:%02x:%02x:%02x:%02x> after unsuccessful auth/assoc, AID = %d
+starting SA query procedure with AP(%02x:%02x:%02x:%02x:%02x:%02x)
+starting SA query procedure with STA(%02x:%02x:%02x:%02x:%02x:%02x)
+station: %02x:%02x:%02x:%02x:%02x:%02x join, AID=%d, %s, %s
+station: %02x:%02x:%02x:%02x:%02x:%02x leave, AID = %d, reason = %d, bss_flags is %d, bss:%p

@@ -1,0 +1,1012 @@
+{
+ "about": "Play-back list for a radio that acts as Bluetooth thermometers towards the firmware. All addresses are invented. Background: docs/research/bluetooth-thermometers.md",
+ "fields": {
+  "advertising": "data = the whole advertising data; sent at from_ms, count times in all, every_ms apart (a real thermometer adds 0 to 10 ms at random). Times count from the start of the case",
+  "scan_response": "only for an active scan",
+  "connection": "answers one after the other, one per read or attempt; the last one stays",
+  "origin": ["from the firmware's source", "seen on the air", "derived"],
+  "expected_original": "what the stock firmware 3.0.0 holds after the packets up to at_ms, computed with its machine code (class Ble of tools/re/gen_vectors_05_ble.py); failed = too old, connected_mode = the original will connect. For reads: the result of that read alone on a fresh start"
+ },
+ "cases": [
+  {
+   "id": "custom-normal",
+   "what": "pvvx custom format with flags element, 2.5 s between packets, a new value every 10 s: what the vendor recommends",
+   "source": "[P12] tag v4.6: src/app.c, src/ble.c, src/custom_beacon.c; ble_monitor test_custom.py",
+   "configured_address": "a4:c1:38:0a:0b:01",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:01",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {
+       "from_ms": 0,
+       "every_ms": 2500,
+       "count": 4,
+       "data": "02010612161a18010b0a38c1a42b089011f70a43200f",
+       "origin": "seen on the air",
+       "what": "packet of the ble_monitor tests, other address"
+      },
+      {"from_ms": 10000, "every_ms": 2500, "count": 4, "data": "02010612161a18010b0a38c1a42d088a11f70a43210f", "origin": "derived"},
+      {"from_ms": 20000, "every_ms": 2500, "count": 4, "data": "02010612161a18010b0a38c1a430088111f60a43220f", "origin": "derived"},
+      {"from_ms": 30000, "every_ms": 2500, "count": 4, "data": "02010612161a18010b0a38c1a42f088311f60a43230f", "origin": "derived"},
+      {"from_ms": 40000, "every_ms": 2500, "count": 4, "data": "02010612161a18010b0a38c1a432087611f60a43240f", "origin": "derived"},
+      {"from_ms": 50000, "every_ms": 2500, "count": 4, "data": "02010612161a18010b0a38c1a435087211f50a43250f", "origin": "derived"},
+      {"from_ms": 60000, "every_ms": 2500, "count": 4, "data": "02010612161a18010b0a38c1a438086c11f50a43260f", "origin": "derived"},
+      {"from_ms": 70000, "every_ms": 2500, "count": 4, "data": "02010612161a18010b0a38c1a43c086411f50a43270f", "origin": "derived"},
+      {"from_ms": 80000, "every_ms": 2500, "count": 4, "data": "02010612161a18010b0a38c1a43b086711f50a43280f", "origin": "derived"},
+      {"from_ms": 90000, "every_ms": 2500, "count": 4, "data": "02010612161a18010b0a38c1a43f085911f50a43290f", "origin": "derived"},
+      {"from_ms": 100000, "every_ms": 2500, "count": 4, "data": "02010612161a18010b0a38c1a441085511f40a432a0f", "origin": "derived"},
+      {"from_ms": 110000, "every_ms": 2500, "count": 4, "data": "02010612161a18010b0a38c1a444084e11f40a432b0f", "origin": "derived"}
+     ],
+     "scan_response": "0b094154435f304130423031"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 0, "state": "good", "temperature": 20.91, "humidity": 44, "battery_mv": 2807, "battery_level": 67, "received": 1, "lost": 0},
+    {"at_ms": 9000, "state": "good", "temperature": 20.91, "humidity": 44, "battery_mv": 2807, "battery_level": 67, "received": 1, "lost": 0},
+    {"at_ms": 10000, "state": "good", "temperature": 20.93, "humidity": 44, "battery_mv": 2807, "battery_level": 67, "received": 2, "lost": 0},
+    {"at_ms": 60000, "state": "good", "temperature": 21.04, "humidity": 44, "battery_mv": 2805, "battery_level": 67, "received": 7, "lost": 0},
+    {"at_ms": 119000, "state": "good", "temperature": 21.16, "humidity": 44, "battery_mv": 2804, "battery_level": 67, "received": 12, "lost": 0}
+   ]
+  },
+  {
+   "id": "custom-no-flags-element-counter-wraps",
+   "what": "pvvx custom format of versions up to 4.1, or with AdFlags off: 19 bytes. The counter goes from 255 to 0 at 90 s",
+   "source": "[P12] tag v4.1; Theengs decoder tests",
+   "configured_address": "a4:c1:38:0a:0b:02",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:02",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {
+       "from_ms": 0,
+       "every_ms": 2500,
+       "count": 4,
+       "data": "12161a18020b0a38c1a4a9066911b60b58f70d",
+       "origin": "seen on the air",
+       "what": "other address"
+      },
+      {"from_ms": 10000, "every_ms": 2500, "count": 4, "data": "12161a18020b0a38c1a4a8066c11b60b58f80d", "origin": "derived"},
+      {"from_ms": 20000, "every_ms": 2500, "count": 4, "data": "12161a18020b0a38c1a4a6066d11b60b58f90d", "origin": "derived"},
+      {"from_ms": 30000, "every_ms": 2500, "count": 4, "data": "12161a18020b0a38c1a4a5066f11b50b58fa0d", "origin": "derived"},
+      {"from_ms": 40000, "every_ms": 2500, "count": 4, "data": "12161a18020b0a38c1a4a4067211b50b58fb0d", "origin": "derived"},
+      {"from_ms": 50000, "every_ms": 2500, "count": 4, "data": "12161a18020b0a38c1a4a2067611b50b58fc0d", "origin": "derived"},
+      {"from_ms": 60000, "every_ms": 2500, "count": 4, "data": "12161a18020b0a38c1a4a1067711b50b58fd0d", "origin": "derived"},
+      {"from_ms": 70000, "every_ms": 2500, "count": 4, "data": "12161a18020b0a38c1a49f067911b50b58fe0d", "origin": "derived"},
+      {"from_ms": 80000, "every_ms": 2500, "count": 4, "data": "12161a18020b0a38c1a49e067b11b40b58ff0d", "origin": "derived"},
+      {"from_ms": 90000, "every_ms": 2500, "count": 4, "data": "12161a18020b0a38c1a49c067e11b40b58000d", "origin": "derived"},
+      {"from_ms": 100000, "every_ms": 2500, "count": 4, "data": "12161a18020b0a38c1a49a068011b40b58010d", "origin": "derived"},
+      {"from_ms": 110000, "every_ms": 2500, "count": 4, "data": "12161a18020b0a38c1a499068311b40b58020d", "origin": "derived"}
+     ],
+     "scan_response": "0b094154435f304130423032"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 0, "state": "good", "temperature": 17.05, "humidity": 44, "battery_mv": 2998, "battery_level": 88, "received": 1, "lost": 0},
+    {"at_ms": 80000, "state": "good", "temperature": 16.94, "humidity": 44, "battery_mv": 2996, "battery_level": 88, "received": 9, "lost": 0},
+    {"at_ms": 90000, "state": "good", "temperature": 16.92, "humidity": 44, "battery_mv": 2996, "battery_level": 88, "received": 9, "lost": 0},
+    {"at_ms": 100000, "state": "good", "temperature": 16.9, "humidity": 44, "battery_mv": 2996, "battery_level": 88, "received": 10, "lost": 0},
+    {"at_ms": 119000, "state": "good", "temperature": 16.89, "humidity": 44, "battery_mv": 2996, "battery_level": 88, "received": 11, "lost": 0}
+   ]
+  },
+  {
+   "id": "custom-below-zero",
+   "what": "below 0 °C; the display shows L below -9.9 °C, the packets go on",
+   "source": "[P12] src/app.c; Theengs decoder tests",
+   "configured_address": "a4:c1:38:0a:0b:03",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:03",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {
+       "from_ms": 0,
+       "every_ms": 2500,
+       "count": 4,
+       "data": "12161a18030b0a38c1a462fdbd13470c64cc0f",
+       "origin": "seen on the air",
+       "what": "packet of the Theengs tests, other address"
+      },
+      {"from_ms": 10000, "every_ms": 2500, "count": 4, "data": "12161a18030b0a38c1a457fdc413470c64cd0f", "origin": "derived"},
+      {"from_ms": 20000, "every_ms": 2500, "count": 4, "data": "12161a18030b0a38c1a40cfcee134a0b62ce0f", "origin": "derived"},
+      {"from_ms": 30000, "every_ms": 2500, "count": 4, "data": "12161a18030b0a38c1a42df8be149d0925cf0f", "origin": "derived"}
+     ],
+     "scan_response": "0b094154435f304130423033"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 0, "state": "good", "temperature": -6.7, "humidity": 50, "battery_mv": 3143, "battery_level": 100, "received": 1, "lost": 0},
+    {"at_ms": 20000, "state": "good", "temperature": -10.12, "humidity": 51, "battery_mv": 2890, "battery_level": 98, "received": 3, "lost": 0},
+    {"at_ms": 30000, "state": "good", "temperature": -20.03, "humidity": 53, "battery_mv": 2461, "battery_level": 37, "received": 4, "lost": 0}
+   ]
+  },
+  {
+   "id": "custom-lost-packets",
+   "what": "bad reception: only what arrives is listed. Between 95 s and 205 s nothing arrives",
+   "source": "reports V01#2, pvvx #328",
+   "configured_address": "a4:c1:38:0a:0b:04",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:04",
+     "rssi": -93,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "data": "02010612161a18040b0a38c1a45c085c12860b64640f", "origin": "derived"},
+      {"from_ms": 2500, "data": "02010612161a18040b0a38c1a45c085c12860b64640f", "origin": "derived"},
+      {"from_ms": 5000, "data": "02010612161a18040b0a38c1a45c085c12860b64640f", "origin": "derived"},
+      {"from_ms": 7500, "data": "02010612161a18040b0a38c1a45c085c12860b64640f", "origin": "derived"},
+      {"from_ms": 12500, "data": "02010612161a18040b0a38c1a45d085c12860b64650f", "origin": "derived"},
+      {"from_ms": 25000, "data": "02010612161a18040b0a38c1a45e085c12860b64660f", "origin": "derived"},
+      {"from_ms": 30000, "data": "02010612161a18040b0a38c1a45f085c12860b64670f", "origin": "derived"},
+      {"from_ms": 37500, "data": "02010612161a18040b0a38c1a45f085c12860b64670f", "origin": "derived"},
+      {"from_ms": 60000, "data": "02010612161a18040b0a38c1a462085c12860b646a0f", "origin": "derived"},
+      {"from_ms": 77500, "data": "02010612161a18040b0a38c1a463085c12860b646b0f", "origin": "derived"},
+      {"from_ms": 80000, "data": "02010612161a18040b0a38c1a464085c12860b646c0f", "origin": "derived"},
+      {"from_ms": 82500, "data": "02010612161a18040b0a38c1a464085c12860b646c0f", "origin": "derived"},
+      {"from_ms": 92500, "data": "02010612161a18040b0a38c1a465085c12860b646d0f", "origin": "derived"},
+      {"from_ms": 95000, "data": "02010612161a18040b0a38c1a465085c12860b646d0f", "origin": "derived"},
+      {"from_ms": 205000, "every_ms": 2500, "count": 4, "data": "02010612161a18040b0a38c1a473085212850b64780f", "origin": "derived"},
+      {"from_ms": 215000, "every_ms": 2500, "count": 4, "data": "02010612161a18040b0a38c1a474085212850b64790f", "origin": "derived"}
+     ],
+     "scan_response": "0b094154435f304130423034"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 30000, "state": "good", "temperature": 21.43, "humidity": 47, "battery_mv": 2950, "battery_level": 100, "received": 4, "lost": 0},
+    {"at_ms": 60000, "state": "good", "temperature": 21.46, "humidity": 47, "battery_mv": 2950, "battery_level": 100, "received": 5, "lost": 2},
+    {"at_ms": 97500, "state": "good", "temperature": 21.49, "humidity": 47, "battery_mv": 2950, "battery_level": 100, "received": 8, "lost": 2},
+    {"at_ms": 185000, "state": "good", "temperature": 21.49, "humidity": 47, "battery_mv": 2950, "battery_level": 100, "received": 8, "lost": 2},
+    {"at_ms": 200000, "state": "failed", "temperature": 21.49, "humidity": 47, "battery_mv": 2950, "battery_level": 100, "received": 8, "lost": 2},
+    {"at_ms": 205000, "state": "good", "temperature": 21.63, "humidity": 46, "battery_mv": 2949, "battery_level": 100, "received": 9, "lost": 12},
+    {"at_ms": 215000, "state": "good", "temperature": 21.64, "humidity": 46, "battery_mv": 2949, "battery_level": 100, "received": 10, "lost": 12}
+   ]
+  },
+  {
+   "id": "custom-battery-nearly-empty",
+   "what": "below 2.0 V the thermometer sleeps for 2 minutes (3 minutes in newer versions), starts again if the battery has recovered to 2.2 V, counter from 1",
+   "source": "[P12] tag v4.6: src/app.c, src/ble.c, src/custom_beacon.c (check_battery, low_vbat)",
+   "configured_address": "a4:c1:38:0a:0b:05",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:05",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 2500, "count": 4, "data": "02010612161a18050b0a38c1a4da078813b00803320f", "origin": "derived"},
+      {"from_ms": 10000, "every_ms": 2500, "count": 4, "data": "02010612161a18050b0a38c1a4da078813a80802330f", "origin": "derived"},
+      {"from_ms": 20000, "every_ms": 2500, "count": 4, "data": "02010612161a18050b0a38c1a4da0788139d0800340f", "origin": "derived"},
+      {"from_ms": 30000, "every_ms": 2500, "count": 4, "data": "02010612161a18050b0a38c1a4da078813660800350f", "origin": "derived"},
+      {"from_ms": 40000, "every_ms": 2500, "count": 4, "data": "02010612161a18050b0a38c1a4da0788132a0800360f", "origin": "derived"},
+      {"from_ms": 50000, "every_ms": 2500, "count": 4, "data": "02010612161a18050b0a38c1a4da078813ee0700370f", "origin": "derived"},
+      {"from_ms": 180000, "every_ms": 2500, "count": 4, "data": "02010612161a18050b0a38c1a4d2079213a20801010f", "origin": "derived"},
+      {"from_ms": 190000, "every_ms": 2500, "count": 4, "data": "02010612161a18050b0a38c1a4d2079213480800020f", "origin": "derived"},
+      {"from_ms": 200000, "every_ms": 2500, "count": 4, "data": "02010612161a18050b0a38c1a4d2079213f80700030f", "origin": "derived"},
+      {"from_ms": 330000, "every_ms": 2500, "count": 4, "data": "02010612161a18050b0a38c1a4cc0792139c0800010f", "origin": "derived"},
+      {"from_ms": 340000, "every_ms": 2500, "count": 4, "data": "02010612161a18050b0a38c1a4cc079213340800020f", "origin": "derived"}
+     ],
+     "scan_response": "0b094154435f304130423035"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 0, "state": "good", "temperature": 20.1, "humidity": 50, "battery_mv": 2224, "battery_level": 3, "received": 1, "lost": 0},
+    {"at_ms": 59000, "state": "good", "temperature": 20.1, "humidity": 50, "battery_mv": 2030, "battery_level": 0, "received": 6, "lost": 0},
+    {"at_ms": 147000, "state": "good", "temperature": 20.1, "humidity": 50, "battery_mv": 2030, "battery_level": 0, "received": 6, "lost": 0},
+    {"at_ms": 148000, "state": "failed", "temperature": 20.1, "humidity": 50, "battery_mv": 2030, "battery_level": 0, "received": 6, "lost": 0},
+    {"at_ms": 180000, "state": "good", "temperature": 20.02, "humidity": 50, "battery_mv": 2210, "battery_level": 1, "received": 6, "lost": 0},
+    {"at_ms": 209000, "state": "good", "temperature": 20.02, "humidity": 50, "battery_mv": 2040, "battery_level": 0, "received": 8, "lost": 0},
+    {"at_ms": 297000, "state": "good", "temperature": 20.02, "humidity": 50, "battery_mv": 2040, "battery_level": 0, "received": 8, "lost": 0},
+    {"at_ms": 298000, "state": "failed", "temperature": 20.02, "humidity": 50, "battery_mv": 2040, "battery_level": 0, "received": 8, "lost": 0},
+    {"at_ms": 330000, "state": "good", "temperature": 19.96, "humidity": 50, "battery_mv": 2204, "battery_level": 0, "received": 8, "lost": 0}
+   ]
+  },
+  {
+   "id": "custom-restart-settings-kept",
+   "what": "battery taken out and put back: 15 s of silence, counter from 1",
+   "source": "[P12] tag v4.6: src/app.c, src/ble.c, src/custom_beacon.c",
+   "configured_address": "a4:c1:38:0a:0b:06",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:06",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 2500, "count": 4, "data": "02010612161a18060b0a38c1a40208c012360b5fc80f", "origin": "derived"},
+      {"from_ms": 10000, "every_ms": 2500, "count": 4, "data": "02010612161a18060b0a38c1a40408c012360b5fc90f", "origin": "derived"},
+      {"from_ms": 20000, "every_ms": 2500, "count": 4, "data": "02010612161a18060b0a38c1a40508c012360b5fca0f", "origin": "derived"},
+      {"from_ms": 45000, "every_ms": 2500, "count": 4, "data": "02010612161a18060b0a38c1a40108d412c20b64010f", "origin": "derived"},
+      {"from_ms": 55000, "every_ms": 2500, "count": 4, "data": "02010612161a18060b0a38c1a40208cf12c00b64020f", "origin": "derived"},
+      {"from_ms": 65000, "every_ms": 2500, "count": 4, "data": "02010612161a18060b0a38c1a40308ca12c00b64030f", "origin": "derived"}
+     ],
+     "scan_response": "0b094154435f304130423036"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 29000, "state": "good", "temperature": 20.53, "humidity": 48, "battery_mv": 2870, "battery_level": 95, "received": 3, "lost": 0},
+    {"at_ms": 45000, "state": "good", "temperature": 20.49, "humidity": 48, "battery_mv": 3010, "battery_level": 100, "received": 3, "lost": 0},
+    {"at_ms": 55000, "state": "good", "temperature": 20.5, "humidity": 48, "battery_mv": 3008, "battery_level": 100, "received": 4, "lost": 0},
+    {"at_ms": 74000, "state": "good", "temperature": 20.51, "humidity": 48, "battery_mv": 3008, "battery_level": 100, "received": 5, "lost": 0}
+   ]
+  },
+  {
+   "id": "settings-lost-with-the-battery",
+   "what": "the battery ran empty and was replaced: all settings are gone, the format is BTHome from now on",
+   "source": "[P12] src/app.c (def_cfg), reports pvvx #585, V01#8",
+   "configured_address": "a4:c1:38:0a:0b:07",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:07",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 2500, "count": 4, "data": "02010612161a18070b0a38c1a4db0788133908004d0f", "origin": "derived"},
+      {"from_ms": 10000, "every_ms": 2500, "count": 4, "data": "02010612161a18070b0a38c1a4da0788132008004e0f", "origin": "derived"},
+      {"from_ms": 20000, "every_ms": 2500, "count": 4, "data": "02010612161a18070b0a38c1a4da0788130d08004f0f", "origin": "derived"},
+      {
+       "from_ms": 100000,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060e16d2fc400001016402d60703a613",
+       "origin": "from the firmware's source",
+       "what": "temperature, humidity, battery %"
+      },
+      {
+       "from_ms": 102500,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060b16d2fc4000010cc40b1000",
+       "origin": "from the firmware's source",
+       "what": "voltage and switch, no temperature"
+      },
+      {
+       "from_ms": 110000,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060e16d2fc400002016402d70703a413",
+       "origin": "from the firmware's source",
+       "what": "temperature, humidity, battery %"
+      },
+      {
+       "from_ms": 112500,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060b16d2fc4000020cc20b1000",
+       "origin": "from the firmware's source",
+       "what": "voltage and switch, no temperature"
+      },
+      {
+       "from_ms": 120000,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060e16d2fc400003016402d907039d13",
+       "origin": "from the firmware's source",
+       "what": "temperature, humidity, battery %"
+      },
+      {
+       "from_ms": 122500,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060b16d2fc4000030cc20b1000",
+       "origin": "from the firmware's source",
+       "what": "voltage and switch, no temperature"
+      }
+     ],
+     "scan_response": "0b094154435f304130423037"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 29000, "state": "good", "temperature": 20.1, "humidity": 50, "battery_mv": 2061, "battery_level": 0, "received": 3, "lost": 0},
+    {"at_ms": 100000, "state": "good", "temperature": 20.1, "humidity": 50, "battery_mv": 2061, "battery_level": 0, "received": 3, "lost": 0},
+    {"at_ms": 117000, "state": "good", "temperature": 20.1, "humidity": 50, "battery_mv": 2061, "battery_level": 0, "received": 3, "lost": 0},
+    {"at_ms": 129000, "state": "good", "temperature": 20.1, "humidity": 50, "battery_mv": 2061, "battery_level": 0, "received": 3, "lost": 0},
+    {"at_ms": 179000, "state": "failed", "temperature": 20.1, "humidity": 50, "battery_mv": 2061, "battery_level": 0, "received": 3, "lost": 0}
+   ]
+  },
+  {
+   "id": "bthome-new",
+   "what": "freshly flashed pvvx 4.7 or newer (default BTHome v2): temperature and voltage packets in turn, both with the same counter",
+   "source": "[P12] src/bthome_beacon.c, commit 1ba0980; first temperature and humidity from the Theengs tests",
+   "configured_address": "a4:c1:38:0a:0b:08",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:08",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {
+       "from_ms": 0,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060e16d2fc4000010164021f0803141c",
+       "origin": "from the firmware's source",
+       "what": "temperature, humidity, battery %"
+      },
+      {
+       "from_ms": 2500,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060b16d2fc4000010cc20b1000",
+       "origin": "from the firmware's source",
+       "what": "voltage and switch, no temperature"
+      },
+      {
+       "from_ms": 10000,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060e16d2fc4000020164022108030c1c",
+       "origin": "from the firmware's source",
+       "what": "temperature, humidity, battery %"
+      },
+      {
+       "from_ms": 12500,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060b16d2fc4000020cc20b1000",
+       "origin": "from the firmware's source",
+       "what": "voltage and switch, no temperature"
+      },
+      {
+       "from_ms": 20000,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060e16d2fc400003016402240803041c",
+       "origin": "from the firmware's source",
+       "what": "temperature, humidity, battery %"
+      },
+      {
+       "from_ms": 22500,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060b16d2fc4000030cc10b1000",
+       "origin": "from the firmware's source",
+       "what": "voltage and switch, no temperature"
+      },
+      {
+       "from_ms": 30000,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060e16d2fc400004016402250803021c",
+       "origin": "from the firmware's source",
+       "what": "temperature, humidity, battery %"
+      },
+      {
+       "from_ms": 32500,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060b16d2fc4000040cc10b1000",
+       "origin": "from the firmware's source",
+       "what": "voltage and switch, no temperature"
+      }
+     ],
+     "scan_response": "0b094154435f304130423038"
+    }
+   ],
+   "expected_original": [{"at_ms": 0, "state": "not ready"}, {"at_ms": 39000, "state": "not ready"}]
+  },
+  {
+   "id": "atc1441",
+   "what": "the older firmware by atc1441, or pvvx set to that format: 17 bytes, 0.1 °C, new data every 60 s",
+   "source": "[P13] ble.c, app.c, app_config.h; ble_monitor tests",
+   "configured_address": "a4:c1:38:0a:0b:09",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:09",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 1875, "count": 32, "data": "10161a18a4c1380a0b0900a22f5f0bf819", "origin": "seen on the air"},
+      {"from_ms": 60000, "every_ms": 1875, "count": 32, "data": "10161a18a4c1380a0b0900a32f5f0bf81a", "origin": "derived"}
+     ],
+     "scan_response": "0b094154435f304130423039"
+    }
+   ],
+   "expected_original": [{"at_ms": 0, "state": "not ready"}, {"at_ms": 119000, "state": "not ready"}]
+  },
+  {
+   "id": "encrypted",
+   "what": "encryption switched on: custom format, atc1441 format, BTHome (address, key and packets of the pvvx test code)",
+   "source": "[P12] tests, see ble-thermometers.md 5 and 6.2",
+   "configured_address": "a4:c1:38:aa:bb:cc",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:aa:bb:cc",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 2500, "count": 4, "data": "0201060e161a18bd86c53ffab900c1515859", "origin": "from the firmware's source"},
+      {"from_ms": 10000, "every_ms": 2500, "count": 4, "data": "0201060b161a18bde9b75db856f303", "origin": "from the firmware's source"},
+      {
+       "from_ms": 20000,
+       "every_ms": 2500,
+       "count": 4,
+       "data": "0201061416d2fc4195b0efda789dd953b02600009341626f",
+       "origin": "from the firmware's source"
+      }
+     ]
+    }
+   ],
+   "expected_original": [{"at_ms": 0, "state": "not ready"}, {"at_ms": 29000, "state": "not ready"}]
+  },
+  {
+   "id": "all-formats-in-turn",
+   "what": "pvvx up to 3.1 with its default \"all\": each packet in the next format (atc1441, custom, Xiaomi, Xiaomi)",
+   "source": "[P12] tag v3.1: src/ble.c set_adv_data",
+   "configured_address": "a4:c1:38:0a:0b:0b",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:0b",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "data": "10161a18a4c1380a0b0b00d52d5f0b9005", "origin": "from the firmware's source"},
+      {"from_ms": 2500, "data": "12161a180b0b0a38c1a452089411900b64050f", "origin": "from the firmware's source"},
+      {"from_ms": 5000, "every_ms": 2500, "count": 2, "data": "151695fe50305b05050b0b0a38c1a40d1004d500c201", "origin": "from the firmware's source"},
+      {"from_ms": 10000, "data": "10161a18a4c1380a0b0b00d52c5f0b9006", "origin": "from the firmware's source"},
+      {"from_ms": 12500, "data": "12161a180b0b0a38c1a453089211900b64060f", "origin": "from the firmware's source"},
+      {"from_ms": 15000, "every_ms": 2500, "count": 2, "data": "151695fe50305b05060b0b0a38c1a40d1004d500c101", "origin": "from the firmware's source"},
+      {"from_ms": 20000, "data": "10161a18a4c1380a0b0b00d52c5e0b8f07", "origin": "from the firmware's source"},
+      {"from_ms": 22500, "data": "12161a180b0b0a38c1a455088a118f0b64070f", "origin": "from the firmware's source"},
+      {"from_ms": 25000, "every_ms": 2500, "count": 2, "data": "151695fe50305b05070b0b0a38c1a40d1004d500c101", "origin": "from the firmware's source"}
+     ],
+     "scan_response": "0b094154435f304130423042"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 0, "state": "not ready"},
+    {"at_ms": 2500, "state": "good", "temperature": 21.3, "humidity": 45, "battery_mv": 2960, "battery_level": 100, "received": 1, "lost": 0},
+    {"at_ms": 29000, "state": "good", "temperature": 21.33, "humidity": 44, "battery_mv": 2959, "battery_level": 100, "received": 3, "lost": 0}
+   ]
+  },
+  {
+   "id": "long-range",
+   "what": "custom format with LongRange on: extended advertising on the coded PHY, invisible to an ordinary scan",
+   "source": "[P12] src/ble.c (BLE_EXT_ADV)",
+   "configured_address": "a4:c1:38:0a:0b:0c",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:0c",
+     "rssi": -62,
+     "pdu": "ADV_EXT_IND",
+     "phy": "coded",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 2500, "count": 4, "data": "02010612161a180c0b0a38c1a42b089011f70a56090f", "origin": "from the firmware's source"},
+      {"from_ms": 10000, "every_ms": 2500, "count": 4, "data": "02010612161a180c0b0a38c1a42d088a11f70a560a0f", "origin": "from the firmware's source"},
+      {"from_ms": 20000, "every_ms": 2500, "count": 4, "data": "02010612161a180c0b0a38c1a430088111f60a560b0f", "origin": "from the firmware's source"}
+     ]
+    }
+   ],
+   "expected_original": [{"at_ms": 0, "state": "not ready"}, {"at_ms": 29000, "state": "not ready"}],
+   "note": "An ordinary radio does not report these packets. If the test radio cannot act so, leave the case out."
+  },
+  {
+   "id": "frozen-value",
+   "what": "pvvx up to 4.7 (4.6 is recommended by the vendor) with a dead sensor chip: the last packet is repeated for ever",
+   "source": "[P12] tag v4.6: src/app.c, src/ble.c, src/custom_beacon.c (app_advertise_prepare_handler, WakeupLowPowerCb)",
+   "configured_address": "a4:c1:38:0a:0b:0d",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:0d",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 2500, "count": 4, "data": "02010612161a180d0b0a38c1a458075014540b641e0f", "origin": "derived"},
+      {"from_ms": 10000, "every_ms": 2500, "count": 4, "data": "02010612161a180d0b0a38c1a456075014540b641f0f", "origin": "derived"},
+      {
+       "from_ms": 20000,
+       "every_ms": 2500,
+       "count": 232,
+       "data": "02010612161a180d0b0a38c1a455075014540b64200f",
+       "origin": "from the firmware's source",
+       "what": "the sensor chip no longer answers: the last value and counter for ever"
+      }
+     ],
+     "scan_response": "0b094154435f304130423044"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 20000, "state": "good", "temperature": 18.77, "humidity": 52, "battery_mv": 2900, "battery_level": 100, "received": 3, "lost": 0},
+    {"at_ms": 200000, "state": "good", "temperature": 18.77, "humidity": 52, "battery_mv": 2900, "battery_level": 100, "received": 3, "lost": 0},
+    {"at_ms": 597500, "state": "good", "temperature": 18.77, "humidity": 52, "battery_mv": 2900, "battery_level": 100, "received": 3, "lost": 0}
+   ],
+   "note": "The original goes on using the old value for heating. This is the case for a counter that stands still."
+  },
+  {
+   "id": "zero-from-the-start",
+   "what": "the same versions if the chip has not answered since the start: 0.00 °C, 0 %, the counter stays 1",
+   "source": "[P12] tag v4.6: src/app.c, src/ble.c, src/custom_beacon.c",
+   "configured_address": "a4:c1:38:0a:0b:0e",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:0e",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [{"from_ms": 0, "every_ms": 2500, "count": 40, "data": "02010612161a180e0b0a38c1a400000000ab0b64010f", "origin": "derived"}],
+     "scan_response": "0b094154435f304130423045"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 0, "state": "good", "temperature": 0.0, "humidity": 0, "battery_mv": 2987, "battery_level": 100, "received": 1, "lost": 0},
+    {"at_ms": 97500, "state": "good", "temperature": 0.0, "humidity": 0, "battery_mv": 2987, "battery_level": 100, "received": 1, "lost": 0}
+   ],
+   "note": "The original takes it for 0 °C."
+  },
+  {
+   "id": "sensor-dead-name-only",
+   "what": "pvvx 4.8 or newer with a dead sensor chip: packets without a value",
+   "source": "[P12] tag v4.8: src/ble.c",
+   "configured_address": "a4:c1:38:0a:0b:0f",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:0f",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 2500, "count": 4, "data": "02010612161a180f0b0a38c1a458075014540b641e0f", "origin": "derived"},
+      {"from_ms": 10000, "every_ms": 2500, "count": 4, "data": "02010612161a180f0b0a38c1a456075014540b641f0f", "origin": "derived"},
+      {"from_ms": 20000, "every_ms": 2500, "count": 4, "data": "02010612161a180f0b0a38c1a455075014540b64200f", "origin": "derived"},
+      {
+       "from_ms": 30000,
+       "every_ms": 2500,
+       "count": 60,
+       "data": "0201060b094154435f304130423046",
+       "origin": "from the firmware's source",
+       "what": "the sensor chip no longer answers: only the name"
+      }
+     ],
+     "scan_response": "0b094154435f304130423046"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 29000, "state": "good", "temperature": 18.77, "humidity": 52, "battery_mv": 2900, "battery_level": 100, "received": 3, "lost": 0},
+    {"at_ms": 117000, "state": "good", "temperature": 18.77, "humidity": 52, "battery_mv": 2900, "battery_level": 100, "received": 3, "lost": 0},
+    {"at_ms": 118000, "state": "good", "temperature": 18.77, "humidity": 52, "battery_mv": 2900, "battery_level": 100, "received": 3, "lost": 0},
+    {"at_ms": 177500, "state": "failed", "temperature": 18.77, "humidity": 52, "battery_mv": 2900, "battery_level": 100, "received": 3, "lost": 0}
+   ]
+  },
+  {
+   "id": "damaged",
+   "what": "broken packets. A real radio drops these by their checksum, so this tests the parser; single wrong values have been reported by users",
+   "source": "pvvx #317, #442",
+   "configured_address": "a4:c1:38:0a:0b:10",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:10",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "data": "12161a18100b0a38c1a46608c012540b643c0f", "origin": "derived"},
+      {"from_ms": 2500, "data": "12161a18100b0a38c1a46608", "origin": "derived", "what": "cut off"},
+      {"from_ms": 5000, "data": "13161a18100b0a38c1a46608c012540b643d0f", "origin": "derived", "what": "length too large"},
+      {"from_ms": 7500, "data": "11161a18100b0a38c1a46608c012540b643d0f", "origin": "derived", "what": "length too small"},
+      {"from_ms": 10000, "data": "", "origin": "derived", "what": "empty"},
+      {"from_ms": 12500, "data": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "origin": "derived", "what": "only ff"},
+      {"from_ms": 15000, "data": "00000000000000000000000000000000000000000000000000000000000000", "origin": "derived", "what": "only zeros"},
+      {"from_ms": 17500, "data": "12161a18100b0a38c1a46608c012540b643d0f00", "origin": "derived", "what": "one byte more at the end"},
+      {
+       "from_ms": 20000,
+       "data": "12161a18100b0a38c1a46cee0000540b643e0f",
+       "origin": "derived",
+       "what": "wrong single value -45.00 °C in a correct packet"
+      },
+      {"from_ms": 30000, "data": "12161a18100b0a38c1a46708c012540b643f0f", "origin": "derived"}
+     ]
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 0, "state": "good", "temperature": 21.5, "humidity": 48, "battery_mv": 2900, "battery_level": 100, "received": 1, "lost": 0},
+    {"at_ms": 15000, "state": "good", "temperature": 21.5, "humidity": 48, "battery_mv": 2900, "battery_level": 100, "received": 1, "lost": 0},
+    {"at_ms": 17500, "state": "good", "temperature": 21.5, "humidity": 48, "battery_mv": 2900, "battery_level": 100, "received": 2, "lost": 0},
+    {"at_ms": 20000, "state": "good", "temperature": -45.0, "humidity": 0, "battery_mv": 2900, "battery_level": 100, "received": 3, "lost": 0},
+    {"at_ms": 30000, "state": "good", "temperature": 21.51, "humidity": 48, "battery_mv": 2900, "battery_level": 100, "received": 4, "lost": 0}
+   ]
+  },
+  {
+   "id": "custom-slowest-setting",
+   "what": "the slowest setting allowed: a packet every 10 s, a new value every 250 s. The counter stands still for 250 s without a fault",
+   "source": "[P12] src/app.c (test_config)",
+   "configured_address": "a4:c1:38:0a:0b:11",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:11",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 10000, "count": 25, "data": "02010612161a18110b0a38c1a4c6078813860b64070f", "origin": "from the firmware's source"},
+      {
+       "from_ms": 250000,
+       "every_ms": 10000,
+       "count": 25,
+       "data": "02010612161a18110b0a38c1a4d0078813860b64080f",
+       "origin": "from the firmware's source"
+      },
+      {
+       "from_ms": 500000,
+       "every_ms": 10000,
+       "count": 25,
+       "data": "02010612161a18110b0a38c1a4da078813860b64090f",
+       "origin": "from the firmware's source"
+      }
+     ],
+     "scan_response": "0b094154435f304130423131"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 240000, "state": "good", "temperature": 19.9, "humidity": 50, "battery_mv": 2950, "battery_level": 100, "received": 1, "lost": 0},
+    {"at_ms": 250000, "state": "good", "temperature": 20.0, "humidity": 50, "battery_mv": 2950, "battery_level": 100, "received": 2, "lost": 0},
+    {"at_ms": 740000, "state": "good", "temperature": 20.1, "humidity": 50, "battery_mv": 2950, "battery_level": 100, "received": 3, "lost": 0}
+   ]
+  },
+  {
+   "id": "two-thermometers",
+   "what": "the chosen thermometer, a neighbour with the same format and one with BTHome",
+   "source": "derived",
+   "configured_address": "a4:c1:38:0a:0b:12",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:12",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 2500, "count": 4, "data": "02010612161a18120b0a38c1a434088813540b640a0f", "origin": "derived"},
+      {"from_ms": 10000, "every_ms": 2500, "count": 4, "data": "02010612161a18120b0a38c1a435088813540b640b0f", "origin": "derived"},
+      {"from_ms": 20000, "every_ms": 2500, "count": 4, "data": "02010612161a18120b0a38c1a436088813540b640c0f", "origin": "derived"}
+     ],
+     "scan_response": "0b094154435f304130423132"
+    },
+    {
+     "address": "a4:c1:38:0a:0b:13",
+     "rssi": -48,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 700, "every_ms": 2500, "count": 4, "data": "02010612161a18130b0a38c1a4dc056419b80b64c80f", "origin": "derived"},
+      {"from_ms": 10700, "every_ms": 2500, "count": 4, "data": "02010612161a18130b0a38c1a4db056419b80b64c90f", "origin": "derived"},
+      {"from_ms": 20700, "every_ms": 2500, "count": 4, "data": "02010612161a18130b0a38c1a4da056419b80b64ca0f", "origin": "derived"}
+     ],
+     "scan_response": "0b094154435f304130423133"
+    },
+    {
+     "address": "a4:c1:38:0a:0b:14",
+     "rssi": -55,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {
+       "from_ms": 1400,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060e16d2fc40005a014b025a0a03b80b",
+       "origin": "from the firmware's source",
+       "what": "temperature, humidity, battery %"
+      },
+      {
+       "from_ms": 3900,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060b16d2fc40005a0cf00a1000",
+       "origin": "from the firmware's source",
+       "what": "voltage and switch, no temperature"
+      },
+      {
+       "from_ms": 11400,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060e16d2fc40005b014b025a0a03b80b",
+       "origin": "from the firmware's source",
+       "what": "temperature, humidity, battery %"
+      },
+      {
+       "from_ms": 13900,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060b16d2fc40005b0cf00a1000",
+       "origin": "from the firmware's source",
+       "what": "voltage and switch, no temperature"
+      },
+      {
+       "from_ms": 21400,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060e16d2fc40005c014b025a0a03b80b",
+       "origin": "from the firmware's source",
+       "what": "temperature, humidity, battery %"
+      },
+      {
+       "from_ms": 23900,
+       "every_ms": 5000,
+       "count": 2,
+       "data": "0201060b16d2fc40005c0cf00a1000",
+       "origin": "from the firmware's source",
+       "what": "voltage and switch, no temperature"
+      }
+     ],
+     "scan_response": "0b094154435f304130423134"
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 1400, "state": "good", "temperature": 21.0, "humidity": 50, "battery_mv": 2900, "battery_level": 100, "received": 1, "lost": 0},
+    {"at_ms": 11000, "state": "good", "temperature": 21.01, "humidity": 50, "battery_mv": 2900, "battery_level": 100, "received": 2, "lost": 0},
+    {"at_ms": 29900, "state": "good", "temperature": 21.02, "humidity": 50, "battery_mv": 2900, "battery_level": 100, "received": 3, "lost": 0}
+   ]
+  },
+  {
+   "id": "repeater",
+   "what": "the vendor's ble-repeater: it sends each new value under the thermometer's address for 1.5 s, with 1 in place of the address bytes in the data",
+   "source": "https://github.com/diyless/ble-repeater commit 5ace28a",
+   "configured_address": "a4:c1:38:0a:0b:15",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:15",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 2500, "count": 4, "data": "12161a18150b0a38c1a4a4083011480b62290f", "origin": "derived"},
+      {
+       "from_ms": 700,
+       "every_ms": 190,
+       "count": 5,
+       "data": "12161a18150b0a010101a4083011480b622901",
+       "origin": "from the firmware's source",
+       "what": "from the repeater"
+      },
+      {
+       "from_ms": 1800,
+       "every_ms": 50,
+       "count": 10,
+       "data": "12161a18150b0a010101a4083011480b622901",
+       "origin": "from the firmware's source",
+       "what": "from the repeater"
+      },
+      {
+       "from_ms": 10700,
+       "every_ms": 190,
+       "count": 5,
+       "data": "12161a18150b0a010101a6083011480b622a01",
+       "origin": "from the firmware's source",
+       "what": "from the repeater, own packet not received"
+      },
+      {
+       "from_ms": 11800,
+       "every_ms": 50,
+       "count": 10,
+       "data": "12161a18150b0a010101a6083011480b622a01",
+       "origin": "from the firmware's source",
+       "what": "from the repeater"
+      }
+     ]
+    }
+   ],
+   "expected_original": [
+    {"at_ms": 0, "state": "good", "temperature": 22.12, "humidity": 44, "battery_mv": 2888, "battery_level": 98, "received": 1, "lost": 0},
+    {"at_ms": 2300, "state": "good", "temperature": 22.12, "humidity": 44, "battery_mv": 2888, "battery_level": 98, "received": 1, "lost": 0},
+    {"at_ms": 12300, "state": "good", "temperature": 22.14, "humidity": 44, "battery_mv": 2888, "battery_level": 98, "received": 2, "lost": 0}
+   ]
+  },
+  {
+   "id": "stock-new",
+   "what": "stock firmware, never added to the Xiaomi app: always the same 21 bytes; the value comes by connection without a key",
+   "source": "packets and values published by users, see bluetooth-thermometers.md",
+   "configured_address": "a4:c1:38:0a:0b:16",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:16",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "connection": {
+      "service": "ebe0ccb0-7a0a-4b0c-8a1a-6ff2997da3a6",
+      "characteristic": "ebe0ccc1-7a0a-4b0c-8a1a-6ff2997da3a6",
+      "properties": ["read", "notify"],
+      "reads": [
+       {
+        "value": "59092b9a0a",
+        "origin": "seen on the air",
+        "expected_original": {"accepted": true, "next_read_in_ms": 120000, "temperature": 23.93, "humidity": 43, "battery_mv": 2714, "battery_level": 57}
+       },
+       {
+        "value": "36092af60b",
+        "origin": "seen on the air",
+        "expected_original": {"accepted": true, "next_read_in_ms": 120000, "temperature": 23.58, "humidity": 42, "battery_mv": 3062, "battery_level": 95}
+       },
+       {
+        "value": "35092af60b",
+        "origin": "seen on the air",
+        "expected_original": {"accepted": true, "next_read_in_ms": 120000, "temperature": 23.57, "humidity": 42, "battery_mv": 3062, "battery_level": 95}
+       },
+       {
+        "value": "33092af60b",
+        "origin": "seen on the air",
+        "expected_original": {"accepted": true, "next_read_in_ms": 120000, "temperature": 23.55, "humidity": 42, "battery_mv": 3062, "battery_level": 95}
+       },
+       {
+        "value": "06091f150c",
+        "origin": "seen on the air",
+        "expected_original": {"accepted": true, "next_read_in_ms": 120000, "temperature": 23.1, "humidity": 31, "battery_mv": 3093, "battery_level": 99}
+       }
+      ]
+     },
+     "advertising": [{"from_ms": 0, "every_ms": 1700, "count": 360, "data": "020106111695fe30585b0501160b0a38c1a4280100", "origin": "seen on the air"}],
+     "scan_response": "0b094c5957534430334d4d43"
+    }
+   ],
+   "expected_original": [{"at_ms": 0, "state": "not ready", "connected_mode": true}],
+   "note": "one packet is enough: the original connects, reads once, disconnects and reads again after 120 s (specs/05b-sensors.md, 7.5). While connected the thermometer sends no packets."
+  },
+  {
+   "id": "stock-odd-values",
+   "what": "stock firmware, unusual answers to the read",
+   "source": "three zeros: GATT dump of 2020-04, see bluetooth-thermometers.md",
+   "configured_address": "a4:c1:38:0a:0b:17",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:17",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "connection": {
+      "service": "ebe0ccb0-7a0a-4b0c-8a1a-6ff2997da3a6",
+      "characteristic": "ebe0ccc1-7a0a-4b0c-8a1a-6ff2997da3a6",
+      "properties": ["read", "notify"],
+      "reads": [
+       {
+        "value": "000000",
+        "origin": "seen on the air",
+        "what": "three zeros: too short",
+        "expected_original": {"accepted": false, "next_read_in_ms": 2000}
+       },
+       {
+        "value": "0000000000",
+        "origin": "derived",
+        "what": "five zeros: taken for 0 °C with an empty battery",
+        "expected_original": {"accepted": true, "next_read_in_ms": 120000, "temperature": 0.0, "humidity": 0, "battery_mv": 0, "battery_level": 0}
+       },
+       {"value": "", "origin": "derived", "what": "empty", "expected_original": {"accepted": false, "next_read_in_ms": 2000}},
+       {
+        "value": "92fe2b9a0a",
+        "origin": "derived",
+        "what": "below zero",
+        "expected_original": {"accepted": true, "next_read_in_ms": 120000, "temperature": -3.66, "humidity": 43, "battery_mv": 2714, "battery_level": 57}
+       },
+       {
+        "value": "59092b9a0a",
+        "origin": "seen on the air",
+        "expected_original": {"accepted": true, "next_read_in_ms": 120000, "temperature": 23.93, "humidity": 43, "battery_mv": 2714, "battery_level": 57}
+       }
+      ]
+     },
+     "advertising": [{"from_ms": 0, "every_ms": 1700, "count": 360, "data": "020106111695fe30585b0501170b0a38c1a4280100", "origin": "seen on the air"}],
+     "scan_response": "0b094c5957534430334d4d43"
+    }
+   ],
+   "expected_original": [{"at_ms": 0, "state": "not ready", "connected_mode": true}],
+   "note": "one packet is enough: the original connects, reads once, disconnects and reads again after 120 s (specs/05b-sensors.md, 7.5). While connected the thermometer sends no packets."
+  },
+  {
+   "id": "stock-connection-fails",
+   "what": "stock firmware, the connection fails in every way",
+   "source": "specs/05b-sensors.md, 7.5; https://github.com/LarsArtmann/SystemNix docs/services/home-assistant.md (a connection is accepted only now and then)",
+   "configured_address": "a4:c1:38:0a:0b:18",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:18",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "connection": {
+      "service": "ebe0ccb0-7a0a-4b0c-8a1a-6ff2997da3a6",
+      "characteristic": "ebe0ccc1-7a0a-4b0c-8a1a-6ff2997da3a6",
+      "properties": ["read", "notify"],
+      "attempts": [
+       "no answer to the connection request",
+       "connection lost before the service is found",
+       "service missing",
+       "characteristic missing",
+       "no answer to the read",
+       "connection lost during the read",
+       "value 59092b9a0a"
+      ],
+      "origin": "derived"
+     },
+     "advertising": [{"from_ms": 0, "every_ms": 1700, "count": 360, "data": "020106111695fe30585b0501180b0a38c1a4280100", "origin": "seen on the air"}],
+     "scan_response": "0b094c5957534430334d4d43"
+    }
+   ],
+   "expected_original": [{"at_ms": 0, "state": "not ready", "connected_mode": true}],
+   "note": "The original tries again after 2 s, or 5 s once a value exists; 0.5 s more if a connection was open."
+  },
+  {
+   "id": "stock-added-to-the-app",
+   "what": "stock firmware after it was added to the Xiaomi app: 19 bytes without a value, sometimes 30 bytes encrypted. The name comes only as scan response",
+   "source": "Magalex2x14/LYWSD03MMC-info commit 62f7bf99; Home Assistant and xiaomi-ble tests; the times are shortened, really about 10 minutes",
+   "configured_address": "a4:c1:38:0a:0b:19",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:19",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "advertising": [
+      {"from_ms": 0, "every_ms": 1700, "count": 34, "data": "0201060f1695fe30585b05bf190b0a38c1a408", "origin": "seen on the air", "what": "no value"},
+      {
+       "from_ms": 58000,
+       "every_ms": 100,
+       "count": 20,
+       "data": "0201061a1695fe58585b05c0190b0a38c1a495ef58763c26000097e2abb5",
+       "origin": "seen on the air",
+       "what": "encrypted value, sent as a quick burst"
+      },
+      {
+       "from_ms": 60000,
+       "every_ms": 1700,
+       "count": 34,
+       "data": "0201060f1695fe30585b05c1190b0a38c1a408",
+       "origin": "seen on the air",
+       "what": "no value"
+      },
+      {
+       "from_ms": 118000,
+       "every_ms": 100,
+       "count": 20,
+       "data": "0201061a1695fe58585b05c2190b0a38c1a495ef58763c26000097e2abb5",
+       "origin": "seen on the air",
+       "what": "encrypted value, sent as a quick burst"
+      }
+     ],
+     "scan_response": "0b094c5957534430334d4d43"
+    }
+   ],
+   "expected_original": [{"at_ms": 0, "state": "not ready"}, {"at_ms": 119000, "state": "not ready"}],
+   "note": "Not found by the original, which scans passively and wants 19 + 12 = 31 bytes in one packet. The cipher text belongs to another address, so it cannot be decrypted."
+  },
+  {
+   "id": "stock-31-bytes-in-one-packet",
+   "what": "the 31 bytes the original looks for: the packet without a value and the name in one. No proof that a thermometer sends them in one packet",
+   "source": "specs/05b-sensors.md, 7.2",
+   "configured_address": "a4:c1:38:0a:0b:1a",
+   "thermometers": [
+    {
+     "address": "a4:c1:38:0a:0b:1a",
+     "rssi": -62,
+     "pdu": "ADV_IND",
+     "phy": "1M",
+     "connection": {
+      "service": "ebe0ccb0-7a0a-4b0c-8a1a-6ff2997da3a6",
+      "characteristic": "ebe0ccc1-7a0a-4b0c-8a1a-6ff2997da3a6",
+      "properties": ["read", "notify"],
+      "reads": [
+       {
+        "value": "59092b9a0a",
+        "origin": "seen on the air",
+        "expected_original": {"accepted": true, "next_read_in_ms": 120000, "temperature": 23.93, "humidity": 43, "battery_mv": 2714, "battery_level": 57}
+       }
+      ]
+     },
+     "advertising": [{"from_ms": 0, "every_ms": 1700, "count": 10, "data": "0201060f1695fe30585b05011a0b0a38c1a4080b094c5957534430334d4d43", "origin": "derived"}]
+    }
+   ],
+   "expected_original": [{"at_ms": 0, "state": "not ready", "connected_mode": true}],
+   "note": "one packet is enough: the original connects, reads once, disconnects and reads again after 120 s (specs/05b-sensors.md, 7.5). While connected the thermometer sends no packets."
+  }
+ ]
+}

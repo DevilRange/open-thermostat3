@@ -1,0 +1,11 @@
+# Random run 630 of the night of 2026-12-30. As in short-burns-at-the-highest-setpoint.txt, with CH min above CH max.
+seed 630
+duration 6679
+start 1803238779
+counter 0
+at 0 room_start_c 17.5
+at 0 boiler_lowest_kw 12
+at 0 answer_ms 50
+at 0 algorithm 3
+at 0 ch_min_c 45
+at 0 ch_max_c 40

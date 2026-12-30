@@ -1,0 +1,11 @@
+# Found in the stand-in by random run 1885, 2026-12-29: false sensor values started the lock-out again and again, with no
+# heating in between.
+seed 1885
+duration 18149
+start 1806115666
+counter 0
+at 0 tick_ms 1000
+at 0 room_start_c 14.5
+at 0 algorithm 3
+at 0 target_c 17.5
+at 1 builtin_fault 3

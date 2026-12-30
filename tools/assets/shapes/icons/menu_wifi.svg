@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Simple shapes (lines, arcs, circles, rectangles); their sizes and places were fitted to the original's picture by tools/assets/icon_fit/shapes.py. Licence: that of this project -->
+  <path d="M3.416 22.045A40.574 40.574 0 0 1 60.896 22.045" fill="none" stroke="#000" stroke-width="6.430" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12.854 30.991A27.155 27.155 0 0 1 51.459 30.991" fill="none" stroke="#000" stroke-width="6.430" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22.191 40.37A13.64 13.64 0 0 1 42.122 40.37" fill="none" stroke="#000" stroke-width="6.798" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M26.09 51.214A6.066 6.066 0 1 1 38.223 51.214A6.066 6.066 0 1 1 26.09 51.214Z"/>
+</svg>

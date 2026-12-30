@@ -1,0 +1,10 @@
+# Random day 596, reduced. With 900 ms per answer ID 56 comes only every four minutes, so the boiler keeps the 60 C of
+# the weekly boost that much longer (spec 02, 4.5 and 4.8).
+seed 596
+duration 4910
+start 1824939892
+at 0 boiler_outside 3
+at 0 boiler_tank 1
+at 0 answer_ms 900
+at 0 hot_water_c 50
+at 0 legionella 1

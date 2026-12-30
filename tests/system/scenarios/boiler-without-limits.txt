@@ -1,0 +1,11 @@
+# False alarm of a rule, 2026-12-29. A boiler that answers IDs 49 and 57 with "unknown" tells no limit, so 80 C is
+# allowed, even if the boiler itself stops at 60 C.
+seed 195
+duration 900
+start 1824928507
+counter 4262127128
+at 0 tick_ms 100
+at 0 boiler_max_c 60
+at 0 boiler_simple 1
+at 0 room_start_c 12.5
+at 0 target_c 21.5

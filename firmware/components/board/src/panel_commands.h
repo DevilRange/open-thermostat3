@@ -1,0 +1,95 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+namespace ot3::board {
+
+inline constexpr std::size_t kMostPanelData = 16;
+
+struct PanelCommand {
+    std::uint8_t command = 0;
+    std::uint8_t size = 0;
+    std::array<std::uint8_t, kMostPanelData> data{};
+};
+
+[[nodiscard]] constexpr std::span<const std::uint8_t> data_of(const PanelCommand& command) {
+    return std::span(command.data).first(command.size);
+}
+
+inline constexpr std::uint8_t kSleepOut = 0x11;  // the panel needs 120 ms after it
+
+/// What the ST7701 is told at the start and at every wake, as recorded from the original (specs/05e, section 4). The
+/// same list is part of LovyanGFX (Panel_ST7701, FreeBSD licence).
+inline constexpr std::array kPanelStartCommands{
+    PanelCommand{.command = 0xFF, .size = 5, .data = {0x77, 0x01, 0x00, 0x00, 0x10}},
+    PanelCommand{.command = 0xC0, .size = 2, .data = {0x3D, 0x00}},
+    PanelCommand{.command = 0xC3, .size = 3, .data = {0x0D, 0x10, 0x08}},
+    PanelCommand{.command = 0xFF, .size = 5, .data = {0x77, 0x01, 0x00, 0x00, 0x10}},
+    PanelCommand{.command = 0xC1, .size = 2, .data = {0x0D, 0x02}},
+    PanelCommand{.command = 0xC2, .size = 2, .data = {0x31, 0x05}},
+    PanelCommand{.command = 0xCD, .size = 1, .data = {0x08}},
+    PanelCommand{
+        .command = 0xB0,
+        .size = 16,
+        .data = {0x00, 0x11, 0x18, 0x0E, 0x11, 0x06, 0x07, 0x08, 0x07, 0x22, 0x04, 0x12, 0x0F, 0xAA, 0x31, 0x18},
+    },
+    PanelCommand{
+        .command = 0xB1,
+        .size = 16,
+        .data = {0x00, 0x11, 0x19, 0x0E, 0x12, 0x07, 0x08, 0x08, 0x08, 0x22, 0x04, 0x11, 0x11, 0xA9, 0x32, 0x18},
+    },
+    PanelCommand{.command = 0xFF, .size = 5, .data = {0x77, 0x01, 0x00, 0x00, 0x11}},
+    PanelCommand{.command = 0xB0, .size = 1, .data = {0x60}},
+    PanelCommand{.command = 0xB1, .size = 1, .data = {0x32}},
+    PanelCommand{.command = 0xB2, .size = 1, .data = {0x07}},
+    PanelCommand{.command = 0xB3, .size = 1, .data = {0x80}},
+    PanelCommand{.command = 0xB5, .size = 1, .data = {0x49}},
+    PanelCommand{.command = 0xB7, .size = 1, .data = {0x85}},
+    PanelCommand{.command = 0xB8, .size = 1, .data = {0x21}},
+    PanelCommand{.command = 0xC1, .size = 1, .data = {0x78}},
+    PanelCommand{.command = 0xC2, .size = 1, .data = {0x78}},
+    PanelCommand{.command = 0xE0, .size = 3, .data = {0x00, 0x1B, 0x02}},
+    PanelCommand{
+        .command = 0xE1,
+        .size = 11,
+        .data = {0x08, 0xA0, 0x00, 0x00, 0x07, 0xA0, 0x00, 0x00, 0x00, 0x44, 0x44},
+    },
+    PanelCommand{
+        .command = 0xE2,
+        .size = 12,
+        .data = {0x11, 0x11, 0x44, 0x44, 0xED, 0xA0, 0x00, 0x00, 0xEC, 0xA0, 0x00, 0x00},
+    },
+    PanelCommand{.command = 0xE3, .size = 4, .data = {0x00, 0x00, 0x11, 0x11}},
+    PanelCommand{.command = 0xE4, .size = 2, .data = {0x44, 0x44}},
+    PanelCommand{
+        .command = 0xE5,
+        .size = 16,
+        .data = {0x0A, 0xE9, 0xD8, 0xA0, 0x0C, 0xEB, 0xD8, 0xA0, 0x0E, 0xED, 0xD8, 0xA0, 0x10, 0xEF, 0xD8, 0xA0},
+    },
+    PanelCommand{.command = 0xE6, .size = 4, .data = {0x00, 0x00, 0x11, 0x11}},
+    PanelCommand{.command = 0xE7, .size = 2, .data = {0x44, 0x44}},
+    PanelCommand{
+        .command = 0xE8,
+        .size = 16,
+        .data = {0x09, 0xE8, 0xD8, 0xA0, 0x0B, 0xEA, 0xD8, 0xA0, 0x0D, 0xEC, 0xD8, 0xA0, 0x0F, 0xEE, 0xD8, 0xA0},
+    },
+    PanelCommand{.command = 0xEB, .size = 7, .data = {0x02, 0x00, 0xE4, 0xE4, 0x88, 0x00, 0x40}},
+    PanelCommand{.command = 0xEC, .size = 2, .data = {0x3C, 0x00}},
+    PanelCommand{
+        .command = 0xED,
+        .size = 16,
+        .data = {0xAB, 0x89, 0x76, 0x54, 0x02, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x20, 0x45, 0x67, 0x98, 0xBA},
+    },
+    PanelCommand{.command = 0xFF, .size = 5, .data = {0x77, 0x01, 0x00, 0x00, 0x13}},
+    PanelCommand{.command = 0xE5, .size = 1, .data = {0xE4}},
+    PanelCommand{.command = 0xFF, .size = 5, .data = {0x77, 0x01, 0x00, 0x00, 0x00}},
+    PanelCommand{.command = 0x21, .size = 0, .data = {}},
+    PanelCommand{.command = 0x3A, .size = 1, .data = {0x60}},
+    PanelCommand{.command = 0x11, .size = 0, .data = {}},
+    PanelCommand{.command = 0x29, .size = 0, .data = {}},
+};
+
+}  // namespace ot3::board

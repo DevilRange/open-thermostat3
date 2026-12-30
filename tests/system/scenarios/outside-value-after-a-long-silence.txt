@@ -1,0 +1,9 @@
+# As random day 1531, shortened. The STM32 is silent for half an hour, then the boiler tells another outside value just while
+# the main loop is busy. Until it is free again the thermostat goes on with the old one, and may.
+seed 1194
+duration 2490
+start 1797821707
+at 0 outside_swing_k 12
+at 0 answer_ms 900
+at 400 stm32_silent 1
+at 2400 stm32_silent 0

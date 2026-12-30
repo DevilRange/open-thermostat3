@@ -1,0 +1,32 @@
+{
+ "about": "Differences from the original's hardware trace that compare_traces.py accepts. Each needs a reason. fields = these values may differ; ignore: call = the call is left out on both sides; task, where and until_ms (time since the start) narrow it down.",
+ "tolerated": [
+  {"call": "esp_cache_msync", "ignore": "call", "reason": "written once per redrawn area; the areas depend on the pages, which are compared as pictures (spec 05d)"},
+  {"call": "xSemaphoreCreateMutex", "ignore": "call", "reason": "ours exist from build time on (coding standard) and guard other parts; what they guard is tested, not that they are made"},
+  {"call": "i2c_new_master_bus", "fields": ["critical_section"], "reason": "made outside of a critical section, because the driver reserves memory in it"},
+  {"call": "i2c_master_bus_add_device", "where": {"address": 56}, "ignore": "call", "reason": "H2 (B121): the original adds the missing AHT20 again at every try, ours once"},
+  {"call": "xQueueCreate", "task": "OT Init", "where": {"length": 16}, "ignore": "call", "reason": "ours carries the packets of thermometers from NimBLE to the main loop; the original decodes them in the task of NimBLE"},
+  {"call": "xQueueCreate", "task": "OT Init", "where": {"length": 8, "item_size": 30}, "ignore": "call", "reason": "ours carries what a thermometer answers over a connection from NimBLE to the main loop"},
+  {"call": "xQueueCreate", "task": "OT Init", "where": {"item_size": 12}, "ignore": "call", "reason": "the original's queue of 50 carries its message log to the cloud telemetry (spec 02); ours carries answers of the boiler to the task OT and comes before the start of the radio (decision 0009); tests/device/cases/start_order_test.cpp checks it"},
+  {"call": "xTaskCreatePinnedToCore", "task": "OT Init", "where": {"name": "OT"}, "ignore": "call", "reason": "comes before the start of the radio, not after it (decision 0009); tests/device/cases/start_order_test.cpp checks order and values"},
+  {"call": "vTaskPrioritySet", "task": "OT Init", "ignore": "call", "reason": "only ours: the start of the radio must not keep the task OT from its core (decision 0009)"},
+  {"call": "xQueueCreate", "task": "main", "where": {"length": 50, "item_size": 12}, "ignore": "call", "reason": "ours: the OpenTherm log for the broker is handed over in this queue, so that the task OT never waits for the main loop (app/src/traffic_log.h); the original hands it over in the queue of its telemetry, see above"},
+  {"call": "gpio_install_isr_service", "fields": ["flags"], "reason": "wanted: without the flag for handlers in internal memory (0x400), because ours lies in PSRAM; with it the unit would crash if the cache were ever off"},
+  {"call": "uart_set_wakeup_threshold", "task": "httpd", "ignore": "call", "reason": "set again after an update of the STM32, which the original forgets (docs/hardware-connections.md, S11)"},
+  {"call": "gpio_sleep_sel_dis", "where": {"gpio": 44}, "ignore": "call", "reason": "wanted: the start mode of the STM32 stays low in light sleep, in the original it floats (F13, part 1)"},
+  {"call": "gpio_sleep_sel_dis", "where": {"gpio": 13}, "ignore": "call", "reason": "wanted: the reset of the STM32 stays released in light sleep, in the original it floats (F13, part 1)"},
+  {"call": "esp_pm_lock_create", "where": {"name": "update"}, "ignore": "call", "reason": "ours: no light sleep while a firmware file comes in (F08); made at the start, held only during an update"},
+  {"call": "esp_ota_mark_app_valid_cancel_rollback", "ignore": "call", "reason": "F08: the original confirms a new version after 60 s whatever it does, ours after a trial (control, storage, STM32, network and web page), so later or never; core/src/update/trial.cpp, checked by tests/device/cases/update_test.cpp and tests/update"},
+  {"call": "esp_task_wdt_reconfigure", "task": "main", "ignore": "call", "reason": "F08: the start is watched before it waits for anything, so that a new version that hangs in it goes back; the original watches after the start of the devices. Order and values: tests/device/cases/update_test.cpp"},
+  {"call": "esp_task_wdt_add", "task": "main", "ignore": "call", "reason": "F08: the start is watched before it waits for anything, so that a new version that hangs in it goes back; the original watches after the start of the devices. Order and values: tests/device/cases/update_test.cpp"},
+  {"call": "esp_task_wdt_reset", "task": "main", "until_ms": 0, "ignore": "call", "reason": "F08: a consequence of that; ours reports between the steps of the start"},
+  {"call": "esp_log_level_set", "where": {"tag": "BLE_INIT"}, "ignore": "call", "reason": "wanted: the controller of this chip logs as BLE_INIT, and at the start it writes the address of the unit (decision 80); the original quiets only BTDM_INIT, which this chip does not use"},
+  {"call": "esp_log_level_set", "where": {"tag": "wifi"}, "ignore": "call", "reason": "ours: at INFO the Wi-Fi library prints the unit's number whenever the mode is set (design decision 80)"},
+  {"call": "xTaskCreatePinnedToCore", "where": {"name": "Telemetry"}, "ignore": "call", "reason": "no cloud telemetry (decision 0008)"},
+  {"call": "vTaskDelay", "task": "Telemetry", "ignore": "call", "reason": "no cloud telemetry (decision 0008)"},
+  {"call": "esp_task_wdt_add", "task": "Telemetry", "ignore": "call", "reason": "no cloud telemetry (decision 0008)"},
+  {"call": "esp_task_wdt_reset", "task": "Telemetry", "ignore": "call", "reason": "no cloud telemetry (decision 0008)"},
+  {"call": "esp_mqtt_client_start", "task": "Telemetry", "ignore": "call", "reason": "no cloud telemetry (decision 0008)"},
+  {"call": "esp_mqtt_client_init", "task": "main", "ignore": "call", "reason": "client of the cloud telemetry (decision 0008)"}
+ ]
+}

@@ -1,0 +1,10 @@
+# Found by the fixed situations, 2026-12-29. The boiler no longer knows ID 27; after three such answers it is not asked
+# again. The curve must then stop heating and not keep the last value (spec 01, 4.4). The stand-in kept it.
+seed 1
+duration 10800
+start 1799918400
+counter 0
+at 0 tick_ms 250
+at 0 algorithm 1
+at 0 room_start_c 19
+at 3600 boiler_outside 3

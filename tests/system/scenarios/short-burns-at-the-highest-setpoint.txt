@@ -1,0 +1,12 @@
+# Random run 374 of the night of 2026-12-30. The boiler cannot go low enough and burns for less than 3 minutes at the
+# highest setpoint. Hybrid then waits (spec 04, 4.10, step 8), and the room stays cold for that time.
+seed 374
+duration 6386
+start 1798053653
+counter 4229171587
+at 0 outside_mean_c -2
+at 0 room_start_c 17
+at 0 boiler_lowest_kw 12
+at 0 boiler_lowest_c 40
+at 0 ch_max_c 40
+at 1 algorithm 3

@@ -1,0 +1,636 @@
+# Mistakes in the control core (specs/01) and in its join with the link that the tests have to notice. Format: tools/check/mutate.py.
+
+## A filter: factor not looked at
+core/src/room_filter.cpp
+-    const bool broken = deviations_.filter_recovers && std::isfinite(factor_) && !std::isfinite(filtered_c_);
++    const bool broken = deviations_.filter_recovers && !std::isfinite(filtered_c_);
+
+## 3 ch_enable dropped without a room value
+core/src/controller.cpp
+-    const bool heats = !link_lost && mode_.ch_enable && mode_.manual;
++    const bool heats = !link_lost && mode_.manual;
+
+## 4 algorithm changes without a room value
+core/src/controller.cpp
+-    if (orders.room.valid) {
+-        algorithm_ = orders.heating.algorithm;  // without a room value none of them runs
++    algorithm_ = orders.heating.algorithm;
++    if (orders.room.valid) {  // without a room value none of them runs
+
+## 5a chosen() missing, pushed
+core/src/settings_pass.cpp
+-            pushed_room_.chosen();
+
+## 5b chosen() missing, built-in
+core/src/settings_pass.cpp
+-            builtin_.chosen();
+
+## 5c chosen() missing, external
+core/src/settings_pass.cpp
+-            external_.chosen();
+
+## 6 failed external sensor stays an outside value
+core/src/settings_pass.cpp
+-        .external = {.value_c = external_reading.value_c, .valid = external_reading.good},
++        .external = {.value_c = external_reading.value_c, .valid = external_reading.ready},
+
+## 7a pushed room value always taken
+core/src/settings_pass.cpp
+-    pushed_room_.enable(room_sensor_.source == RoomSource::Pushed);
++    pushed_room_.enable(true);
+
+## 7b pushed outside value always taken
+core/src/settings_pass.cpp
+-    pushed_outside_.enable(sensors.outside_source == OutsideSource::Pushed);
++    pushed_outside_.enable(true);
+
+## 8 reference of the jump check with offset
+core/src/external_sensor.cpp
+-    last_report_c_ = temperature_c;
++    last_report_c_ = temperature_c + offset_k_;
+
+## 9 unknown mode heats on sensor failure
+core/src/mode_table.cpp
+-        deviations.off_ignores_sensor_failure ? settings.mode == HeatingMode::Heat : settings.mode != HeatingMode::Cool;
++        deviations.off_ignores_sensor_failure ? settings.mode != HeatingMode::Off && settings.mode != HeatingMode::Cool : settings.mode != HeatingMode::Cool;
+
+## 10a jump check tied to B04
+core/src/external_sensor.cpp
+-    const bool jump = deviations_.fault_settings_work && is_jump(temperature_c);
++    const bool jump = deviations_.fault_settings_work && deviations_.silent_sensor_fails && is_jump(temperature_c);
+
+## 10b jump check tied to B63
+core/src/external_sensor.cpp
+-    const bool jump = deviations_.fault_settings_work && is_jump(temperature_c);
++    const bool jump = deviations_.fault_settings_work && deviations_.power_on_value_dropped && is_jump(temperature_c);
+
+## 10c bridge tied to B06
+core/src/settings_pass.cpp
+-    if (deviations_.outside_loss_bridged) {
++    if (deviations_.outside_loss_bridged && deviations_.outside_expires) {
+
+## 10d bridge tied to B11
+core/src/settings_pass.cpp
+-    if (deviations_.outside_loss_bridged) {
++    if (deviations_.outside_loss_bridged && deviations_.boiler_zero_is_a_value) {
+
+## 12a last accepted value with offset
+core/src/external_sensor.cpp
+-    last_accepted_c_ = temperature_c;
++    last_accepted_c_ = temperature_c + offset_k_;
+
+## 12b 85.0 compared with offset
+core/src/external_sensor.cpp
+-    return temperature_c == kPowerOnC && !near_last;
++    return temperature_c + offset_k_ == kPowerOnC && !near_last;
+
+## B85a no check at all
+core/src/room_filter.cpp
+-    factor_ = usable || !deviations_.filter_factor_checked ? factor : defaults::kRoomFilterFactor;
++    factor_ = usable || deviations_.filter_factor_checked || !deviations_.filter_factor_checked ? factor : defaults::kRoomFilterFactor;
+
+## B85b 0 allowed
+core/src/room_filter.cpp
+-    const bool usable = factor > 0.0F && factor <= 1.0F;  // false for NaN
++    const bool usable = factor >= 0.0F && factor <= 1.0F;  // false for NaN
+
+## B85c up to 2 allowed
+core/src/room_filter.cpp
+-    const bool usable = factor > 0.0F && factor <= 1.0F;  // false for NaN
++    const bool usable = factor > 0.0F && factor <= 2.0F;  // false for NaN
+
+## B85d NaN allowed
+core/src/room_filter.cpp
+-    const bool usable = factor > 0.0F && factor <= 1.0F;  // false for NaN
++    const bool usable = !(factor <= 0.0F || factor > 1.0F);  // false for NaN
+
+## B85e 1 refused
+core/src/room_filter.cpp
+-    const bool usable = factor > 0.0F && factor <= 1.0F;  // false for NaN
++    const bool usable = factor > 0.0F && factor < 1.0F;  // false for NaN
+
+## B85f tied to the range of pushed values
+core/src/room_filter.cpp
+-    factor_ = usable || !deviations_.filter_factor_checked ? factor : defaults::kRoomFilterFactor;
++    factor_ = usable || !deviations_.filter_factor_checked || !deviations_.filter_recovers ? factor : defaults::kRoomFilterFactor;
+
+## B85g setting not handed over
+core/src/controller.cpp
+-    filter_.set_factor(orders.heating.room_filter_factor);
+
+## D1a 0.1 in double
+core/src/integral_store.cpp
+-    return std::fabs(present - *published_) > kChange;
++    return static_cast<double>(std::fabs(present - *published_)) > 0.1;
+
+## D1b not finite: fix without effect
+core/src/integral_store.cpp
+-    if (deviations_.only_finite_integral_saved) {
++    if (deviations_.only_finite_integral_saved && !published_.has_value()) {
+
+## D1b2 not finite: original publishes later
+core/src/integral_store.cpp
+-        published_ = std::numeric_limits<float>::quiet_NaN();
++        published_.reset();
+
+## D1b3 not finite: saved in RTC with the fix
+core/src/integral_store.cpp
+-    if (deviations_.only_finite_integral_saved) {
+-        return {};
++    if (deviations_.only_finite_integral_saved) {
++        return {.write_rtc = true, .publish = false};
+
+## D1c no time always cancels
+core/src/integral_store.cpp
+-    message_done_ = sent_s != 0 || !deviations_.stored_integral_stays_usable;
++    message_done_ = sent_s != 0 || true;
+
+## D1c2 no time never cancels
+core/src/integral_store.cpp
+-    message_done_ = sent_s != 0 || !deviations_.stored_integral_stays_usable;
++    message_done_ = sent_s != 0;
+
+## D1d time before 2025 counts as none
+core/src/integral_store.cpp
+-    if (sent_s == 0) {
++    if (sent_s < kClockSetAfterS) {
+
+## D1d2 range without its lower limit
+core/include/ot3/sensor_rules.h
+-    return value_c >= range.lowest_c && value_c <= range.highest_c;
++    return value_c > range.lowest_c && value_c <= range.highest_c;
+
+## D1d3 range without its upper limit
+core/include/ot3/sensor_rules.h
+-    return value_c >= range.lowest_c && value_c <= range.highest_c;
++    return value_c >= range.lowest_c && value_c < range.highest_c;
+
+## 1a Hybrid gets the curve value
+core/src/controller.cpp
+-        .outside_c = orders.outside_c,
++        .outside_c = orders.curve_outside.value_c,
+
+## 2a link loss not passed on to the calibration
+core/src/controller.cpp
+-    if (hybrid.calibrating(pass.now_ms, link_lost)) {
++    if (hybrid.calibrating(pass.now_ms, false)) {
+
+## 2b link loss before calibration
+core/src/controller.cpp
+-    if (hybrid.calibrating(pass.now_ms, link_lost)) {
++    if (link_lost) {
++        return kIdleFlowC;
++    }
++    if (hybrid.calibrating(pass.now_ms, link_lost)) {
+
+## join: heating goes on without the boiler
+core/src/controller.cpp
+-    if (link_lost) {
++    if (false) {
+
+## join: boiler limits do not reach the PID
+core/src/controller.cpp
+-    limits_.set_boiler_limits(boiler);
+-    pid_.set_bounds(limits_.pid_bounds());
++    limits_.set_boiler_limits(boiler);
+
+## join: cooling although the boiler cannot
+core/src/controller.cpp
+-        mode_.cooling && link.cooling_supported && filter_.known() && !hybrid_call_ && !link.lost;
++        mode_.cooling && filter_.known() && !hybrid_call_ && !link.lost;
+
+## join: cooling although the boiler is lost
+core/src/controller.cpp
+-        mode_.cooling && link.cooling_supported && filter_.known() && !hybrid_call_ && !link.lost;
++        mode_.cooling && link.cooling_supported && filter_.known() && !hybrid_call_;
+
+## join: hot-water switch not taken over
+core/src/controller.cpp
+-    hot_water_enabled_ = orders.hot_water.enabled;
+
+## join: orders taken over in every pass
+core/src/boiler_side.cpp
+-    if (orders.revision != revision_) {
++    if (orders.revision != revision_ || true) {
+
+## join: calibration unknown to the health check
+core/src/boiler_side.cpp
+-        .calibrating = hybrid.calibration_active(),
++        .calibrating = false,
+
+## join: link believes a room value
+core/src/boiler_side.cpp
+-        .room_known = orders.room.valid,
++        .room_known = true,
+
+## join: control runs in every pass
+core/src/boiler_side.cpp
+-    if (work != link::ControlWork::None) {
++    if (work != link::ControlWork::None || true) {
+
+## join: control gets the setpoint of the user, not the override
+core/src/boiler_side.cpp
+-            .room_target_c = link_.room_target.target_c(),
++            .room_target_c = orders.heating.room_setpoint_c,
+
+## join: stored knowledge about the boiler not loaded
+core/src/boiler_side.cpp
+-    link::load_capabilities(link_, stored);
+
+## join: highest flow setpoint not limited at 0
+core/src/boiler_side.cpp
+-            .max_ch_setpoint_c = static_cast<std::uint8_t>(std::max(controller_.limits().ch_max(), std::int8_t{0})),
++            .max_ch_setpoint_c = static_cast<std::uint8_t>(controller_.limits().ch_max()),
+
+## join: boiler limits not passed on
+core/src/boiler_side.cpp
+-    if (result.ch_limits_answered) {
++    if (false && result.ch_limits_answered) {
+
+## join: legionella run only reported, no boost
+core/src/boiler_side.cpp
+-        start_boost(now_ms, LegionellaRun::kMinutes, LegionellaRun::kSetpointC);
+
+## join: trim restored into the PID
+core/src/boiler_side.cpp
+-    if (integral.owner == IntegralOwner::HybridTrim) {
++    if (false) {
+
+## join: blocked outside temperature still used
+core/src/boiler_side.cpp
+-        .usable = capability == link::Capability::Probing || capability == link::Capability::Supported,
++        .usable = capability != link::Capability::Unsupported,
+
+## join: outside temperature not usable before the first answer
+core/src/boiler_side.cpp
+-        .usable = capability == link::Capability::Probing || capability == link::Capability::Supported,
++        .usable = capability == link::Capability::Supported,
+
+## join: room temperature unfiltered in ID 24
+core/src/boiler_side.cpp
+-        .room_filtered_c = controller_.room().value(),
++        .room_filtered_c = 0.0F,
+
+## join: cooling mode unknown to the schedule
+core/src/boiler_side.cpp
+-        .cooling_mode = controller_.mode().cooling,
++        .cooling_mode = false,
+
+## join: light lost
+core/src/room_side.cpp
+-        light_ = report->light;
+
+## join: report of the sensor lost
+core/src/room_side.cpp
+-        sensors_.external().report(now_ms, report->temperature_c);
+
+## rules: legionella run every minute of its hour
+core/src/legionella_run.cpp
+-    return settings_.legionella_boost && right_time && last_day_ != time.day_of_year;
++    return settings_.legionella_boost && right_time;
+
+## rules: legionella run without a set clock
+core/src/legionella_run.cpp
+-    const bool right_time = time.valid && right_day && time.hour == kHour;
++    const bool right_time = right_day && time.hour == kHour;
+
+## rules: legionella run without a tank
+core/src/legionella_run.cpp
+-    if (!boiler.has_tank) {
++    if (false) {
+
+## rules: legionella run although 60 degrees are not possible
+core/src/legionella_run.cpp
+-    const bool possible = boiler.setpoint_writable && highest_c >= kSetpointC;
++    const bool possible = boiler.setpoint_writable && boiler.highest_setpoint_c >= kSetpointC - 1;
+
+## rules: legionella checked in every pass
+core/src/legionella_run.cpp
+-    constexpr std::uint32_t kCheckMs = 60'000;
++    constexpr std::uint32_t kCheckMs = 0;
+
+## rules: outside compensation in manual mode
+core/src/request_rules.cpp
+-    if (inputs.mode.manual) {
++    if (false) {
+
+## rules: summer bit although Hybrid calls for heat
+core/src/request_rules.cpp
+-    if (inputs.hybrid_call) {
++    if (false) {
+
+## rules: summer bit in manual mode
+core/src/request_rules.cpp
+-           (inputs.algorithm == Algorithm::Hybrid && !inputs.mode.manual && inputs.hybrid_heating_limited);
++           (inputs.algorithm == Algorithm::Hybrid && inputs.hybrid_heating_limited);
+
+## rules: no frost call of Hybrid while heating is off
+core/src/request_rules.cpp
+-    const bool heating_allowed = inputs.mode.ch_enable || inputs.hybrid_call;
++    const bool heating_allowed = inputs.mode.ch_enable;
+
+## K05 a low request of the curve counts as off
+core/src/controller.cpp
+-            return band_.flow_setpoint(pass.target_c, pass.room_c, orders.curve_outside.value_c, orders.heating.band);
++            return limits_.off_if_idle(
++                band_.flow_setpoint(pass.target_c, pass.room_c, orders.curve_outside.value_c, orders.heating.band));
+
+## K05 a low manual setpoint counts as off
+core/src/controller.cpp
+-        return mode_.manual ? mode_.manual_setpoint_c : algorithm_flow(pass, orders, hybrid);
++        return mode_.manual ? limits_.off_if_idle(mode_.manual_setpoint_c) : algorithm_flow(pass, orders, hybrid);
+
+## K05 Hybrid never goes off with chMin
+core/src/controller.cpp
+-            return limits_.off_if_idle(hybrid.flow_setpoint(pass));
++            return hybrid.flow_setpoint(pass);
+
+## K05 the PID never goes off with chMin
+core/src/controller.cpp
+-            return limits_.off_if_idle(pid_.step(pass.target_c, pass.room_c));
++            return pid_.step(pass.target_c, pass.room_c);
+
+## B147 fix off
+core/src/legionella_run.cpp
+-    if (waits_for_boiler_ && boiler.is_lost) {
++    if (false) {
+
+## B147 fix ignores its switch
+core/src/legionella_run.cpp
+-    if (waits_for_boiler_ && boiler.is_lost) {
++    if (boiler.is_lost) {
+
+## B147 a run that was missed is not owed
+core/src/legionella_run.cpp
+-        is_owed_ = true;
+
+## B147 a run is owed for ever
+core/src/legionella_run.cpp
+-    is_owed_ = false;
+
+## B147 the debt outlives another program
+core/src/legionella_run.cpp
+-    is_owed_ = is_owed_ && is_same_program;
+
+## B147 the debt ends with any setting
+core/src/legionella_run.cpp
+-    is_owed_ = is_owed_ && is_same_program;
++    is_owed_ = is_owed_ && false && is_same_program;
+
+## B147 the debt ends only with the switch, not with the day
+core/src/legionella_run.cpp
+-                                 settings.legionella_weekday == settings_.legionella_weekday;
++                                 true;
+
+## B147 no debt while the tank is not known
+core/src/legionella_run.cpp
+-    if (waits_for_boiler_ && boiler.is_lost) {
++    if (waits_for_boiler_ && boiler.is_lost && boiler.has_tank) {
+
+## B147 the run does not hear that the boiler is lost
+core/src/boiler_side.cpp
+-                                                             .is_lost = link_.presence.is_lost(now_ms),
+
+## B155 fix off
+core/src/integral_store.cpp
+-    return !moment.network && !deviations_.integral_kept_without_network;
++    return !moment.network;
+
+## B155 fix ignores its switch
+core/src/integral_store.cpp
+-    return !moment.network && !deviations_.integral_kept_without_network;
++    return false;
+
+## B155 original restores without a network
+core/src/integral_store.cpp
+-    if (is_paused(moment)) {
++    if (false) {
+
+## B155 original saves without a network
+core/src/integral_store.cpp
+-    if (is_paused(moment) || !saving(moment.now_ms)) {
++    if (!saving(moment.now_ms)) {
+
+## B155 counts as published without a network
+core/src/integral_store.cpp
+-    const SaveOrder order{.write_rtc = true, .publish = moment.network && publishing_is_due(moment.now_ms, present)};
++    const SaveOrder order{.write_rtc = true, .publish = publishing_is_due(moment.now_ms, present)};
+
+## B155 not finite without a network ends the publishing
+core/src/integral_store.cpp
+-    if (network && !published_.has_value()) {
++    if (!published_.has_value()) {
+
+## early message judged before the orders
+core/src/boiler_side.cpp
+-    if (has_orders()) {
++    if (true) {
+
+## early message judged again in each pass
+core/src/boiler_side.cpp
+-        early_message_.reset();
+
+## early message judged as of now
+core/src/boiler_side.cpp
+-            integral_store_.take_message(early_message_->arrived_ms, early_message_->text.view(), integral_use());
++            integral_store_.take_message(moment.now_ms, early_message_->text.view(), integral_use());
+
+## early message: the longest text refused
+core/src/boiler_side.cpp
+-    if (text.size() > IntegralText::kMostCharacters) {
++    if (text.size() >= IntegralText::kMostCharacters) {
+
+## early message: text of any length
+core/src/boiler_side.cpp
+-    if (text.size() > IntegralText::kMostCharacters) {
++    if (false) {
+
+## legionella run: a limit of 128 or more allows it
+core/src/legionella_run.cpp
+-    const auto highest_c = static_cast<std::int8_t>(boiler.highest_setpoint_c);
++    const auto highest_c = boiler.highest_setpoint_c;
+
+## frost call: the idle value is lifted to chMin
+core/src/controller.cpp
+-    return limits_.off_if_idle(frost_flow_c);
++    return frost_flow_c;
+
+## F10 the floor leaves the PID no room below the cap
+core/src/flow_limits.cpp
+-    const float floor_c = std::min(pid_floor_c_, cap_c - kLeastRangeK);  // stays "not a number"
++    const float floor_c = pid_floor_c_;
+
+## F10 room of 4 K below the cap
+core/src/flow_limits.cpp
+-    constexpr float kLeastRangeK = 5.0F;
++    constexpr float kLeastRangeK = 4.0F;
+
+## F10 a floor that is not a number counts
+core/src/flow_limits.cpp
+-    const float floor_c = std::min(pid_floor_c_, cap_c - kLeastRangeK);  // stays "not a number"
++    const float floor_c = std::min(cap_c - kLeastRangeK, pid_floor_c_);
+
+## F10 a floor below 10 counts
+core/src/flow_limits.cpp
+-    const bool has_floor = floor_c > kIdleFlowC;
++    const bool has_floor = !std::isnan(floor_c) && pid_floor_c_ > 0.0F;
+
+## F10 at the floor the PID asks for the floor
+core/src/flow_limits.cpp
+-    return {.lower_c = has_floor ? floor_c : kIdleFlowC, .upper_c = cap_c, .off_at_lower = has_floor};
++    return {.lower_c = has_floor ? floor_c : kIdleFlowC, .upper_c = cap_c, .off_at_lower = false};
+
+## F10 the floor does not reach the integral
+core/src/flow_limits.cpp
+-    return {.lower_c = has_floor ? floor_c : kIdleFlowC, .upper_c = cap_c, .off_at_lower = has_floor};
++    return {.lower_c = kIdleFlowC, .upper_c = cap_c, .off_at_lower = has_floor};
+
+## F10 chMin is the floor
+core/src/controller.cpp
+-    limits_.set_pid_floor(orders.heating.pid_floor_c);
++    limits_.set_pid_floor(orders.heating.ch_min_c);
+
+## F10 off only below the floor
+core/src/pid.cpp
+-    const bool at_lower = bounds_.off_at_lower ? !(wanted_c > bounds_.lower_c) : wanted_c < bounds_.lower_c;
++    const bool at_lower = wanted_c < bounds_.lower_c;
+
+## calibration: always 65 degrees
+core/src/controller.cpp
+-        return hybrid.calibration_flow();
++        return 65.0F;
+
+## B155 what the user sets does not end the waiting for the copy
+core/src/integral_store.cpp
+-    message_done_ = true;  // also ends the waiting for the copy in RTC memory
+
+## B155 what the user sets leaves the message waiting
+core/src/integral_store.cpp
+-    waiting_.reset();
+     message_done_ = true;  // also ends the waiting for the copy in RTC memory
+
+## B155 what the user sets ends the restoring also with the fix off
+core/src/integral_store.cpp
+-    if (!deviations_.integral_kept_without_network || owner != owner_by_setting(use.selected)) {
++    if (owner != owner_by_setting(use.selected)) {
+
+## B155 an integral of the other controller ends the restoring
+core/src/integral_store.cpp
+-    if (!deviations_.integral_kept_without_network || owner != owner_by_setting(use.selected)) {
++    if (!deviations_.integral_kept_without_network) {
+
+## B155 a value of the user is taken like a stored one
+core/src/boiler_side.cpp
+-    integral_store_.end_restoring(integral.owner, integral_use());
+
+## last seen: the age begins again when the counter wraps
+core/src/sensor_rules.cpp
+-    is_oldest_ = age_ms(now_ms) == kOldestMs;
+
+## last seen: a value that came after the time of the pass is very old
+core/src/sensor_rules.cpp
+-    return is_oldest_ ? kOldestMs : std::min(stamp_age_ms(now_ms, *value_ms_), kOldestMs);
++    return is_oldest_ ? kOldestMs : std::min(elapsed_ms(now_ms, *value_ms_), kOldestMs);
+
+## last seen: a new value stays old
+core/src/sensor_rules.cpp
+-    is_oldest_ = false;
+
+## last seen: the time of the wait counts as that of a value
+core/src/sensor_rules.cpp
+-    return is_oldest_ ? kOldestMs : std::min(stamp_age_ms(now_ms, *value_ms_), kOldestMs);
++    return is_oldest_ ? kOldestMs : std::min(stamp_age_ms(now_ms, since_ms_), kOldestMs);
+
+## late value: it has expired when it is newer than the pass
+core/src/sensor_rules.cpp
+-    const std::uint32_t silent_ms = stamp_age_ms(now_ms, since_ms_);
++    const std::uint32_t silent_ms = elapsed_ms(now_ms, since_ms_);
+
+## late value: a stamp exactly 60 s ahead is old
+core/src/elapsed.cpp
+-    return lead_ms <= kLargestLeadMs ? 0 : elapsed_ms(now_ms, stamp_ms);
++    return lead_ms < kLargestLeadMs ? 0 : elapsed_ms(now_ms, stamp_ms);
+
+## late value: a stamp counts as ahead up to 24.8 days
+core/src/elapsed.cpp
+-    return lead_ms <= kLargestLeadMs ? 0 : elapsed_ms(now_ms, stamp_ms);
++    return lead_ms < 0x80000000U ? 0 : elapsed_ms(now_ms, stamp_ms);
+
+## late value: without the switch a sent one stays ahead for ever
+core/src/pushed_temperature.cpp
+-    may_be_ahead_ = may_be_ahead_ && is_ahead_of(now_ms);
+
+## late value: without the switch a sent one is never ahead
+core/src/pushed_temperature.cpp
+-    may_be_ahead_ = true;
+
+## 65 the vendor's weather service counts instead of the boiler
+core/src/outside_temperature.cpp
+-    return chosen == OutsideSource::Diyless && deviations.boiler_instead_of_vendor_weather ? OutsideSource::Boiler
+-                                                                                           : chosen;
++    return chosen;
+
+## 65 the curve waits for the vendor's weather service, which nobody asks
+core/src/outside_temperature.cpp
+-            return vendor_weather_is_asked ? fallback::kDiylessWeatherLimitMs : 0;
++            return fallback::kDiylessWeatherLimitMs;
+
+## 65 without a value of the boiler the curve is off
+core/src/outside_temperature.cpp
+-            return vendor_weather_is_asked ? fallback::kDiylessWeatherLimitMs : 0;
++            return std::nullopt;
+
+## action: a lost boiler still heats the rooms
+core/src/heating_action.cpp
+-    if (now.boiler_lost) {
+-        return "";
+-    }
+     if (cools) {
+
+## action: a lost boiler still heats the water
+core/src/heating_action.cpp
+-    if (now.boiler_lost) {
+-        return "";
+-    }
+     return boiler.dhw_active ? "heating" : "idle";
+
+## action: off is not told while the boiler is lost
+core/src/heating_action.cpp
+-    if (!cools && !is_same(mode, "heat") && !is_same(mode, "manual")) {
++    if (!now.boiler_lost && !cools && !is_same(mode, "heat") && !is_same(mode, "manual")) {
+
+## B60 limits of the room setpoint as they are stored
+core/src/room_limits.cpp
+-        .lowest_c = static_cast<float>(std::min(one, other)),
+-        .highest_c = static_cast<float>(std::max(one, other)),
++        .lowest_c = static_cast<float>(one),
++        .highest_c = static_cast<float>(other),
+
+## trouble: the service bit is told before the fault bit
+core/src/trouble.cpp
+-        Line{Trouble::BoilerFault, signs.boiler_fault},
+-        Line{Trouble::BoilerService, signs.boiler_service},
++        Line{Trouble::BoilerService, signs.boiler_service},
++        Line{Trouble::BoilerFault, signs.boiler_fault},
+
+## trouble: without the network it is told that Bluetooth, MQTT and weather are off
+core/src/trouble.cpp
+-        Line{Trouble::WithoutNetwork, ours.without_network},
+-        Line{Trouble::ReducedAfterCrashes, ours.reduced_after_crashes},
++        Line{Trouble::ReducedAfterCrashes, ours.reduced_after_crashes},
++        Line{Trouble::WithoutNetwork, ours.without_network},
+
+## trouble: empty brackets behind a fault without a name
+core/src/trouble.cpp
+-    if (!details.faults.empty()) {
++    {
+
+## trouble: no word for a broker that is lost without a reason
+core/src/trouble.cpp
+-        append(details.mqtt_error.empty() ? "Disconnected" : details.mqtt_error);
++        append(details.mqtt_error);
+
+## trouble: MQTT that is not in use
+core/src/trouble.cpp
+-        Line{Trouble::Mqtt, signs.mqtt_in_use && !signs.mqtt_connected},
++        Line{Trouble::Mqtt, !signs.mqtt_connected},
