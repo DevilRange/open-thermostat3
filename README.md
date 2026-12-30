@@ -44,7 +44,7 @@ Not included: DIYLESS's app, account, remote access, weather and update servers.
 - [Switch to it](docs/switch.md): once with a USB cable and a computer with Python
 - [Go back to the original](docs/go-back.md)
 - [New settings and Home Assistant](docs/settings.md)
-- [Develop](docs/develop.md)
+- [Develop](docs/develop.md), with a [map of the code](docs/architecture.md#code-map)
 
 ## Known limits
 

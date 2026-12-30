@@ -37,16 +37,13 @@ Commit first: the version is the commit, and the installation tool refuses a bui
 
 | Folder | What |
 |---|---|
-| `core/` | heating control, schedule, settings, OpenTherm and MQTT messages. Portable C++20, runs on a PC |
-| `firmware/components/app` | start, tasks and main loop on the ESP32-S3 |
-| `firmware/components/board`, `bluetooth`, `network`, `update` | drivers, thermometers, Wi-Fi with web server and MQTT, updates |
-| `firmware/components/screen` | the pages of the touchscreen (LVGL) |
-| `firmware/web` | the web page |
-| `specs/` | how the original behaves; `specs/vectors/` holds recordings of it |
-| `tests/unit`, `parity`, `system`, `device` | single functions, comparison with the recordings, simulated houses, the whole program with simulated hardware |
-| `tools/install` | the tool for the first installation |
+| `core/` | the rules: heating, schedule, settings, messages. Portable C++20, runs on a PC |
+| `firmware/components/` | everything that needs the chip: tasks, drivers, network, screen, updates |
+| `firmware/web/` | the web page |
+| `specs/` | how the original behaves, with recordings of it |
+| `tests/`, `tools/` | tests, and programs for building, checking and installing |
 
-[architecture.md](architecture.md) shows how the parts work together. [coding-standard.md](coding-standard.md) has the rules that the checks enforce.
+The [code map](architecture.md#code-map) says for each topic, from the PID to the touchscreen, which files, tests and descriptions belong to it. [coding-standard.md](coding-standard.md) has the rules that the checks enforce.
 
 ## 6. Add a setting
 
