@@ -234,8 +234,8 @@ TEST_CASE("each preset sets the target that the page's button sets") {
     CHECK(home.state["holdUntil"].is_null());
     (void)home.send("preset", "none");
     CHECK(home.target_c() == 20.0F);
-    (void)home.send("hold", R"({"mode":"vacation"})");  // as `/hold` without a temperature
-    CHECK(home.target_c() == home.settings().get<Id::FrostTemp>());
+    (void)home.send("hold", R"({"mode":"vacation"})");  // also without a temperature
+    CHECK(home.target_c() == 10.0F);
 }
 
 TEST_CASE("a command with values of its own, numbers also as text (decision 54)") {

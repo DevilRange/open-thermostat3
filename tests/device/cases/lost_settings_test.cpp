@@ -46,6 +46,7 @@ bool has(const std::string& answer, std::string_view text) {
 TEST_CASE("a setting that the storage refuses is named on the page until it is stored") {
     run_with(FlashFault::None, [](ot3::sim::Board& board, PageBench& page) {
         static_cast<void>(page.settings_part().take_changes());
+        page.settings_part().save_now();  // the start values of the PID too
         CHECK_FALSE(has(page.page(ot3::network::write_system_status), "notSaved"));
         board.break_flash(FlashFault::Write);
         page.values.set<Id::ChMin>(41.0F);

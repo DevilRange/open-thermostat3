@@ -6,7 +6,7 @@ Nothing here was tried on a real thermostat. Exact rules and numbers are in the 
 
 | No. | Question | Original 3.0.0 | Decision | Oversight | Sure |
 |---|---|---|---|---|---|
-| 1 | Heating curve, boiler's outside sensor gives no value | heating off until it is back | **as the original** | no | fairly |
+| 1 | Heating curve, boiler's outside sensor gives no value | heating off until it is back | a value that is **lost**: the last one for 4 h, then 0 °C. A value that has not come since the start: **as the original**, off | no, changed on purpose on 2026-12-31 | fairly |
 | 2 | Heating curve, any other outside source gives no value | heats on with the old value or 0 °C, for ever | last value for 4 h, then 0 °C, and the page says so | yes | fairly |
 | 3 | The boiler reports exactly 0.0 °C | counts as "no value" | counts if this boiler ever sent another value, also after a restart | yes | very |
 | 4 | "Keep heating on sensor failure" | no time limit | **as the original** | no | very |
@@ -85,8 +85,16 @@ Nothing here was tried on a real thermostat. Exact rules and numbers are in the 
 | 77 | Hybrid: frost protection with an `emitterCap` below 35 (B77d) | asks for 35 °C, whatever the cap is | **as the original**; our lower value goes out | no | very |
 | 78 | Hybrid: a restored backup has another `flowAtDesign` and a `learnFad` (rest of B185) | the learned value is written and cleared in the next pass | the learned value of the file counts; without one it is cleared as before | yes, fairly | fairly |
 | 79 | A weather service answers without telling the length of the answer (neither `Content-Length` nor chunks) | reads it to the end and then counts the request as failed, however short it is (0x700c) [C; specs/05b, section 8] | the answer is used if its JSON is complete, a cut-off one is refused [E, both services]. In our favour, no switch: it comes from reading piece by piece, which the size limit needs. Whether a service ever answers like that is not known | no | very |
-| 80 | Log of ESP-IDF's own parts on the USB console | WARN [C; `research/build-recipe.md`, section 2] | **known difference** (lead, 2026-12-30): INFO in the versions before 1.0.0, because it helps at the bench; WARN from 1.0.0 on, a new image with its own gate. Condition for INFO: nothing at that level prints a password, a key or the unit's number. Checked on 2026-12-30 on the house image of 4a338e68 (its texts searched, the source read, not run): no password and no key; the number in three places, whose repair came later (start of the Wi-Fi, start of Bluetooth, our MQTT warnings), and in two rare errors of ESP-IDF, which stay. Printed on purpose: the network's name, the router's address, the console's echo of what is typed, and the number by the command `mac`. Memory, F11 and the emulator checks are measured with the image that is installed, so with INFO | no | very |
+| 80 | Log of ESP-IDF's own parts on the USB console | WARN [C; `research/build-recipe.md`, section 2] | WARN, as the original, from the version after 1.0.0 on; 0.9.0 and 1.0.0 had INFO, because it helps at the bench. Our own lines at INFO stay: `show_own_log_lines()` switches their tags on, `tools/check/rules.py` finds a tag that is missing there, `secrets_check.py` any other line at INFO. Two fixed lines of `esp_core_dump_flash` at the start stay, because that part does not ask for the level. Undo: `CONFIG_LOG_DEFAULT_LEVEL_INFO` in `firmware/sdkconfig.defaults`. The condition for INFO was: nothing at that level prints a password, a key or the unit's number. Checked on 2026-12-30 on the house image of 4a338e68 (its texts searched, the source read, not run): no password and no key; the number in three places, whose repair came later (start of the Wi-Fi, start of Bluetooth, our MQTT warnings), and in two rare errors of ESP-IDF, which stay. Printed on purpose now: what is typed, and the number by the command `mac`. The memory figures of 1.0.0 were measured with INFO; the few bytes for the eleven tags come on top | no | very |
 | 81 | First word about heating after a start, built-in sensor (B03) | "on", because 0.0 °C counts as the room until the sensor was read, 5 s after the first contact | the first measurement is read after 0.2 s instead of 5 s, so the first word is the right one | our own correction of B03 caused it | very |
+| 82 | The reset buttons on the wall screen | one tap erases Wi-Fi, schedule and settings, and then the heating stays off; the button that only restarts is called "Reset" | a button that erases asks "Tap again to erase", and only a second tap on it, 0.5 to 5 s later and on a bright screen, acts. Leaving the page, another button or a dimmed screen take the question back. If the settings cannot be opened, it says that Wi-Fi and all settings go (no. 44). The other button is called "Restart" and needs one tap. The web page asks by itself and is unchanged. Undo: `erasing_asks_first` in `corrections.h` of the screen | no: chosen for the user, one slip costs the heating | very |
+| 83 | Values that the boiler has never sent | 0, or a start value: pressure 0 bar, outside 0 °C, "CH Boiler Temp Limit" and "CH Boiler Max Temp" 80 | unknown: "–" on the page, `--°C` on the screen, `null` in `/system-status` and MQTT. For flow, return, hot water, second hot water, outside, pressure, exhaust, the two limits of the flow (IDs 49 and 57), burner starts and hours. A 0 that the boiler sends stays 0. Reports only: the control keeps its start values, 80 for both limits. Marks: `ValueState::NeverSent` and `..._known` in `ot_boiler.h`. No switch: the comparison with the original gives the values as sent. Undo: `told_number()` and the functions beside it | yes: a made-up number in Home Assistant looks like a measured one | very |
+| 84 | Vacation by our MQTT command `hold` without `temp` | no such command; `/hold` without `temp` takes `frostTemp`, 6 °C by default | the higher of 10 °C and `frostTemp`: as warm as the button of the page and the preset, never colder than before. `/hold` itself stays as in the original, and a vacation that is running keeps its temperature. In: `read_hold_command()` | ours: the same word gave 6 or 10 °C | very |
+| 85 | Page "Room sensor": the offset and the two fault settings | always "Built-in sensor offset", always both fault settings | the offset is called "Wired sensor offset" while the wired sensor is chosen, because `intSensorOffset` acts on that one then (05b, 2 and 3). The fault settings, which act on the wired sensor only, are there while it measures the room or the outside. What is hidden is not sent and keeps its value. Undo: `sensorPageFollowsSource` in `fixes.js` | yes: names and places that are wrong | very |
+| 86 | "Room dial min" and "max" | the help speaks of the dial only | they limit everything that sets a room temperature: the help says so, and a point of the schedule outside them says what it counts as. Undo: `tellTargetLimits` | yes, of the text | very |
+| 87 | A boiler that sends the exhaust temperature in the other format while "Convert exhaust temperature" is off (F02) | the raw number | the raw number, as before, because a helper in Home Assistant may convert it already. After two values in a row from 501 to 32,000 the System page shows the number and where the switch is, else nothing; 32,767 means "no sensor". In: `ExhaustFormatFinder::look_for_other_format()`, `exhaustNeedsSwitch` in `/system-status`. Undo: `tellOtherExhaustFormat` | no: a hint | very |
+| 88 | Fallback to the built-in sensor (F01), when nobody has chosen | has none: heating stops when the chosen sensor fails | **off**, as in 1.0.0; it learns the difference also while it is off | no, a new function; on by default was decided and reversed on 2026-12-31 | yes |
+| 89 | Kp, Ki and PID floor of a thermostat that nobody has heated with yet | 30, 0.01, no floor | **20, 0.005, 25 °C**, stored once at the first start and after a reset. Everybody else keeps the values, and gets the new ones with the button "Standard" | no: other values for new thermostats, chosen on 2026-12-31 | fairly, in simulated homes only |
 
 ## 1 and 2. Heating curve without an outside temperature
 **Evidence.** The page shows a message for every source: no outside temperature, so heating stays off until the source is back [W, also in 3.0.1.alpha]. The curve function asks for "no value" on purpose and goes off [C].
@@ -100,9 +108,15 @@ The room thermostat still switches off at the target, so a wrong outside value c
 Before the first value the thermostat waits as long as a healthy source may need, so a restart does not cause a short burst of water that is too hot.
 
 **Against it.** Similar cases end differently, and the page's sentence is the only written word of the vendor. At -15 °C outside, 0 °C is too mild: the house gets cooler than wanted, but does not freeze.
-For number 1: a broken sensor in the boiler still means no heating in curve mode. That is written on the page and is the vendor's clear choice; changing it would be a new function, which is not wanted. The false losses of that sensor are fixed (B10, B11).
 
-**What the user sees.** Boiler's sensor: the same message as today. Other sources: the message says that heating goes on, and with which value.
+**Number 1, changed on 2026-12-31.** Until then a broken sensor in the boiler meant no heating in curve mode, because the page says so and because it was "the vendor's clear choice". That was no reason of its own: the house gets cold in January for one broken wire, and every other source goes on.
+Now a value of the boiler that was there since the start and is lost is bridged like the others (switch `lost_boiler_value_bridged`; it acts only together with `outside_loss_bridged`).
+**Not bridged,** after a safety review: a boiler that has sent no value since the start, or a last value that came from another source. Many boilers have no such sensor; with them the curve stays off as in the original, and nobody who has chosen it by mistake gets 54 °C water.
+**The price:** after a power cut or a restart during the failure the heating is off again until the sensor is back. The page says so while the bridge is in use.
+**Against it.** 0 °C is too warm in mild weather: more warm water than needed, but the room band still ends the heating. A sensor that fails for good is noticed later, because the house stays warm; that is why Home and Home Assistant tell it.
+**How to undo it:** `lost_boiler_value_bridged = false` in `deviations.h`. No setting, nothing stored.
+
+**What the user sees.** The message says that heating goes on, and with which value; with the boiler's sensor also that a restart ends it. Boiler without a value since the start: the original's message, heating stays off.
 
 ## 3. Exactly 0.0 °C from the boiler
 Boilers without a sensor may answer 0.0 for ever, so the original ignores it; but 0.0 is also a normal winter temperature. The fix (B11) accepts it once another value has come.
@@ -431,7 +445,7 @@ A network missing in one scan is often still there, and the sensor list treats t
 **Rule** (05e, 3.1):
 1. One more try after 100 ms, then never again until the next start. No restart because of it: if the fault passes, the next start finds everything.
 2. All settings have their defaults. **The mode is then `off`**: no heating until somebody switches it on, at the screen or by the page; hot water stays allowed. What is set works until the next restart.
-3. The program never erases by itself. While the storage is closed, every action that resets settings or Wi-Fi (screen, page, console) erases the whole partition `nvs` and restarts.
+3. The program never erases by itself. While the storage is closed, every action that resets settings or Wi-Fi (screen, page, console) erases the whole partition `nvs` and restarts. A button that only restarts erases nothing, here too: 1.0.0 did (corrected on 2026-12-31).
 4. The screen says `Storage error` in the status line, after `Sensor error`; page and API say `nvsStatus` `FAILED`; the page shows it in red (the original without a colour) and has a notice on Home that says what to do.
 5. Without Wi-Fi data the unit is in set-up mode, like a new one. No error of the network part may stop the start or the control.
 
@@ -852,7 +866,7 @@ Decided on 2026-12-30; the boiler's value (point 2) was added the same day. Unti
 **Decision.**
 1. 3 stays stored, on every way in: start, restore, `/save-config`, MQTT `config`, console. Nothing converts it, and the vendor's server is never asked.
 2. While 3 is stored, the outside temperature is the boiler's value if it is valid by the same rule as for source 6: message 27 in use, inside the limits, and 0.0 only from a boiler that has sent another value before (spec 01, 8.4). Otherwise it is unknown, and reported as unknown, never as 0.
-3. **Heating curve without a value:** the bridge of no. 2, like every source except 1 and 6. A value that was there stays in use for 4 h, then 0 °C. With none since the start: 0 °C at once, without the waiting time of other sources, until the first valid value comes. A valid value ends all this at once.
+3. **Heating curve without a value:** the bridge of no. 2. A value that was there stays in use for 4 h, then 0 °C. With none since the start: 0 °C at once, without the waiting time of other sources, until the first valid value comes. A valid value ends all this at once.
 4. "Heating as at 0 °C" is told on Home and in Home Assistant only while the heating curve is chosen **and** `curveOutsideState` is `assumed`. That field does not depend on the algorithm, and for the others the sentence would be wrong.
 5. The page does not offer 3. While it is stored, the page must not show another source in its place.
 
@@ -863,7 +877,7 @@ Decided on 2026-12-30; the boiler's value (point 2) was added the same day. Unti
 | PID, constant temperature | no difference, they do not use the value | no difference |
 
 **No jumping:** a missing answer of the boiler changes nothing, because the last value stays in use for 4 h.
-**Sources 1 and 6** stay as they are: without a value the curve is off (no. 1).
+**Sources 1 and 6** differ in one point: without a value since the start the curve is off (no. 1).
 **Compared with the original while its service does not answer,** boiler without a value: the same for the curve. After a start it takes 0.0 at once and asks for 54 °C [E `01-scenarios.json`, "curve after a restart, outside source 3, no value yet"]. If the service fails later, it keeps the last value for ever.
 **Compared with the original while its service works,** boiler without a value: the standard curve gives 66 °C at -10 °C outside and 42 °C at 10 °C. Ours stays at 54 °C until another source is chosen: in frost the house can stay too cold, in mild weather the water is hotter than needed. That is why point 4 matters.
 **Back to the original:** it finds its 3 unchanged and asks the vendor's server again.
@@ -1114,7 +1128,7 @@ The reset pulse for the STM32 stays out unless the bench test gives a reason.
 Decided on 2026-12-30, a consequence of B80 and B03, which make "no value" of values that the original shows as 0.0 or keeps.
 
 **Facts.** The original's text for such a number would be "nan°C"; by reading it never gets there by itself [C], the recorded pictures with it were given the number by hand [E]. Ours can get there.
-**Decision.** `--°C`, as the screen writes unknown times (`--:--`) and values (`-- °C`, no. 69). Before the first answer of the boiler it stays `0.0°C`, as in the original. Switch `unknown_as_dashes` in `corrections.h` of the screen; off = "nan°C".
+**Decision.** `--°C`, as the screen writes unknown times (`--:--`) and values (`-- °C`, no. 69). Since 2026-12-31 also before the first answer of the boiler (no. 83); 1.0.0 showed `0.0°C` there, as the original. Switch `unknown_as_dashes` in `corrections.h` of the screen; off = "nan°C".
 
 ## 75. The Bluetooth radio no longer answers
 From the review of the Bluetooth part on 2026-12-30 (by reading; not seen in a run or on hardware).
@@ -1207,3 +1221,32 @@ With the external sensor and Bluetooth the original has no value at that time ei
 **External sensor, Bluetooth, MQTT:** as the original.
 **Against it.** One more time constant that has not run on hardware. And the case is rare: a restart while the burner is on.
 **Tests.** First ID 0 with the built-in sensor, 19 °C, target 21: "on" (without the change "off"). 24 °C, target 20.5: "off". Sensor missing, busy for ever, or a bus that hangs: "off", one more try to read at most, one time-out at most, then the rhythm as before. Contact only at a later poll: read 200 ms after that one. Wrap of the counter between start and read. Switch off: read after 5 s.
+
+## 88. The fallback to the built-in sensor is off by default (F01)
+2026-12-31. "On by default" was decided, built and reversed on the same day, before any release.
+
+**Why it was to be on:** an empty battery in the Bluetooth thermometer means a cold house, although a second thermometer sits in the device. Whoever had never touched the switch would have got "on" with the update.
+**Why it was reversed.** The last review calculated a thermostat that hangs where the heating does not reach: built-in sensor constant at 8 or 14 °C, room sensor lost for 24 hours. It asks for heat without end: room 34 °C, water 80 °C; with CH max 57 °C the room gets 27.6 °C. The learned difference does not help, it counts for 3 K at most. An update must not switch that on for people who have not asked for it. The proof before had only looked at sensors up to 5 K cooler that follow the room.
+**Decision.** Off until somebody switches it on, as the original heats and as in 1.0.0. A stored or restored "on" stays on. The help recommends it for a thermostat in a heated room and warns of the other case.
+**What stays of it:** the difference between the two sensors is learned also while the fallback is off, so that it is known when somebody switches it on.
+**What it does without a loss of the sensor:** nothing. With the built-in sensor as the source: nothing.
+**Heating proof** in simulated houses, also of the case above: `tests/system/lost_values.h`, program `system_lost_values`; the figures are in `features/F01-sensor-fallback.md`.
+**Known limits when it is on.** The built-in sensor may be in another room, and reads too high in its warm case. The learned difference corrects that, once both have worked for 6 hours; before that the room can stay 1 to 2 °C too cool. In a cooler place than the chosen sensor the room gets too warm: by the whole difference before anything is learned, and later by what is above 3 K. Home, the screen and Home Assistant tell the failure. Burner protection waits while the built-in sensor stands in.
+**Home Assistant:** the entity "Room Sensor Fallback" is there while the fallback is on. With the built-in sensor as the source it stays "off" and does not disappear: an entity that comes and goes with a choice of the source would leave automations without it.
+**On by default later:** only with a guard that stops a stand-in whose sensor does not follow the heating, and with a review of its own.
+
+## 89. Start values of the PID for a thermostat that has never heated
+2026-12-31.
+
+**Before:** Kp 30, Ki 0.01 and no floor, "as the original". Without a floor the PID starts at 10 °C after a pause and asks for water that no boiler makes; users of the original ask for a start at 20 to 35 °C (vendor's issues 6, 22 and 45).
+**Evidence:** 270 simulated homes with our control code, 220 settings compared; simple rooms, nothing measured in a real home. Radiators: time more than 0.3 K too cold 4.2 → 1.7 %, swing of the room 0.50 → 0.39 K, burner starts a day 22.8 → 23.3. Underfloor heating: 2.6 → 0.3 %, 0.87 → 0.79 K, 11.5 → 14.2. Gas the same.
+So the room is steadier, and the burner does not start less often: for that there is burner protection.
+**Decision.** Kp 20, Ki 0.005, PID floor 25 °C for a thermostat that has never heated and for one that is reset. The PID stays the default algorithm and is the recommended one on the page, because it needs no outside temperature and suits most homes.
+**Nobody's present heating changes by an update.** The table of defaults stays 30 / 0.01 / 0, because a missing entry has to go on meaning that. The new values are written as entries, once.
+**"Never heated":** none of the entries `chMode`, `HeatingAlgo`, `pidKp`, `pidKi`, `chMin`, `chLimit`, `pidFloor` and `schedule` is there. The mode is off by default and stored on a change, so whoever has heated has `chMode`. One exception makes `schedule` the eighth: in a full storage "off" is stored by erasing the entry (B191), and only a long schedule fills it.
+**A read fault is not "never heated".** ESP-IDF answers "not found" for an entry on a page that it cannot read (nvs_storage.cpp, `Storage::findItem`). Only its statistics fail then. So `Storage::look_for()` says "missing" only when both agree, and nothing is written unless all eight are missing in areas that are open. What it cannot tell: an entry that ESP-IDF itself has thrown away, because its checksum was wrong.
+**Settings file without `pidFloor`:** means no floor, not the floor that this thermostat has. The file is recognised by Kp and Ki, because the console sends single settings the same way.
+**A floor of exactly 25 counts as never chosen.** "Go back" then does not ask for a CH min, the notice after a visit to the original does not name the floor, and the page lowers it by itself when CH max is set below 30 °C, and says so. Whoever has chosen 25 loses nothing by it. An entry of its own would be one more that can go wrong.
+**Known limits.** A power cut between the entries leaves a mix of old and new values for good; each mix is safe. If our own storage area does not open, a reset keeps 30 / 0.01 / 0, because the floor could not be stored.
+**Way back:** the original uses the stored Kp and Ki and does not know the floor.
+**How to undo it:** `kStart...` in `core/include/ot3/settings.h`; on the page `startValuesOfPid` in `fixes.js`.

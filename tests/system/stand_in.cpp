@@ -218,13 +218,21 @@ void StandIn::update_outside(const StepInput& input) {
     const bool valid = from_boiler(memory_.outside_source) || age_ms <= outside_limit_ms(memory_.outside_source);
     if (outside.value_c && valid) {
         memory_.last_outside_c = outside.value_c;
+        memory_.last_outside_ms = input.now_ms;
+        memory_.last_is_of_boiler =
+            from_boiler(memory_.outside_source) || memory_.outside_source == OutsideSource::Diyless;
     }
 }
 
 std::optional<float> StandIn::curve_outside(const StepInput& input) const {
     const Source& outside = memory_.outside;
     if (from_boiler(memory_.outside_source)) {
-        return outside.value_c;
+        const bool goes_on = memory_.last_outside_c && memory_.last_is_of_boiler && !has(Mistake::CurveGivesUp);
+        if (outside.value_c || !goes_on) {
+            return outside.value_c;
+        }
+        const bool is_young = elapsed_ms(input.now_ms, memory_.last_outside_ms) <= kCurveHoldMs;
+        return is_young || has(Mistake::OutsideLossIgnored) ? memory_.last_outside_c : std::optional{0.0F};
     }
     const std::uint32_t age_ms = elapsed_ms(input.now_ms, outside.since_ms);
     const std::uint32_t limit_ms = outside_limit_ms(memory_.outside_source);

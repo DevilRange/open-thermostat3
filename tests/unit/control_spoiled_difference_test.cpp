@@ -69,6 +69,27 @@ TEST_CASE("fallback: a known difference learns nothing from a sensor that is not
     CHECK(is_near(rig.used_c(), 21.0));
 }
 
+TEST_CASE("fallback: nor does it while it is switched off, or while the built-in sensor has failed too") {
+    for (const bool enabled : {false, true}) {
+        CAPTURE(enabled);
+        FallbackRig rig(enabled);
+        rig.learn();
+        for (int round = 0; round < 60; ++round) {  // 4 of 5 minutes with 60 degrees
+            rig.chosen_fails();
+            rig.builtin.connected = false;
+            rig.minutes(3);  // longer than the limit of the built-in sensor
+            rig.builtin.connected = true;
+            rig.chosen_is_good(60.0F);
+            rig.minutes(4);
+        }
+        rig.chosen_fails();
+        rig.change([](ot3::control::ControlSettings& settings) { settings.sensors.fallback_to_builtin = true; });
+        rig.minutes(1);
+        CHECK(rig.active());
+        CHECK(is_near(rig.used_c(), 21.0));
+    }
+}
+
 TEST_CASE("fallback: as long as nothing is known, it learns also from a sensor that comes and goes") {
     FallbackRig rig;
     rig.chosen_fails();

@@ -208,12 +208,17 @@ private:
     json.name("CHSetpoint").number(live.flow_setpoint_c);
 }
 
+/// Signed in the original: 200 is told as -56.
+[[gnu::noinline]] void write_limit(JsonWriter& json, std::string_view name, const std::optional<std::uint8_t>& told_c) {
+    json.name(name);
+    told_c.has_value() ? json.whole(std::bit_cast<std::int8_t>(*told_c)) : json.null();
+}
+
 [[gnu::noinline]] void write_flow_limits(JsonWriter& json, const Settings& settings, const link::BoilerModel& boiler) {
     write_setting(json, "chMin", settings, Id::ChMin);
     write_setting(json, "chMax", settings, Id::ChLimit);
-    // Signed in the original: 200 is told as -56.
-    json.name("chBoilerUpper").whole(std::bit_cast<std::int8_t>(boiler.ch_upper_c));
-    json.name("chBoilerMax").whole(std::bit_cast<std::int8_t>(boiler.max_ch_setpoint_c));
+    write_limit(json, "chBoilerUpper", link::told_ch_upper_c(boiler));
+    write_limit(json, "chBoilerMax", link::told_max_ch_setpoint_c(boiler));
 }
 
 [[gnu::noinline]] void write_hot_water_settings(JsonWriter& json, const Settings& settings) {

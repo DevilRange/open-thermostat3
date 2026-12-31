@@ -18,8 +18,8 @@ namespace ot3::mqtt {
                                                           const LiveValues& live, bool first_after_start,
                                                           const MqttDeviations& fixes, std::span<char> buffer);
 
-/// Whether the heating curve is chosen with a source that it replaces when no value comes: with the last one, then with
-/// 0 °C. Not so for the boiler's sensor: without it the curve is off (see control::OutsideBridge).
+/// Whether the heating curve is chosen with a source that it can replace when no value comes: with the last one, then
+/// with 0 °C (see control::OutsideBridge). Without any value of the boiler's sensor since the start it is off: "none".
 [[nodiscard]] bool tells_outside_fallback(const settings::Settings& settings, const MqttDeviations& fixes);
 
 /// The schedule and whether it is on. A stored schedule that is not JSON, or only a text, is sent as an empty one,

@@ -23,6 +23,7 @@ public:
 
     void number(std::string_view name, float value);  ///< `null` if it is not finite
     void whole(std::string_view name, std::int64_t value);
+    void whole_if_known(std::string_view name, const std::optional<std::int64_t>& value);  ///< `null` if it is missing
     void flag(std::string_view name, bool value);
     void text(std::string_view name, std::string_view value);
     void text(std::string_view value);  ///< an item of a list

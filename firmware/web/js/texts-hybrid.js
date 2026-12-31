@@ -82,7 +82,7 @@ Object.assign(FIELDS, {
   },
   optStart: {
     label: 'Be warm by schedule (optimum start)',
-    help: 'Starts early enough that the room is warm at the time in the schedule. The thermostat learns how long that takes. Changing the target meanwhile cancels it.\nDefault: on.',
+    help: 'Starts early enough that the room is warm at the time in the schedule. The thermostat learns how long that takes, but only on days when the room was warm in time. If it is late again and again, set the time in the schedule earlier. Changing the target meanwhile cancels it.\nDefault: on.',
   },
   maxPreheatMin: {
     label: 'Preheat cap',

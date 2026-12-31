@@ -134,7 +134,7 @@ def tiles_show_what_is_in_use(browser, server):
 def ranges_the_original_has_wrong(browser, server):
     """B92: values that the thermostat ignores or misuses, although the original's page takes them."""
     for address, changes, name, value, field, reason in (
-            ('/sensor', {}, 'Fault: readings to tolerate', '11', 'sensorFaultCountIgnore', 'Enter a whole number from 0 to 10'),
+            ('/sensor', {'sensor': {'sensorMode': 'External'}}, 'Fault: readings to tolerate', '11', 'sensorFaultCountIgnore', 'Enter a whole number from 0 to 10'),
             ('/sensor', {'settings': {'heatOnSensorFail': True}}, 'Fallback CH setpoint', '0', 'sensorFailureSp', 'Enter a number from '),
             ('/heating', {}, 'PID integral term (live)', '0', 'pidIntegral', 'The thermostat ignores 0 here')):
         for server.fixes in (True, False):

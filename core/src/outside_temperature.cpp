@@ -43,7 +43,11 @@ OutsideSource source_in_use(OutsideSource chosen, const Deviations& deviations) 
                                                                                            : chosen;
 }
 
-/// How long a source may need for its first value. Nothing: the curve has no substitute for it and stays off.
+bool is_boiler(OutsideSource source) {
+    return source == OutsideSource::Boiler || source == OutsideSource::BoilerDefault;
+}
+
+/// How long a source may need for its first value. Nothing: without one the curve stays off.
 std::optional<std::uint32_t> first_value_limit_ms(OutsideSource source, bool vendor_weather_is_asked) {
     switch (source) {
         case OutsideSource::External:
@@ -64,7 +68,7 @@ std::optional<std::uint32_t> first_value_limit_ms(OutsideSource source, bool ven
 
 bool has_substitute(OutsideSource source) {
     constexpr bool kIsAsked = true;  // that only changes how long it may take
-    return first_value_limit_ms(source, kIsAsked).has_value();
+    return is_boiler(source) || first_value_limit_ms(source, kIsAsked).has_value();
 }
 
 void WeatherReport::take(std::uint32_t now_ms, float temperature_c, float feels_like_c) {
@@ -102,6 +106,7 @@ void OutsideBridge::update(std::uint32_t now_ms, OutsideSource source, float out
     source_ = source;
     if (!std::isnan(outside_c)) {
         last_c_ = outside_c;
+        last_is_of_boiler_ = is_boiler(source) || (source == OutsideSource::Diyless && !vendor_weather_is_asked_);
         value_ = Value::Valid;
         return;
     }
@@ -120,12 +125,22 @@ void OutsideBridge::update(std::uint32_t now_ms, OutsideSource source, float out
     time_is_over_ = time_is_over_ || has_elapsed(now_ms, since_ms_, limit_ms);
 }
 
+bool OutsideBridge::is_bridged() const {
+    if (!source_.has_value()) {
+        return false;
+    }
+    if (is_boiler(*source_)) {
+        return lost_boiler_value_is_bridged_ && value_ == Value::Lost && last_is_of_boiler_;
+    }
+    return has_substitute(*source_);
+}
+
 CurveOutside OutsideBridge::curve() const {
     using Origin = CurveOutside::Origin;
     if (value_ == Value::Valid) {
         return {.value_c = last_c_, .origin = Origin::Live};
     }
-    const bool bridged = source_.has_value() && has_substitute(*source_);
+    const bool bridged = is_bridged();
     if (bridged && time_is_over_) {
         return {.value_c = fallback::kCurveSubstituteC, .origin = Origin::Assumed};
     }

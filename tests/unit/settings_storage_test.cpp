@@ -161,6 +161,7 @@ public:
         return calm.write(key, type, content);
     }
     void erase(std::string_view key) override { calm.erase(key); }
+    ot3::Presence look_for(std::string_view key) override { return calm.look_for(key); }
 
     MemoryStorage calm;
 

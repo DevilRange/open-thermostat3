@@ -237,7 +237,7 @@ TEST_CASE("F07 and the early start of the schedule: it waits for the end of a bo
 
 TEST_CASE("F07 on top of Away and Vacation: warmer than the target from before them, and that comes back") {
     for (const auto& [body, shown] :
-         {std::pair(std::string(kAway), "16.0 away"), std::pair(std::string(kVacation), "6.0 vacation")}) {
+         {std::pair(std::string(kAway), "16.0 away"), std::pair(std::string(kVacation), "10.0 vacation")}) {
         CAPTURE(body);
         const Seen seen = Day().hold(3, body).hold(8, kBoost).run(35);
         CHECK(seen.all(4, 7) == shown);
@@ -250,7 +250,7 @@ TEST_CASE("F07 on top of Away and Vacation: warmer than the target from before t
 
 TEST_CASE("F07: Away and Vacation during a boost end it, and its end does not come any more") {
     for (const auto& [body, shown] :
-         {std::pair(std::string(kAway), "16.0 away"), std::pair(std::string(kVacation), "6.0 vacation")}) {
+         {std::pair(std::string(kAway), "16.0 away"), std::pair(std::string(kVacation), "10.0 vacation")}) {
         CAPTURE(body);
         const Seen seen = Day().hold(3, kBoost).hold(8, body).hold(30, kEnd).run(35);
         CHECK(seen.all(4, 7) == "22.5 boost");

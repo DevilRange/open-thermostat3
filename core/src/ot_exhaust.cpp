@@ -48,6 +48,7 @@ void ExhaustFormatFinder::enable(bool on, BoilerModel& boiler) {
     const bool was_on = boiler.exhaust_format != ExhaustFormat::AsSent;
     if (on != was_on) {
         boiler.exhaust_format = on ? ExhaustFormat::Unknown : ExhaustFormat::AsSent;
+        boiler.exhaust_needs_switch = false;
         last_proof_ = ExhaustFormat::Unknown;
     }
 }
@@ -64,6 +65,7 @@ void ExhaustFormatFinder::on_answer(std::uint32_t now_ms, const Frame& answer, b
             judge(now_ms, boiler);
         } else if (answer.type == MessageType::DataInvalid) {
             boiler.exhaust_is_known = false;
+            boiler.exhaust_needs_switch = false;
         }
     }
 }
@@ -79,9 +81,18 @@ void ExhaustFormatFinder::follow_flame(std::uint32_t now_ms, bool is_burning) {
     }
 }
 
+/// Only numbers above 500: below zero a boiler without a sensor may send anything. Two in a row, as for a proof.
+void ExhaustFormatFinder::look_for_other_format(BoilerModel& boiler) {
+    const ExhaustFormat proof =
+        is_within(kFractionAboveZero, boiler.exhaust_c) ? ExhaustFormat::Fraction : ExhaustFormat::Unknown;
+    boiler.exhaust_needs_switch = proof == ExhaustFormat::Fraction && proof == last_proof_;
+    last_proof_ = proof;
+}
+
 /// A format needs two proofs without one of the opposite in between. It stays until the opposite has two.
 void ExhaustFormatFinder::judge(std::uint32_t now_ms, BoilerModel& boiler) {
     if (boiler.exhaust_format == ExhaustFormat::AsSent) {
+        look_for_other_format(boiler);
         return;
     }
     follow_flame(now_ms, burning_since_ms_.has_value());
@@ -96,10 +107,13 @@ void ExhaustFormatFinder::judge(std::uint32_t now_ms, BoilerModel& boiler) {
 }
 
 std::optional<std::int16_t> told_exhaust_c(const BoilerModel& boiler, bool is_lost) {
+    if (!boiler.exhaust_is_known) {
+        return std::nullopt;
+    }
     if (boiler.exhaust_format == ExhaustFormat::AsSent) {
         return boiler.exhaust_c;
     }
-    if (is_lost || !boiler.exhaust_is_known) {
+    if (is_lost) {
         return std::nullopt;
     }
     if (boiler.exhaust_format == ExhaustFormat::Standard && is_within(kStandard, boiler.exhaust_c)) {

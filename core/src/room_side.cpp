@@ -11,6 +11,9 @@ std::optional<link::OpenThermAnswer> RoomSide::take_byte(std::uint32_t now_ms, s
         sensors_.external().report(now_ms, report->temperature_c);
         light_ = report->light;
     }
+    if (const std::optional<link::ChipStatus> status = link::decode_chip_status(*frame)) {
+        chip_status_ = status;
+    }
     return link::decode_opentherm_answer(*frame);
 }
 

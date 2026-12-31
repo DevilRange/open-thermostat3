@@ -11,7 +11,12 @@ EVENING = {'room': 20.4, 'outside': 3.5, 'flow_setpoint': 45, 'ch_active': True,
            'src_builtin': {'selected': True, 'connected': True, 'temp': 20.4, 'seen': None}, 'rssi': -61, 'display_level': 150, 'display_lit': True, 'ambient': 123}
 USUAL = {'chMode': 'heat', 'roomSp': 21, 'chMin': 37, 'chLimit': 56, 'optStart': False, 'tz': 'UTC0'}
 STATE, AVAILABILITY = '/stat/things/thermostat/properties', '/avail'
-OWN = ('diyless_boost_{}', 'diyless_{}_roomFallback', 'diyless_{}_builtinSensorTemp')  # the entities that only our firmware has
+OWN = ('diyless_boost_{}', 'diyless_{}_roomFallback')  # the entities that only our firmware has
+VENDOR_WEATHER = tuple(f'diyless_{{}}_dlOutSen{end}' for end in ('Temp', 'ConnState', 'State', 'LastSeen'))  # those that only the original has (spec 03d, 3d-17)
+
+
+def vendor_weather(mac):
+    return {text.format(mac) for text in VENDOR_WEATHER}
 
 
 class Report:
@@ -51,9 +56,9 @@ class House:
         self.ha.start()
         self.ha.add_broker()
 
-    def thermostat(self, mac, original=False, settings=None, live=None):
+    def thermostat(self, mac, original=False, settings=None, live=None, **more):
         """One that stands on the wall and is connected."""
-        unit = Thermostat(mac, original)
+        unit = Thermostat(mac, original, **more)
         unit.settings(**{**USUAL, **(settings or {})})
         unit.live(**{**EVENING, **(live or {})})
         unit.connect()

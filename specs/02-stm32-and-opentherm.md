@@ -88,7 +88,7 @@ There is **no reset pulse** at start-up [E]: only "released" is ever written to 
 keeps running in whatever state it is in: ESP-IDF restarts only the processor cores and leaves the pin outputs alone [W, ESP-IDF 5.5 `system_internal.c`]. After a power cut both chips start new. Then the pin
 becomes an output (step 2, first call) before the high level is written (second call), so reset may be low for some microseconds [?]. The open component pulses the reset line at every start [W, V05].
 
-On its first pass the receive loop sends one "status request" [E]. The answer is accepted and ignored [C 0x42121448]; nothing depends on it.
+On its first pass the receive loop sends one "status request" [E]. The answer is accepted and ignored [C 0x42121448]; nothing depends on it. **Ours (F15):** asked again after every start of the STM32's program, and the answer is shown on System; nothing depends on it either.
 
 ### 4.2 Frames
 

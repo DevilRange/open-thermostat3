@@ -2,17 +2,19 @@
 Source: a request (2026-12-29): report the built-in sensor's value even when Bluetooth is the room source, "but if it causes problems, don't".
 
 - **Original:** 3.0.0 reads the sensor only while it is the selected source; `SensorInt` is missing otherwise (spec 05b, 03d).
-- **Ours:** read all the time in the original's rhythm, reported as `SensorInt` (key exists) in MQTT and in the web data, plus one Home Assistant entity of its own, marked as
-  diagnostic, and one row on the page System. F01 (fallback) needs the same reading, so both share one reader.
+- **Ours:** read all the time in the original's rhythm, reported as `SensorInt` (key exists) in MQTT and in the web data, shown by the original's own entity in Home Assistant, and
+  one row on the page System. F01 (fallback) needs the same reading, so both share one reader.
 - **Never used for control** unless it is the selected source or F01 takes over. Nothing else changes when the value is missing or wrong.
 - **Default on**; the switch exists for tests and for a unit that shows problems.
 - **With its offset, whatever the source is** (setting "Built-in sensor offset"; corrected 2026-12-30, before that without it beside another source): the value doesn't jump when the source changes. Exception: while the wired
   sensor is chosen, the setting is the offset of that one, as in the original, so the built-in sensor is reported as measured. The sensor sits in a warm case (reports of 0.8 to 2 K too high), so the name must say "built-in sensor", not "room temperature".
-- **Home Assistant:** sensor "Built-in sensor temperature" (`diyless_<ID>_builtinSensorTemp`), unit, class and availability like the original's temperatures. It is always there, also while the built-in sensor is the source. "Unknown" without a good
-  value. It reads the state message, so nothing is sent more often. The original's own entity "Internal Sensor Temperature" stays as it is and only has a value while this sensor is the source.
+- **Home Assistant** (changed 2026-12-31): the original's entity "Internal Sensor Temperature" (`diyless_<ID>_intSenTemp`) has the value with every room source. Its announcement reads `SensorInt` instead of `intSenTemp`; name, ID, unit and availability are
+  the original's, and the state message stays the same. "Unavailable" without a good value. Nothing is sent more often. Before that, in 0.9.0 and 1.0.0, a second entity "Built-in sensor temperature" (`builtinSensorTemp`) had it, and the original's was empty beside another source.
+  An empty retained message after every login removes that one.
+- **The two others** ("Internal Sensor State", "... Connection State") tell whether this sensor is the source: `off` and "unknown" beside another one. In the original all three are "unavailable" then, because it doesn't read the sensor.
 - **Web data:** `SensorInt` in `/system-status` and `/system-data`, only while another sensor is the source and there is a good value. With the built-in sensor as the source each answer stays the original's.
 - **Page:** the row "Built-in sensor" on System, last under "Room sensor", under the same condition; `showBuiltInSensor` in `fixes.js`.
-- **After the way back to the original** the entity stays behind and shows "unknown" while another sensor is the source; an empty retained message to its `config` topic removes it.
+- **After the way back to the original** nothing is left over: at its first login it announces its entity as it was.
 - **Reasons that would speak against it, to be ruled out before it stays on:** the I2C bus is shared with the touch controller (delayed or lost touches, bus stuck by a
   faulty sensor); wake-ups from light sleep (own heat, power); the faults B03, B05 and the handle leak H2 would now concern everybody: fixed first; time taken from the display task.
   Checked by trace comparison (only the additional reads may differ) and on the bench (touch while reading, 7 days, temperature of the case with and without).

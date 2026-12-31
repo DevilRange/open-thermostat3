@@ -993,8 +993,23 @@ core/src/ot_setpoint_writers.cpp
 
 ## B80 a number that the boiler has taken back is still told
 core/src/ot_answers.cpp
--    return from.state == ValueState::NoValue ? std::numeric_limits<float>::quiet_NaN() : from.value;
-+    return from.value;
+-    return from.state == ValueState::Valid ? from.value : std::numeric_limits<float>::quiet_NaN();
++    return from.state == ValueState::NeverSent ? std::numeric_limits<float>::quiet_NaN() : from.value;
+
+## D83 a number that the boiler has never sent is told
+core/src/ot_answers.cpp
+-    return from.state == ValueState::Valid ? from.value : std::numeric_limits<float>::quiet_NaN();
++    return from.state == ValueState::NoValue ? std::numeric_limits<float>::quiet_NaN() : from.value;
+
+## D83 the highest setpoint is told although the boiler has never sent it
+core/src/ot_answers.cpp
+-    return boiler.max_ch_setpoint_is_known ? std::optional(boiler.max_ch_setpoint_c) : std::nullopt;
++    return std::optional(boiler.max_ch_setpoint_c);
+
+## D83 the burner starts are told although the boiler has never sent them
+core/src/ot_answers.cpp
+-    return boiler.burner_starts_are_known ? std::optional(boiler.burner_starts) : std::nullopt;
++    return std::optional(boiler.burner_starts);
 
 ## B146 lower end of the dial below 30
 core/src/ot_answers.cpp
@@ -1146,13 +1161,22 @@ core/src/ot_exhaust.cpp
 
 ## F02 a value while the boiler is lost
 core/src/ot_exhaust.cpp
--    if (is_lost || !boiler.exhaust_is_known) {
-+    if (!boiler.exhaust_is_known) {
+-    if (is_lost) {
++    if (is_lost && boiler.exhaust_c == 0) {
 
 ## F02 a value after DATA-INVALID
 core/src/ot_exhaust.cpp
--    if (is_lost || !boiler.exhaust_is_known) {
-+    if (is_lost) {
+-    if (!boiler.exhaust_is_known) {
++    if (false) {
+
+## F02 one number is enough for the hint about the switch
+core/src/ot_exhaust.cpp
+-    boiler.exhaust_needs_switch = proof == ExhaustFormat::Fraction && proof == last_proof_;
++    boiler.exhaust_needs_switch = proof == ExhaustFormat::Fraction;
+
+## F02 the hint about the switch stays after DATA-INVALID
+core/src/ot_exhaust.cpp
+-            boiler.exhaust_needs_switch = false;
 
 ## F02 moving the switch keeps the last proof
 core/src/ot_exhaust.cpp

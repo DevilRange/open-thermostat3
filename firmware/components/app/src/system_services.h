@@ -2,6 +2,10 @@
 
 namespace ot3::app {
 
+/// ESP-IDF's own parts write only errors and warnings, as in the original (firmware/sdkconfig.defaults). What our parts
+/// tell stays visible. Before anything else, because the first lines come from the start.
+void show_own_log_lines();
+
 void log_version_and_memory();
 
 /// The watchdog for tasks: a task that joined and does not report for 30 s causes a restart.

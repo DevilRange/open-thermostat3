@@ -126,7 +126,7 @@ Request: mode, optional `temp`, optional `minutes` (03c).
 |---|---|---|
 | boost | `roomSp` + 2.0; if a hold is active, its `revert` + 2.0 | 60 min |
 | away | 16.0 | no end |
-| vacation | setting `frostTemp` | no end |
+| vacation | setting `frostTemp`. **Ours, only for the MQTT command `hold`:** the higher of 10 °C and `frostTemp` (`design-decisions.md` no. 84) | no end |
 
 - Missing `minutes` = default time.
 - Limit L: below `roomSpMin` = `roomSpMin`; else above `roomSpMax` = `roomSpMax`; else unchanged [E, C 4201abe8, 4201a9e8].

@@ -37,15 +37,15 @@ struct Bench {
 
 constexpr std::array<std::int16_t, 7> kNumbers = {-32'768, -41, -1, 0, 80, 14'080, 32'767};
 
-TEST_CASE("F02: with the switch off the boiler's number is told as the original does, whatever is known about it") {
+TEST_CASE("F02: with the switch off the boiler's number is told as the original does, but none that it never sent") {
     Bench bench;
-    for (const bool is_known : {false, true}) {
-        for (const std::int16_t number : kNumbers) {
-            CAPTURE(number);
-            bench.live.boiler.exhaust_is_known = is_known;
-            bench.live.boiler.exhaust_c = number;
-            CHECK(bench.exhaust() == std::to_string(number));
-        }
+    for (const std::int16_t number : kNumbers) {
+        CAPTURE(number);
+        bench.live.boiler.exhaust_c = number;
+        bench.live.boiler.exhaust_is_known = true;
+        CHECK(bench.exhaust() == std::to_string(number));
+        bench.live.boiler.exhaust_is_known = false;
+        CHECK(bench.exhaust() == "null");
     }
     bench.live.boiler_lost = true;
     CHECK(bench.exhaust() == "null");
@@ -84,11 +84,11 @@ TEST_CASE("F02: with the switch on the temperature is told in the format of this
 TEST_CASE("F02: the switch changes nothing else in the message") {
     Bench bench;
     bench.live.boiler.exhaust_c = 14'080;
+    bench.live.boiler.exhaust_is_known = true;
     std::string original = bench.message();
     const std::string raw = "\"ExhaustTemp\":14080,";
     REQUIRE(original.find(raw) != std::string::npos);
     bench.live.boiler.exhaust_format = ExhaustFormat::Fraction;
-    bench.live.boiler.exhaust_is_known = true;
     CHECK(bench.message() == original.replace(original.find(raw), raw.size(), "\"ExhaustTemp\":55,"));
 }
 

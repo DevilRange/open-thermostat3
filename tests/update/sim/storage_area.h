@@ -18,7 +18,13 @@ public:
     explicit StorageArea(Flash& flash) : flash_(flash) {}
 
     const char* get_partition_name() override { return "nvs"; }
+    /// From now on nothing can be read.
+    void lose() { is_lost_ = true; }
+
     esp_err_t read_raw(std::size_t from, void* to, std::size_t size) override {
+        if (is_lost_) {
+            return ESP_FAIL;
+        }
         std::ranges::copy(flash_.read(from, size), static_cast<std::uint8_t*>(to));
         return ESP_OK;
     }
@@ -35,6 +41,7 @@ public:
     bool get_readonly() override { return false; }
 
 private:
+    bool is_lost_ = false;
     Flash& flash_;
 };
 

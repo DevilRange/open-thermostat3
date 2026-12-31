@@ -510,6 +510,8 @@ Each button acts at once, without a question: it does its work, shows its messag
 | `Config reset` | `Config reset` |
 | `Reset` (restart only) | empty |
 
+**Ours** (`design-decisions.md` no. 82): the first three ask at the first tap: `Tap again to erase` in place of the text, or `Tap again to erase WiFi and all settings` while the settings cannot be opened (B144). A second tap on the same button acts if it begins at least 0.5 s after the question and ends within 5 s of it. The question goes after 5 s, with the menu button, with a tap on another of the three, and when the display is dimmed or dark. The last button is called `Restart` and acts at once.
+
 ## 16. Full-screen message
 Shown for 3 s before a restart, after OK on the WiFi page and after each button of the reset page. It is not an LVGL page: the panel library writes directly, everything else disappears.
 

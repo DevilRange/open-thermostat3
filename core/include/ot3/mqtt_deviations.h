@@ -72,6 +72,14 @@ struct MqttDeviations {
     /// out after every connection. Not the integral, which comes back this way on purpose; for the temperatures see
     /// control::Deviations::kept_values_only_at_start. In: take_message.
     bool kept_commands_ignored = true;
+
+    /// 3d-16: the entity of the link to the boiler is available as long as the thermostat is, so it can say "off" when
+    /// the boiler does not answer. In the original it then becomes unavailable itself. In: write_entity.
+    bool link_state_told = true;
+
+    /// 3d-17: the four entities of the vendor's weather service, which this firmware never asks (decision 65), are not
+    /// announced but removed. In: Announcer::is_offered.
+    bool vendor_weather_removed = true;
 };
 
 }  // namespace ot3::mqtt

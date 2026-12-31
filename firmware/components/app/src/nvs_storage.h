@@ -21,7 +21,7 @@ public:
     explicit NvsStorage(std::span<char> text_buffer) : text_buffer_(text_buffer) {}
 
     /// After the partition was initialised. `name` has at most 15 characters. Without it, or if it fails, there is
-    /// nothing to read, and write() returns false.
+    /// nothing to read, and write() returns false. `partition` has to last as long as this object.
     [[nodiscard]] bool open(const char* name, const char* partition = NVS_DEFAULT_PART_NAME);
 
     /// A text needs room for one more character in `target`, for its zero.
@@ -29,6 +29,7 @@ public:
                                                   std::span<std::byte> target) override;
     [[nodiscard]] bool write(std::string_view key, StoredType type, std::span<const std::byte> content) override;
     void erase(std::string_view key) override;
+    [[nodiscard]] Presence look_for(std::string_view key) override;
     /// False: something is still there.
     bool erase_all();
 
@@ -38,6 +39,7 @@ private:
 
     bool is_open_ = false;
     nvs_handle_t handle_ = 0;
+    const char* partition_ = NVS_DEFAULT_PART_NAME;
     std::span<char> text_buffer_;
 };
 

@@ -173,6 +173,10 @@ void ScreenActions::set_bluetooth_sensor(std::string_view address) {
 }
 
 void ScreenActions::reset(screen::ResetKind kind) {
+    if (kind == screen::ResetKind::RestartOnly) {
+        restart();
+        return;
+    }
     if (!storage_.is_stored()) {
         storage_.erase_everything();
         restart();

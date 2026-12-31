@@ -24,6 +24,8 @@ struct Corrections {
     bool long_status_scrolls = true;   // B116: a status line that is too long for the screen moves
     // B178, decision 69: "--:--" and "-- °C" for a point without a time or a number, instead of "Text" and "null °C"
     bool incomplete_points_marked = true;
+    // Decision 82: a button that erases asks first and acts at the second tap; the one that only restarts says so
+    bool erasing_asks_first = true;
     // B58: the touch that wakes the dark display presses nothing. Used by the display component, not by the pages.
     bool waking_touch_presses_nothing = true;
 };
@@ -44,6 +46,7 @@ inline constexpr Corrections kAsTheOriginal{
     .no_step_after_repeat = false,
     .long_status_scrolls = false,
     .incomplete_points_marked = false,
+    .erasing_asks_first = false,
     .waking_touch_presses_nothing = false,
 };
 

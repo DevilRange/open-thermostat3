@@ -23,7 +23,8 @@ public:
 
     /// Gets the flash ready for everything that is stored in it. Before all other parts.
     void start_flash();
-    /// Opens the storage and reads. If the flash or the storage fails, both are tried once more after 100 ms.
+    /// Opens the storage and reads. If the flash or the storage fails, both are tried once more after 100 ms. If nobody
+    /// has ever heated with this thermostat, the PID gets its start values.
     void load();
     /// The same from load() until the next start, so every task may ask.
     [[nodiscard]] network::Storage storage() const { return state_; }
@@ -50,8 +51,8 @@ public:
     /// Where the settings stand, for the plan, which stores the target of the room itself.
     [[nodiscard]] StoragePair places() { return {storage_, ours_}; }
     [[nodiscard]] bool ours_are_stored() const { return ours_work_; }
-    /// All settings get their defaults. The rest of ours goes in save_now(), so that nothing comes back before the
-    /// restart, which has to follow.
+    /// All settings get their defaults, the PID its start values. The rest of ours goes in save_now(), so that nothing
+    /// comes back before the restart, which has to follow.
     void reset();
     /// Erases all of the partition `nvs`: settings, Wi-Fi, Bluetooth. Works also if it cannot be opened. Ours goes as
     /// in reset().

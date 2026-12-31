@@ -15,13 +15,13 @@ Open firmware for the DIYLESS OpenTherm Thermostat 3. It replaces the original f
 
 ## Status
 
-Version 1.0.0. On the real thermostat, with an Immergas combi boiler, version 0.9.0 was installed, came back to the original by itself after a power cut, was installed again and has heated. [What was tried, and where](docs/tested.md).
+Version 1.1.0. On the real thermostat, with an Immergas combi boiler, version 0.9.0 was installed, came back to the original by itself after a power cut, was installed again and has heated. What is new since then has only run on a computer and in an emulator. [What was tried, and where](docs/tested.md).
 
 I can't promise updates or support. Forks are welcome.
 
 ## What is different
 
-These are the main points, and [there are more](docs/differences.md). Otherwise it should behave like the original 3.0.0. New settings start switched off or with the original's values.
+These are the main points, and [there are more](docs/differences.md). Otherwise it should behave like the original 3.0.0. Your settings stay as they are, and new ones start switched off or with the original's values. A thermostat that has never heated starts with a gentler PID.
 
 New:
 - PID floor: the lowest water temperature the PID may ask for, as a setting of its own
@@ -63,7 +63,7 @@ I don't have the time to maintain it in the long run. If you want to take it fur
 
 ## How this was made
 
-AI agents (Claude, by Anthropic) wrote the code, the tests and most of the documents, on 29 and 30 December 2026. I decided what it should do and tried it on my own thermostat. I have read parts of the code, not every line, and C++ is not my main language.
+AI agents (Claude, by Anthropic) wrote the code, the tests and most of the documents, from 29 to 31 December 2026. I decided what it should do and tried it on my own thermostat. I have read parts of the code, not every line, and C++ is not my main language.
 
 The agents read the original firmware and ran it in an emulator, wrote down how it behaves (`specs/`), and wrote this program from those descriptions. It contains no code of the closed firmware. The look, the names of settings and many short texts follow the original on purpose, so that switching is easy.
 

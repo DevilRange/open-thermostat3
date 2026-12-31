@@ -31,6 +31,7 @@ If the tool can't reach the thermostat: unplug it, hold the button "Boot" near t
 ## Afterwards
 
 - The original sends measured values to DIYLESS by default. You can switch that off in its settings.
-- If your boiler needs a lowest water temperature, enter "CH setpoint min" again. It is 0 if you answered "Use as PID floor".
+- If your boiler needs a lowest water temperature, enter "CH setpoint min" again. It is 0 if you answered "Use as PID floor". From 10 °C on, the original's PID then goes on heating in a warm room too.
+- Kp and Ki stay as they were here. A thermostat that started new with this firmware has 20 and 0.005; the original's own values are 30 and 0.01, and it warms up faster with them.
 - The switch "Boost" and other new entities stay in Home Assistant. [How to remove them](settings.md#after-going-back)
 - To use Open Thermostat 3 again you need the cable. Restore the backup first (way 3), then repeat [step 4](switch.md#4-install).

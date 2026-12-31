@@ -10,6 +10,7 @@
 #include <esp_system.h>
 #include <esp_task_wdt.h>
 
+#include <array>
 #include <cstdint>
 #include <iterator>
 
@@ -25,7 +26,18 @@ esp_err_t configure(bool may_sleep) {
     return esp_pm_configure(&config);
 }
 
+/// Every tag of ours with an ESP_LOGI; tools/check/rules.py compares. "wifi" is not here: ESP-IDF's library uses it.
+constexpr std::array kOwnTags = {
+    "OT", "burner", "emulator", "hybrid", "start", "stm-update", "stm32", "update", "watch", "weather", "wifi-link",
+};
+
 }  // namespace
+
+void show_own_log_lines() {
+    for (const char* tag : kOwnTags) {
+        esp_log_level_set(tag, ESP_LOG_INFO);
+    }
+}
 
 void log_version_and_memory() {
     const esp_app_desc_t& description = *esp_app_get_description();

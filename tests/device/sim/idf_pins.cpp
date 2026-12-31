@@ -188,6 +188,9 @@ esp_err_t uart_set_wakeup_threshold(uart_port_t uart, int edges) {
 }
 
 int uart_write_bytes(uart_port_t uart, const void* bytes, std::size_t size) {
+    if (Board::current().uart_is_blocked()) {
+        return -1;
+    }
     const std::span frame(static_cast<const std::uint8_t*>(bytes), size);
     Kernel::current().record("uart_write_bytes", {{"uart", uart}, {"data", hex(frame)}});
     Board::current().stm32_receives(frame);

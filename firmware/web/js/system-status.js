@@ -49,11 +49,17 @@ export const STATUS_ROWS = {
     boilerMax,
     pressure: status => [SYSTEM.pressure(n1(status.chWaterPressure))],
     outside: status => [SYSTEM.temperature(n1(status.outsideTemperature))],
+    exhaust: status => [SYSTEM.exhaustOther(status.exhaustTemperature)], // ours, see needsExhaustSwitch
     faultCode: status => [...text(status.faultCode), status.otStatus === 'Fault' && status.faultCode !== 0 ? 'fault' : ''],
     frameErrors: status => text(status.otErrStats),
+    chip: status => [SYSTEM.chip(status)], // ours (F15), see showsChip
   },
 };
 
 export const isBluetooth = status => status.sensorType === 'Bluetooth';
+/** Only from ours: what the STM32 says about itself, null without an answer. */
+export const showsChip = status => FIXES.showChip && status.chipProgram !== undefined;
 /** Only sent while another sensor is the source and the built-in one has a value. */
 export const showsBuiltIn = status => FIXES.showBuiltInSensor && Number.isFinite(status.SensorInt);
+/** The boiler sends its exhaust temperature in another format and the switch that converts it is off (F02). These pages show the value only then. */
+export const needsExhaustSwitch = status => FIXES.tellOtherExhaustFormat && Boolean(status.exhaustNeedsSwitch);

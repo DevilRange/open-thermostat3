@@ -98,6 +98,7 @@ void take_capacity(BoilerModel& boiler, std::uint8_t capacity_kw, std::uint8_t m
 void take_ch_bounds(BoilerModel& boiler, std::uint8_t upper_c, std::uint8_t lower_c) {
     if (is_plausible_limit(upper_c)) {
         boiler.ch_upper_c = upper_c;
+        boiler.ch_upper_is_known = true;
     }
     if (is_plausible_limit(lower_c)) {
         boiler.ch_lower_c = lower_c;
@@ -107,6 +108,7 @@ void take_ch_bounds(BoilerModel& boiler, std::uint8_t upper_c, std::uint8_t lowe
 void take_max_ch_setpoint(BoilerModel& boiler, MessageType type, std::uint8_t limit_c) {
     if (type == MessageType::ReadAck && is_plausible_limit(limit_c)) {
         boiler.max_ch_setpoint_c = limit_c;
+        boiler.max_ch_setpoint_is_known = true;
     }
 }
 
@@ -166,9 +168,11 @@ void take_other(const Frame& answer, const Deviations& deviations, BoilerModel& 
             break;
         case data_id::kBurnerStarts:
             boiler.burner_starts = answer.data;
+            boiler.burner_starts_are_known = true;
             break;
         case data_id::kBurnerHours:
             boiler.burner_hours = answer.data;
+            boiler.burner_hours_are_known = true;
             break;
         case data_id::kBoilerProtocolVersion:
             boiler.protocol_version = static_cast<float>(answer.data) / kVersionPerUnit;
@@ -184,7 +188,23 @@ void take_other(const Frame& answer, const Deviations& deviations, BoilerModel& 
 }  // namespace
 
 float told_number(const BoilerValue& from) {
-    return from.state == ValueState::NoValue ? std::numeric_limits<float>::quiet_NaN() : from.value;
+    return from.state == ValueState::Valid ? from.value : std::numeric_limits<float>::quiet_NaN();
+}
+
+std::optional<std::uint8_t> told_max_ch_setpoint_c(const BoilerModel& boiler) {
+    return boiler.max_ch_setpoint_is_known ? std::optional(boiler.max_ch_setpoint_c) : std::nullopt;
+}
+
+std::optional<std::uint8_t> told_ch_upper_c(const BoilerModel& boiler) {
+    return boiler.ch_upper_is_known ? std::optional(boiler.ch_upper_c) : std::nullopt;
+}
+
+std::optional<std::uint16_t> told_burner_starts(const BoilerModel& boiler) {
+    return boiler.burner_starts_are_known ? std::optional(boiler.burner_starts) : std::nullopt;
+}
+
+std::optional<std::uint16_t> told_burner_hours(const BoilerModel& boiler) {
+    return boiler.burner_hours_are_known ? std::optional(boiler.burner_hours) : std::nullopt;
 }
 
 std::uint16_t boiler_identity(const BoilerModel& boiler) {

@@ -68,7 +68,9 @@ struct Truth {
     std::optional<Temperatures> room_lately;
     SourceTruth outside;         ///< the chosen source
     bool outside_known = false;  ///< the chosen or an earlier source gave a value since the start
-
+    /// The last value that counted was the boiler's; how long it has been gone. 0 while there is one.
+    bool outside_is_of_boiler = false;
+    std::int64_t boiler_outside_gone_ms = 0;
     std::optional<Temperatures> outside_lately;  ///< of the last two periods of the source
 
     std::int64_t link_silent_ms = 0;  ///< since the last valid answer that reached the thermostat, or its start

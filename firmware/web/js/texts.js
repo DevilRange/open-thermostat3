@@ -78,24 +78,27 @@ export const OUTSIDE = {
   none: 'The outside temperature is missing. The heating curve needs it, so heating stays off until it is back.',
   last: value => `No new outside temperature. Heating goes on with the last value, ${value} °C.`,
   assumed: value => `Outside temperature unknown. Heating goes on as at ${value} °C.`,
+  offAfterRestart: 'After a power cut or a restart, heating stays off until the boiler sends a value again.',
   waiting: 'Waiting for the first outside temperature.', chooseAnother: 'The stored source does not exist here, choose another one.',
 };
 
 export const HEATING = {
   algorithm: 'Heating algorithm', limits: 'Boiler limits', weather: 'Weather · outside temperature',
   algorithms: [
-    [3, 'Hybrid', 'Recommended. Weather curve, few short burns'], [0, 'PID', 'Looks only at the room temperature. The default'],
+    [0, 'PID', 'Recommended for most homes. Follows the room temperature'], [3, 'Hybrid', 'By the weather, corrected by the room. Needs an outside temperature'],
     [1, 'Heating curve', 'By the weather, switched by the room'], [2, 'Constant boiler temperature', 'One water temperature, switched by the room'],
   ],
   demand: 'Flow demand now', demandUnknown: 'Live from the boiler', noDemand: 'none', heating: 'heating', satisfied: 'satisfied / off',
   waterNow: (value, state) => `Boiler water now ${value}° · ${state}`,
   hybrid: 'Hybrid settings', hybridHint: 'Governor, calibration, KPIs — dedicated page',
   design: flow => ['Your heating curve gives ', { strong: `${flow} °C` }, ' at −10 °C outside. On the Hybrid page, use Quick setup first, then enter this value as “Flow at −10 °C outside”.'],
-  tuning: 'Quick tuning', tuningHint: 'Enters Kp and Ki. Save to use them', gentle: 'Gentle', classic: 'Classic',
+  tuning: 'Quick tuning', tuningHint: 'Enters Kp and Ki. Save to use them', tuningHintWithFloor: 'Enters Kp and Ki, Standard also the PID floor. Save to use them',
+  standard: 'Standard', gentle: 'Gentle', classic: 'Classic',
   noZero: 'The thermostat ignores 0 here. Enter another number, for example 0.1',
   floorTooLow: lowest => `Enter 0 for none, or at least ${lowest}`, floorTooHigh: (highest, chMax) => `At most ${highest} °C: it has to be 5 °C or more below CH setpoint max (${chMax} °C)`,
   floorAboveRange: highest => `At most ${highest} °C`,
   floorInUse: value => `In use: ${value} °C. CH setpoint max or the boiler allows no more.`, floorNotInUse: 'Not in use: CH setpoint max or the boiler leaves no room for it.',
+  floorLowered: floor => (floor ? `Lowered to ${floor} °C, because it has to be 5 °C or more below CH setpoint max` : 'Set to 0, because CH setpoint max leaves no room for it'),
   floorQuestion: chMin => `CH min is ${chMin} °C. If you used the PID floor patch, set this as PID floor instead.`,
   floorDoesNotFit: (chMin, fault) => `CH min is ${chMin} °C. If you used the PID floor patch, set a PID floor above instead. ${chMin} is not possible there: ${fault}.`,
   useAsFloor: 'Use as PID floor', keepFloor: 'Keep',
@@ -158,12 +161,15 @@ export const SYSTEM = {
   rows: {
     firmware: 'Firmware', uptime: 'Uptime', restart: 'Last restart', time: 'Device time', wifi: 'Wi-Fi signal', memory: 'Free memory', storage: 'Storage (NVS)',
     state: 'Status', source: 'Source', lastReading: 'Last reading', bleSignal: 'Signal (BLE)', bleBattery: 'Battery (BLE)', bleLoss: 'Packet loss (BLE)', builtIn: 'Built-in sensor',
-    link: 'Link', memberId: 'Boiler member ID', boilerMax: 'Boiler max setpoint', pressure: 'CH pressure', outside: 'Outside (OT)', faultCode: 'Fault code', frameErrors: 'Frame errors',
+    link: 'Link', memberId: 'Boiler member ID', boilerMax: 'Boiler max setpoint', pressure: 'CH pressure', outside: 'Outside (OT)', exhaust: 'Exhaust temperature', faultCode: 'Fault code', frameErrors: 'Frame errors',
+    chip: 'Co-processor reports',
   },
+  exhaustOther: value => `${value}, sent in another format. “Convert exhaust temperature” corrects it: Connectivity, Local MQTT broker, Advanced`,
   sensorWaiting: 'Waiting...', // as the thermostat sends it
   sensorNames: { BuiltIn: 'Built-in' },
   temperature: value => `${value}°C`, pressure: value => `${value} bar`, signal: value => `${value} dBm`, ago: time => `${time} ago`,
   memoryLeft: (free, lowest, fragmented) => `${free} KB · low ${lowest} KB · frag ${fragmented}`,
+  chip: ({ chipProgram, chipBoard }) => (chipProgram === null ? 'No answer' : `Program ${chipProgram} · board ${chipBoard}`),
   battery: text => text.replace('mV', ' mV').replace('; ', ' · '),
   lockNote: 'If you lose the password, type on the USB serial console: prefs set webAuthEn false',
   passwordTooLong: bytes => `The password is too long (${bytes} bytes at most)`,
@@ -172,7 +178,7 @@ export const SYSTEM = {
   theme: 'Theme', themes: [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']],
   update: 'Firmware update', updateHint: 'Install a new version from a file',
   backup: 'Configuration backup', backupHint: 'All settings in one JSON file. Keep it private: it contains passwords', backupFile: 'thermostat-config.json', download: 'Download', restore: 'Restore…',
-  restoreTitle: 'Restore configuration?', restoreText: file => `The settings in "${file}" replace the present ones. What is not in the file stays as it is. There is no restart.`, restoreAction: 'Restore',
+  restoreTitle: 'Restore configuration?', restoreText: file => `The settings in "${file}" replace the present ones. What is not in the file stays as it is, only the PID floor becomes 0 then. There is no restart.`, restoreAction: 'Restore',
   restored: 'Configuration restored', understood: 'OK', restoreFailed: reason => `Restore failed — ${reason}`, fileTooLarge: 'The file is larger than 64 KB',
   restart: 'Restart', restartButton: 'Restart…', restartTitle: 'Restart the thermostat?', restarting: 'Restarting…',
   restartText: 'Heating pauses for a moment, then goes on with the same settings. These pages are back after about 20 seconds.',
@@ -218,6 +224,7 @@ export const SCHEDULE = {
   clash: { title: 'Which schedule counts?', text: 'The setpoints were changed somewhere else after this page was loaded, for example on the thermostat\'s screen. Only one of the two weeks can stay.', stored: 'Use the stored one', own: 'Save this page\'s' },
   add: 'Add setpoint', copy: 'Copy day to…', copyTitle: 'Copy day to', copyAction: 'Copy',
   presets: [['Wake', '06:30', 21], ['Away', '09:00', 17], ['Comfort', '17:00', 21.5], ['Sleep', '22:30', 16]],
+  limited: (target, isTooHigh) => `Counts as ${target}°, because “Room dial ${isTooHigh ? 'max' : 'min'}” on the Heating page is ${target} °C`,
   preset: (time, target) => `${time} · ${target}°`, custom: 'Custom setpoint', taken: time => `There is already a setpoint at ${time}`,
 };
 

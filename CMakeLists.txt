@@ -73,6 +73,8 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/tests/system)
     ot3_test(system_tests)
     add_executable(system_long tests/system/long/main.cpp)
     target_link_libraries(system_long PRIVATE system_simulation ot3_flags)
+    add_executable(system_lost_values tests/system/long/lost_values.cpp)
+    target_link_libraries(system_lost_values PRIVATE system_simulation ot3_flags)
 endif()
 
 # The update from a file on ESP-IDF's own code.

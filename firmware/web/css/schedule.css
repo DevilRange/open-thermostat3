@@ -10,6 +10,7 @@
 
 .row.point { min-height: 56px; padding: 8px 12px 8px 16px; gap: 10px; }
 .point-tools { display: contents; } /* no box: the row is laid out as in the original */
+.limit { padding: 0 16px 8px; }
 @media (max-width: 365px) { /* from 366 on the row fits, also with AM/PM */
   .row.point.wraps { flex-wrap: wrap; }
   .wraps > .point-tools { flex: 1; display: flex; align-items: center; gap: 10px; }

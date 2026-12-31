@@ -9,15 +9,15 @@ The patch had to reuse CH min, because the original's image has no room for a ne
 | When it does nothing | 0 | 0 |
 
 ## Setting
-- Key `pidFloor`, float, °C. 0 = none (the PID's lower bound is 10 as in the original); else 10 to 60, step 0.5. Default 0; missing key = 0, also in a restored backup.
+- Key `pidFloor`, float, °C. 0 = none (the PID's lower bound is 10 as in the original); else 10 to 60, step 0.5. Missing key = 0, also in a restored settings file (known by its Kp and Ki). A thermostat that has never heated, or is reset, stores 25 (`design-decisions.md`, no. 89).
 - Page: heating settings, algorithm PID, directly below Kp and Ki. Label *PID floor* (hint: 0 = none).
-  Help: "The lowest water temperature the PID works with. If it needs less than this, heating switches off until the room needs heat again. A good value is the lowest temperature your boiler can hold, for example 37 °C. Too low: the boiler
-  starts often. Too high: the control becomes on/off. / Range: 10-60 °C, 0 = none. Default: 0. If you come from the firmware with the PID floor patch, enter your CH min here."
-- Shown with the PID only. The quick tuning buttons leave it alone. Also in `/save-config`, the settings answer, backup and MQTT `config`, like Kp.
+  Help: what it does, 25 to 35 °C for radiators, 25 to 30 °C for underfloor heating, what a higher value does, the range, and "Default: 25 (0 before 1.1.0)" (`texts-fields.js`).
+- Shown with the PID only. The quick tuning button "Standard" fills it too, "Gentle" and "Classic" leave it alone. Also in `/save-config`, the settings answer, backup and MQTT `config`, like Kp.
 
 ## Rules
 1. `lower` = 10 without a floor, else the floor, but at least 5 K below the highest allowed setpoint (`cap`) and never under 10. Without this a floor at or above CH max would leave the PID no room: plain on/off heating at CH max (tried with the code of main), and with Kp 0 no heating at all.
    The page refuses a floor above CH max - 5 and says why; the control limits it again, because CH max and the boiler's limit can change later.
+   A floor of 25, the start value, never stands in the way of a lower CH max: the page lowers it by itself, says so, and takes it back when CH max goes up again before it is saved (`pid-start.js`).
    While the floor in use (`pidFloorInUse`, spec 03c) is not the stored one, the page says so below the field: "In use: 40 °C. CH setpoint max or the boiler allows no more."
 2. Result and integral are limited to `lower`..`cap`. A change acts in the same pass, without a restart; an integral below a raised floor is lifted, above a lowered one it stays.
 3. **PID result at or below `lower` = off**, whatever CH min is. So the proven fault K05 (CH min of 10 or more: PID never switches off) stays fixed without a floor too.

@@ -5,7 +5,7 @@ Builds on 03a, 4.1 (storage), F08, sections 7 and 11 (vendor's firmware, first i
 ## A. Moving in: the original's settings just work
 1. **Nothing to enter again:** Wi-Fi, web password, MQTT, sensors, schedule, control, learned values, hold.
    The emulator has no radio: it shows that the Wi-Fi name and password are stored and read in the same form. That the thermostat really connects is bench test B18.
-2. **Missing keys** (older version, new unit, our own settings): default, and heating behaves as the original with the same storage. Every one of our extra settings has a default that changes nothing, or is a correction from the bug list. One table in this file: key, default, why it is safe.
+2. **Missing keys** (older version, new unit, our own settings): default, and heating behaves as the original with the same storage. Every one of our extra settings has a default that changes nothing, or is a correction from the bug list. One exception since 2026-12-31: a storage with which nobody has heated gets start values for the PID (`design-decisions.md`, no. 89). One table in this file: key, default, why it is safe.
 3. **Bad values:** the original checks nothing when it reads. Not a number, wrong type, text too long, or a value that cannot be used (`design-decisions.md`, no. 59; the limits of the page are no reason): the default is used, the log names the key, and the stored value stays until the user saves that setting. No value from the storage may lead to a restart, to heating
    without a limit, or to a thermostat that cannot be reached.
 4. **From every version:** the keys of the 15 published versions; the old "floor mode" (03a, 4.1, 3).
@@ -39,7 +39,7 @@ Our reset does not keep that switch: a reset that leaves something behind would 
      Test: what the original could save before our visit, it can still save afterwards. (Not "everything": measured with its own code, the original's area is too small for some units by itself. With 24 points a day every setting fits, 454 of 504 places, but one changed value in that schedule is not saved any more, because the new text is written before the old one is removed; the page still says "OK" and the old schedule is back after a restart.)
      Ours writes into the same area with the same library: a save that fails is shown on the page and the screen, never "OK".
    - Before going back (ways 1 and 2) the question offers "Also remove the settings that only Open Thermostat knows" (off by default: they do no harm, and are there again if the user returns).
-3. **What changes for the user is said before going back,** only the lines that apply now: "PID floor 37 °C is not known there: PID can ask for less.", "Burner protection ends.", "Fallback to the built-in sensor ends.", "Boost is +2 °C for 1 hour again.", "Hybrid's open window detection is on again." (Hybrid chosen, F06 off). With a PID floor and CH min 0: "Set CH min there if your boiler needs a lowest temperature."
+3. **What changes for the user is said before going back,** only the lines that apply now: "PID floor 37 °C is not known there: PID can ask for less.", "Burner protection ends.", "Fallback to the built-in sensor ends.", "Boost is +2 °C for 1 hour again.", "Hybrid's open window detection is on again." (Hybrid chosen, F06 off). With a PID floor above 25 °C, the start value, and CH min 0: "Set CH min there if your boiler needs a lowest temperature. From 10 °C on, PID then goes on heating in a warm room too."
 4. Directly before the restart, whenever the vendor's version is the target: `OtaMark` empty, the extra settings removed if wanted. No running hold or calibration that the original would read wrongly.
 5. The question also says: "Leave the power on for a minute afterwards." The original confirms itself only 60 s after its start; if the power goes before that, ours comes back.
 6. **Bootloader:** the first installation keeps the one that is there. Older bootloaders start newer programs, but ESP-IDF does not promise the opposite (bootloader.rst, "Bootloader Compatibility"), so a new one could end the way back to a vendor version built with an older ESP-IDF.
@@ -58,8 +58,8 @@ In the code: `is_ours()` in `settings_table.h` for settings, `our_entries.h` for
 | `openWindowEn` (F06) | flag | on | the original always looks for open windows (Hybrid) | 32 |
 | `boostDelta` (F07) | float | 2.0 K | the original's fixed value | 96 |
 | `boostMinutes` (F07) | i32 | 60 | the original's fixed value | 32 |
-| `pidFloor` (F10) | float | missing, acts as 0 | 0 = no floor, as the original; missing is told apart because of the question in A.5 | 96 |
-| `sensorFallback` (F01) | flag | off | off = as the original | 32 |
+| `pidFloor` (F10) | float | missing, acts as 0 | 0 = no floor, as the original; missing is told apart because of the question in A.5. 25 is stored where nobody has heated yet (`design-decisions.md`, no. 89) | 96 |
+| `sensorFallback` (F01) | flag | off | off = as the original (`design-decisions.md`, no. 88) | 32 |
 | `exhaustOther` (F02) | flag | off | off = the exhaust temperature is read as in the original; only for display | 32 |
 | `roomSensDiff` (F01) | block, 22 bytes | missing | nothing learned yet: the fallback uses the built-in sensor as it is | 96 |
 | `capOutSeen` (B11) | u8 | missing = no | an outside value of 0.0 from the boiler does not count until another one was seen | 32 |
@@ -70,7 +70,7 @@ In the code: `is_ours()` in `settings_table.h` for settings, `our_entries.h` for
 
 Boost by MQTT (F09) and the switches for the bug fixes are not stored.
 
-**Resets:** our settings go to their defaults together with the original's. The other entries (`roomSensDiff`, `capOutSeen`, `holdLeft`, `pointAt`, `pointValue`) go with a reset on the screen, directly before its restart (`erase_our_other_entries()`); `capChLimit` stays, because the reset removes CH max too and the boiler still has it. `/reset-config` has no restart and leaves them:
+**Resets:** our settings go to their defaults together with the original's; Kp, Ki and PID floor get their start values (`design-decisions.md`, no. 89). The other entries (`roomSensDiff`, `capOutSeen`, `holdLeft`, `pointAt`, `pointValue`) go with a reset on the screen, directly before its restart (`erase_our_other_entries()`); `capChLimit` stays, because the reset removes CH max too and the boiler still has it. `/reset-config` has no restart and leaves them:
 the original keeps its hold there too, and a hold that goes on still needs `holdLeft`.
 
 **A stored value that cannot be used (A.3):** the default counts, `load_settings()` returns the key for the log, the entry stays until the setting is saved (`stored_values_checked`). What counts as unusable: not a number or infinite, wrong type or size, a flag other than 0 and 1, an address of the
@@ -88,6 +88,7 @@ the user can use fewer points.
 
 **What ours may write into the original's `nvs` although nobody has asked for it.** The proof watches every call that writes or erases (`tools/hw/moving.py`, `reason_of`); anything else is a failure.
 - First start of a blank storage: `mqttIdTopics`, as the original does.
+- First start of ours on a storage with which nobody has heated: `pidKp` 20 and `pidKi` 0.005, once (`design-decisions.md`, no. 89). With any of `chMode`, `HeatingAlgo`, `pidKp`, `pidKi`, `chMin`, `chLimit`, `pidFloor`, `schedule` stored, or not readable, nothing.
 - Every start: ours asks to erase the old "floor mode" entries, as the original does. Where they are gone already, nothing is written.
 - Once an hour, first after 3,605 s: the learned values, as the original does.
 - `roomSp`, when a point of the schedule comes while running; the entries of `ot-hold`, when a running hold ends or its time becomes known.

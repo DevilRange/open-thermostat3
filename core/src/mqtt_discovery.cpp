@@ -8,6 +8,7 @@
 #include "ot3/mqtt_burner.h"
 #include "ot3/mqtt_entities.h"
 #include "ot3/mqtt_hold.h"
+#include "ot3/mqtt_sensor_message.h"
 #include "ot3/mqtt_state.h"
 #include "ot3/room_limits.h"
 
@@ -126,8 +127,8 @@ static_assert(kFirstButton + kButtons.size() == kAnnouncements);
 constexpr std::size_t kBoostSwitch = kAnnouncements;
 constexpr std::size_t kFallbackSensor = kBoostSwitch + 1;
 constexpr std::size_t kOutsideFallbackSensor = kFallbackSensor + 1;
-constexpr std::size_t kBuiltinSensor = kOutsideFallbackSensor + 1;
-constexpr std::size_t kBurnerPhaseSensor = kBuiltinSensor + 1;
+constexpr std::size_t kOldBuiltinSensor = kOutsideFallbackSensor + 1;  // is only removed
+constexpr std::size_t kBurnerPhaseSensor = kOldBuiltinSensor + 1;
 constexpr std::size_t kBurnerEndSensor = kBurnerPhaseSensor + 1;
 static_assert(kBurnerEndSensor + 1 == kAnnouncements + kOwnAnnouncements);
 static_assert(kBurnerEndSensor + 1 - kBurnerPhaseSensor == kBurnerAnnouncements);
@@ -146,6 +147,12 @@ struct Place {
     std::string_view object;
     std::string_view separator = "/";  ///< between the ID and the object
 };
+
+/// Three of the four have the availability of the service; the fourth tells whether it is chosen.
+bool is_vendor_weather(std::size_t index) {
+    return index >= kFirstEntity && index < kFirstButton &&
+           kEntityRows[index - kFirstEntity].object.starts_with("dlOutSen");
+}
 
 [[gnu::noinline]] Place place_of(std::size_t index) {
     if (index < kSwitch) {
@@ -167,8 +174,8 @@ struct Place {
     if (index == kOutsideFallbackSensor) {
         return {.component = "binary_sensor", .object = kOutsideFallbackEntity.object};
     }
-    if (index == kBuiltinSensor) {
-        return {.component = "sensor", .object = kBuiltinEntity.object};
+    if (index == kOldBuiltinSensor) {
+        return {.component = "sensor", .object = kOldBuiltinObject};
     }
     if (index >= kBurnerPhaseSensor) {
         return {.component = "sensor", .object = index == kBurnerPhaseSensor ? kBurnerPhaseObject : kBurnerEndObject};
@@ -239,58 +246,6 @@ ClimateRange range_of(std::size_t climate, const AnnouncedFacts& facts) {
     out.ids("diyless_schedulesw_", "", "");
 }
 
-[[gnu::noinline]] void write_class(Announcement& out, const Entity& entity, bool as_text) {
-    out.flag("enabled_by_default", true);
-    out.text_if_any("device_class", entity.quantity.device_class);
-    if (!as_text) {
-        out.text("state_class", "measurement");
-    }
-}
-
-[[gnu::noinline]] void write_names(Announcement& out, const Entity& entity) {
-    out.text_if_any("unit_of_measurement", entity.quantity.unit);
-    out.text("name", entity.name);
-    out.text_if_any("icon", entity.icon);
-}
-
-[[gnu::noinline]] void write_entity_template(Announcement& out, std::string_view key, bool as_text) {
-    if (as_text) {
-        out.text_template("value_template", key);
-    } else {
-        out.value_template("value_template", key);
-    }
-}
-
-[[gnu::noinline]] void write_entity_value(Announcement& out, const Entity& entity, const Topics& topics, bool as_text) {
-    out.topic("state_topic", topics.state());
-    write_entity_template(out, entity.key, as_text);
-    if (entity.quantity.binary) {
-        out.flag("payload_on", true);
-        out.flag("payload_off", false);
-    } else if (!as_text) {
-        out.member("suggested_display_precision").whole(entity.quantity.digits);
-    }
-}
-
-[[gnu::noinline]] void write_entity(Announcement& out, const Entity& entity, const Topics& topics,
-                                    const AnnouncedFacts& facts) {
-    out.availability(group_in_use(entity.group, facts.outside_has_own_group));
-    // Each of the two keys that a text goes without makes it a number for Home Assistant.
-    const bool as_text = facts.texts_are_text && entity.quantity.is_text;
-    write_class(out, entity, as_text);
-    write_names(out, entity);
-    write_entity_value(out, entity, topics, as_text);
-    out.ids(kDevicePrefix, "_", entity.object);
-    out.member("expire_after").whole(facts.expire_after_s);
-    out.text("entity_category", "diagnostic");
-}
-
-[[gnu::noinline]] void write_outside_fallback(Announcement& out, const Topics& topics, const AnnouncedFacts& facts) {
-    write_entity(out, kOutsideFallbackEntity, topics, facts);
-    out.topic("json_attributes_topic", topics.state());
-    out.text("json_attributes_template", kCurveOutsideAttribute);
-}
-
 [[gnu::noinline]] void write_button(Announcement& out, const Button& button, const Topics& topics) {
     out.availability(button.group);
     out.text("name", button.name);
@@ -324,6 +279,8 @@ AnnouncedFacts facts_to_announce(const settings::Settings& settings, const LiveV
         .boost = fixes.boost_from_mqtt,
         .room_fallback = settings.get<Id::SensorFallback>(),
         .outside_fallback = tells_outside_fallback(settings, fixes),
+        .link_state_told = fixes.link_state_told,
+        .vendor_weather_removed = fixes.vendor_weather_removed,
         .burner_protection = tells_burner_protection(settings) && live.burner_was_announced,
         .burner_was_announced = live.burner_was_announced,
     };
@@ -345,17 +302,20 @@ bool Announcer::is_offered(std::size_t index) const {
             return facts_.room_fallback;
         case kOutsideFallbackSensor:
             return facts_.outside_fallback;
-        case kBuiltinSensor:
-            return facts_.builtin_sensor;
+        case kOldBuiltinSensor:
+            return false;
         case kBurnerPhaseSensor:
         case kBurnerEndSensor:
             return facts_.burner_protection;
         default:
-            return true;
+            return !(facts_.vendor_weather_removed && is_vendor_weather(index));
     }
 }
 
 bool Announcer::may_be_left(std::size_t index) const {
+    if (index == kOldBuiltinSensor) {
+        return facts_.builtin_with_any_source;
+    }
     return index >= kBurnerPhaseSensor && facts_.burner_was_announced;
 }
 
@@ -381,8 +341,6 @@ std::optional<std::string_view> Announcer::message(std::size_t index, std::span<
         write_entity(out, kFallbackEntity, topics_, facts_);
     } else if (index == kOutsideFallbackSensor) {
         write_outside_fallback(out, topics_, facts_);
-    } else if (index == kBuiltinSensor) {
-        write_entity(out, kBuiltinEntity, topics_, facts_);
     } else if (index == kBurnerPhaseSensor) {
         write_burner_phase(out, topics_, facts_.expire_after_s);
     } else {

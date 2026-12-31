@@ -125,6 +125,16 @@ esp_err_t nvs_open_from_partition(const char* partition, const char* name, nvs_o
     return ESP_OK;
 }
 
+/// As in ESP-IDF, what cannot be read is "not found" too: only nvs_get_stats() tells it apart
+/// (tests/update/cases/installer_notes_test.cpp shows that with the library itself).
+esp_err_t nvs_find_key(nvs_handle_t handle, const char* key, nvs_type_t* /*type*/) {
+    if (!Board::current().is_flash_handle(handle)) {
+        return ESP_ERR_NVS_INVALID_HANDLE;
+    }
+    const bool is_there = !fails(handle, FlashFault::Read) && entries(handle).contains(key);
+    return is_there ? ESP_OK : ESP_ERR_NVS_NOT_FOUND;
+}
+
 esp_err_t nvs_get_u8(nvs_handle_t handle, const char* key, std::uint8_t* value) {
     return get_number(handle, key, 'b', value);
 }
@@ -211,7 +221,7 @@ esp_err_t nvs_erase_all(nvs_handle_t handle) {
 esp_err_t nvs_get_stats(const char* partition, nvs_stats_t* target) {
     const bool is_own_area = std::string(partition) == "nvs1";
     if (Board::current().flash_fails(is_own_area ? FlashFault::OwnArea : FlashFault::Read)) {
-        return ESP_ERR_NVS_NOT_INITIALIZED;
+        return ESP_ERR_INVALID_STATE;
     }
     constexpr std::size_t kTotal = 504;
     const std::size_t used = is_own_area ? 3 : 217;

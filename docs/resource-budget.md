@@ -33,6 +33,7 @@ From the image: segments of the header, end of the zeroed memory from the start 
 
 **`main` has 6,656 bytes in ours, 2,048 more (wanted difference, 2026-12-30).** With a finger that opens every page of the whole unit it uses 4,628 (E, 5.5.7, b1ec2ac8, one run), so 2,028 are left (30 %; the rule is 25 %). They are reached while LVGL draws a page:
 of ours only about 500 bytes are in it, 320 of them `Application::pass()`, so there is nothing to gain. The console needs less: at most 3,792 (`algo kpi`), `ble debug` 3,568 without a thermometer in its list (E, every command that shows something once, its text read back). This stack comes from the heap, not from the fixed data.
+**Everything for the version after 1.0.0 joined** (6b19674b, 2026-12-31, E, one run, burner protection on, a finger on every page, a broker that sends commands, a browser): 1,872 of 6,656 never used (28.1 %), the smallest share of all 16 tasks. Image `house` (M): program 2,331,008 bytes (limit 3,398,041), code in internal memory 104,960 (106,000), fixed data 48,996 (50,224), reserved 8,536, fixed data in PSRAM 4,254,456.
 
 **When comparing:** the original takes stacks, queues and locks from the heap when it starts, ours are fixed at build time (coding standard). So our fixed data may be larger by exactly these, and the free memory while running decides.
 `firmware/build.sh` prints both parts separately and fails above the limits.
@@ -242,6 +243,8 @@ Exactly 3 open browsers: not measured, 7 connections are the worse case. Wi-Fi, 
 | F10 PID floor | one comparison per pass | one float | one setting, written only when changed | negligible |
 | F12 more thermometers | a few comparisons per packet | about 24 bytes | none | under 2 KB (estimate) |
 | F13 restart of the boiler chip | one comparison per pass | about 12 bytes | none | under 1 KB (estimate) |
+| Start values of the PID (decision 89) | none; eight looks into the storage at the start | none | two entries more in `nvs`, one in `nvs1`, only where nobody has heated | negligible |
+| F15 part A, what the STM32 says about itself | none; one frame of 10 bytes and one of 22 after each start of the STM32 | 16 bytes internal, 16 in PSRAM; 624 of program | none | negligible |
 | F06 open window switch | one comparison per pass | 1 byte | one more stored setting, written only when changed | negligible |
 | F07 configurable boost | none while running | 4 bytes | two more stored settings, written only when changed | negligible |
 

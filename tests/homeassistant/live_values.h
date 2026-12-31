@@ -81,7 +81,11 @@ inline std::vector<std::string> set_live(mqtt::LiveValues& live, const json::Val
         {"fault_flags", byte(boiler.fault_flags)},
         {"oem_fault", byte(boiler.oem_fault)},
         {"modulation", byte(boiler.modulation_percent)},
-        {"max_ch", byte(boiler.max_ch_setpoint_c)},
+        {"max_ch",
+         [&](const json::Value& value) {
+             boiler.max_ch_setpoint_is_known = !value.is_null();
+             boiler.max_ch_setpoint_c = value.is_null() ? link::kAssumedChUpperC : value.integer<std::uint8_t>();
+         }},
         {"ch_upper", byte(boiler.ch_upper_c)},
         {"flow", told(boiler.flow_c)},
         {"return", told(boiler.return_c)},
@@ -89,7 +93,11 @@ inline std::vector<std::string> set_live(mqtt::LiveValues& live, const json::Val
         {"dhw2", told(boiler.dhw2_c)},
         {"boiler_outside", told(boiler.outside_c)},
         {"pressure", told(boiler.pressure_bar)},
-        {"exhaust", [&](const json::Value& value) { boiler.exhaust_c = value.integer<std::int16_t>(); }},
+        {"exhaust",
+         [&](const json::Value& value) {
+             boiler.exhaust_is_known = true;
+             boiler.exhaust_c = value.integer<std::int16_t>();
+         }},
         {"integral",
          [&](const json::Value& value) {
              live.integral = value.is_null() ? std::nullopt : std::optional(number(value));

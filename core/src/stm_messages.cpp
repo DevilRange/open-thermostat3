@@ -14,6 +14,7 @@ constexpr unsigned kByteBits = 8;
 
 // Layout of the payloads (spec 02, 4.2).
 constexpr std::size_t kStatusAnswerSize = 7;
+constexpr std::size_t kStatusUptimeAt = 3;
 constexpr std::size_t kSensorReportSize = 10;
 constexpr std::size_t kSensorTemperatureAt = 4;  // after the boiler status, which is not used
 constexpr std::size_t kSensorLightAt = 8;
@@ -60,8 +61,16 @@ std::optional<SensorReport> decode_sensor_report(const ReceivedFrame& frame) {
     };
 }
 
-bool is_status_answer(const ReceivedFrame& frame) {
-    return is_message(frame, StmMessageId::StatusAnswer, kStatusAnswerSize);
+std::optional<ChipStatus> decode_chip_status(const ReceivedFrame& frame) {
+    if (!is_message(frame, StmMessageId::StatusAnswer, kStatusAnswerSize)) {
+        return std::nullopt;
+    }
+    return ChipStatus{
+        .cpu_version = frame.payload[0],
+        .program_version = frame.payload[1],
+        .board_revision = frame.payload[2],
+        .uptime = read_little_endian(frame.payload.subspan(kStatusUptimeAt)),
+    };
 }
 
 }  // namespace ot3::link

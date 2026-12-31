@@ -290,7 +290,7 @@ TEST_CASE("changed topics: announced at once, then the connection is made anew a
     bench.connection.sent.clear();
     bench.house.values.set<Id::MqttIdTopics>(false);
     bench.pass();
-    CHECK(bench.count("homeassistant/") > 70);
+    CHECK(bench.count("homeassistant/") == 71 - 4 + 1);  // the original's without its weather service, and "Boost"
     CHECK(bench.connection.take_calls() == Calls{"end"});
     bench.house.integral = "12.3456;1700000000";
     CHECK(bench.pass_until_call() == 10'000);

@@ -14,7 +14,8 @@ namespace ot3::network {
 
 namespace {
 
-constexpr const char* kTag = "wifi";
+constexpr const char* kTag = "wifi";  // also that of ESP-IDF's library, which writes too much at INFO
+constexpr const char* kLinkTag = "wifi-link";
 constexpr const char* kLibraryArea = "nvs.net80211";  // where ESP-IDF's Wi-Fi library keeps its settings
 
 /// For the log; the unit goes on without the Wi-Fi.
@@ -190,7 +191,7 @@ void WifiRadio::take_wifi_event(void* self, esp_event_base_t /*base*/, std::int3
             break;
         case WIFI_EVENT_STA_DISCONNECTED: {
             const std::uint8_t reason = static_cast<const wifi_event_sta_disconnected_t*>(data)->reason;
-            ESP_LOGI(kTag, "no link, reason %u", static_cast<unsigned>(reason));
+            ESP_LOGI(kLinkTag, "no link, reason %u", static_cast<unsigned>(reason));
             radio.tell({.kind = RadioEvent::Kind::LinkLost, .reason = reason});
             break;
         }

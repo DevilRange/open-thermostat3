@@ -41,6 +41,15 @@ void JsonPrinter::whole(std::string_view name, std::int64_t value) {
     put(std::string_view(digits.data(), end));
 }
 
+void JsonPrinter::whole_if_known(std::string_view name, const std::optional<std::int64_t>& value) {
+    if (value.has_value()) {
+        whole(name, *value);
+    } else {
+        begin_member(name);
+        put("null");
+    }
+}
+
 void JsonPrinter::flag(std::string_view name, bool value) {
     begin_member(name);
     put(value ? "true" : "false");

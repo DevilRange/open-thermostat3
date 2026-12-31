@@ -2,8 +2,8 @@
 import json
 import time
 
-from house import AVAILABILITY, OWN, STATE, compare_sensors, is_same, settle
-from lab import wait_until
+from house import AVAILABILITY, OWN, STATE, compare_sensors, is_same, settle, vendor_weather
+from lab import VERSION_1, wait_until
 
 MAC, OLD = '0A1B2C3D4E70', '0A1B2C3D4E71'
 SOURCE = {'selected': True, 'connected': True, 'temp': 19.8, 'seen': 7}
@@ -186,24 +186,139 @@ def part_moves(house):
         unit.live(room_fallback=value)
         settle(6.5)
         report.check(f'the sensor fallback with {value}: {expected}', ha.state(sensor)['state'] == expected, ha.state(sensor)['state'])
-    builtin = ha.entities()[OWN[2].format(MAC)]['entity_id']
-    unit.live(src_builtin={'selected': False, 'connected': True, 'temp': 20.4, 'seen': None})
-    for value in (23.5, 0, None, 21.25):  # beside another source; the last one is a value again
-        unit.live(builtin=value)
-        settle(6.5)
-        shown = ha.state(builtin)['state']
-        report.check(f'the built-in sensor with {value}', shown == 'unknown' if value is None else is_same(shown, value), shown)
-    report.note(f'as Home Assistant has it: {builtin} {ha.state(builtin)["attributes"]}')
+    check_own_sensor(house, unit, 'intSenTemp', 'builtin')
     unit.end()
-    unit = house.thermostat(MAC, original=True, live={'builtin': None})
+    unit = house.thermostat(MAC, original=True)
     settle(12)
-    report.check('the built-in sensor without its value, after the way back: unknown', ha.state(builtin)['state'] == 'unknown', ha.state(builtin)['state'])
     report.check('the sensor fallback without its value, after it was on: off', ha.state(sensor)['state'] == 'off', ha.state(sensor)['state'])
     house.check_log('left over after the way back')
-    for component, name in (('switch', 'boost'), ('binary_sensor', 'roomFallback'), ('sensor', 'builtinSensorTemp')):
+    for component, name in (('switch', 'boost'), ('binary_sensor', 'roomFallback')):
         ha.call('mqtt.publish', topic=f'homeassistant/{component}/diyless_{MAC}/{name}/config', payload='', retain=True)
     settle(1)
-    report.check('an empty kept message to their announcements removes all three', set(ha.entities()) == known - {OWN[0].format(MAC), OWN[2].format(MAC)}, set(ha.entities()) ^ known)
+    report.check('an empty kept message to their announcements removes both', set(ha.entities()) == known - {OWN[0].format(MAC)} | vendor_weather(MAC), set(ha.entities()) ^ known)
+    unit.end()
+
+
+def check_own_sensor(house, unit, name, live):
+    """A sensor of the thermostat itself, while the room temperature comes from another one (F04). `live`: its name in live_values.h."""
+    entity = house.ha.entities()[f'diyless_{unit.mac}_{name}']['entity_id']
+    for value in (23.5, 0, None, 21.25):  # the last one is a value again
+        unit.live(**{live: value, f'src_{live}': {'selected': False, 'connected': value is not None, 'temp': value or 0, 'seen': None}})
+        settle(6.5)
+        shown = house.ha.state(entity)['state']
+        house.report.check(f'{name} beside another source with {value}', shown == 'unavailable' if value is None else is_same(shown, value), shown)
+    house.report.note(f'as Home Assistant has it: {entity} {house.ha.state(entity)["attributes"]}')
+
+
+def old_announcement(mac):
+    """The entity "Built-in sensor temperature" as our versions 0.9.0 and 1.0.0 announced it."""
+    base = f'diyless_thermostat_{mac}'
+    return {'availability': {'topic': f'{base}/avail', 'value_template': '{{value_json.climate}}'}, 'enabled_by_default': True, 'device_class': 'temperature',
+            'state_class': 'measurement', 'unit_of_measurement': '°C', 'name': 'Built-in sensor temperature', 'state_topic': f'{base}{STATE}',
+            'value_template': '{{value_json.SensorInt | default(none)}}', 'suggested_display_precision': 1, 'unique_id': f'diyless_{mac}_builtinSensorTemp', '~': base,
+            'expire_after': 60, 'entity_category': 'diagnostic', 'dev': {'ids': [f'diyless_{mac}'], 'name': 'DIYLESS Thermostat 3'}, 'o': {'name': 'Open Thermostat 3'}}
+
+
+def version_1(house, mac, live):
+    """The thermostat with our version 1.0.0. Without its program the original's messages stand in for it, with its one entity too many (F04)."""
+    if VERSION_1:
+        return house.thermostat(mac, settings={'tempSource': 2}, live=live, program=VERSION_1)
+    unit = house.thermostat(mac, original=True, settings={'tempSource': 2}, live=live)
+    house.wait_for_life(unit, 75)
+    house.ear.send(f'homeassistant/sensor/diyless_{mac}/builtinSensorTemp/config', json.dumps(old_announcement(mac)), retain=True)
+    return unit
+
+
+def registered(house, unique):
+    """What Home Assistant has stored about an entity and does not come from the last announcement: the original has no presets (F09), and the fault
+    flags are a number for it (B172)."""
+    changing = {'modified_at', 'capabilities'} | ({'options'} if unique.endswith('_otFaultFlags') else set())
+    return {key: value for key, value in house.ha.entities().get(unique, {}).items() if key not in changing}
+
+
+def check_link(house, unit):
+    """The entity of the link to the boiler: "off" without the boiler, "unavailable" only without the thermostat (spec 03d, 3d-16)."""
+    ha = house.ha
+    link, flow = (ha.entities()[f'diyless_{unit.mac}_{name}']['entity_id'] for name in ('otConnState', 'otCHTemperature'))
+
+    def seen(seconds, change, last):
+        """All states of the link one after the other, until both entities are as in `last`."""
+        states = [ha.state(link)['state']]
+
+        def is_there():
+            now = ha.state(link)['state'], ha.state(flow)['state']
+            if now[0] != states[-1]:
+                states.append(now[0])
+            return now[0] == last[0] and (now[1] == 'unavailable') == last[1]
+        change()
+        wait_until(is_there, seconds)
+        wait_until(lambda: is_there() and False, 6)  # and it stays so
+        return states
+
+    for name, change, last, wanted in (('the boiler is lost', lambda: unit.live(boiler_lost=True), ('off', True), ['on', 'off']),
+                                       ('the boiler is back', lambda: unit.live(boiler_lost=False), ('on', False), ['off', 'on']),
+                                       ('the thermostat is gone', unit.vanish, ('unavailable', True), ['on', 'unavailable']),
+                                       ('the thermostat is back', unit.connect, ('on', False), ['unavailable', 'on'])):
+        states = seen(20, change, last)
+        house.report.check(f'link to the boiler, {name}: {wanted}', states == wanted, states)
+
+
+def part_update(house):
+    """A house that had our version 1.0.0 gets this one, then the original, then 1.0.0 again. The room temperature comes by Bluetooth."""
+    ha, report, mac = house.ha, house.report, '0A1B2C3D4E76'
+    beside = {'src_builtin': {'selected': False, 'connected': True, 'temp': 24.75, 'seen': None}, 'builtin': 24.75, 'ble': BLUETOOTH}
+    first, second = f'diyless_{mac}_intSenTemp', f'diyless_{mac}_builtinSensorTemp'
+    report.note(f'version 1.0.0: {"its own program" if VERSION_1 else "imitated"}')
+    unit = version_1(house, mac, beside)
+    house.wait_for_life(unit, 75)
+    settle(8)
+    known = set(ha.entities())
+    shown = ha.state(ha.entities()[second]['entity_id'])['state']
+    report.check('1.0.0: two entities for one sensor, one with the value', is_same(shown, 24.75) or not VERSION_1, shown)  # the original does not send it
+    named = {first: 'sensor.warm_case', second: 'sensor.second_case', f'diyless_{mac}_dlOutSenTemp': 'sensor.cloud'}
+    for unique, entity in named.items():
+        ha.ws(type='config/entity_registry/update', entity_id=ha.entities()[unique]['entity_id'], new_entity_id=entity, name='Mine', area_id='kitchen')
+    settle(6)
+    report.check('1.0.0: the one of the original has none', ha.state(named[first])['state'] == 'unknown', ha.state(named[first])['state'])
+    before = {unique: registered(house, unique) for unique in known}
+    house.new_log()
+    unit.end()
+
+    unit = house.thermostat(mac, settings={'tempSource': 2}, live=beside)
+    house.wait_for_life(unit)
+    settle(7)
+    now = set(ha.entities())
+    report.check('ours: the second entity is gone', second not in now and house.ear.since(0, 'builtinSensorTemp/config')[-1][2:] == (b'', True))
+    gone = {second} | vendor_weather(mac)
+    report.check('ours: the four of the vendor\'s weather are gone, and no others', known - now == gone, known - now)
+    changed = [unique for unique in now & known if registered(house, unique) != before[unique]]
+    report.check('ours: the others are the same ones, with ID, name and area', not changed, changed)
+    report.check('ours: and the original\'s shows the value', is_same(ha.state(named[first])['state'], 24.75), ha.state(named[first])['state'])
+    ha.restart()
+    house.wait_for_life(unit)
+    settle(7)
+    report.check('ours, Home Assistant restarted: the same', not gone & set(ha.entities()) and is_same(ha.state(named[first])['state'], 24.75), ha.state(named[first])['state'])
+    check_link(house, unit)
+    house.check_log('update from 1.0.0')
+    unit.end()
+
+    unit = house.thermostat(mac, original=True, settings={'tempSource': 2}, live={'src_builtin': {'selected': False, 'connected': False, 'temp': 0, 'seen': None}, 'builtin': None})
+    settle(13)
+    now = set(ha.entities())
+    report.check('back to the original: only the switch Boost is left over', now - known <= {OWN[0].format(mac)} and known - now == {second}, now ^ known)
+    changed = [unique for unique in now & known if registered(house, unique) != before[unique]]
+    report.check('back to the original: every entity is as it was', not changed, changed)
+    report.check('back to the original: the built-in sensor has no value', ha.state(named[first])['state'] == 'unavailable', ha.state(named[first])['state'])
+    house.check_log('back to the original')
+    unit.end()
+
+    unit = version_1(house, mac, beside)
+    house.wait_for_life(unit, 75)
+    settle(8)
+    report.check('1.0.0 again: all its entities are there', known <= set(ha.entities()), known - set(ha.entities()))
+    changed = [unique for unique in known if registered(house, unique) != before[unique]]
+    report.check('1.0.0 again: every entity is as it was, the second one too', not changed, {unique: registered(house, unique) for unique in changed[:2]})
+    house.check_log('1.0.0 again')
     unit.end()
 
 
@@ -227,8 +342,11 @@ def part_outside(house):
     report.note(f'as Home Assistant has it: {ha.state(sensor)["entity_id"]} {ha.state(sensor)["attributes"]}')
     unit.settings(OutTempSrc=1)
     settle(1.5)
-    report.check('the boiler as the source: it goes', unique not in ha.entities())
-    unit.settings(OutTempSrc=2)
+    report.check('the boiler as the source: it stays', unique in ha.entities())
+    unit.settings(HeatingAlgo=0)
+    settle(1.5)
+    report.check('PID: it goes', unique not in ha.entities())
+    unit.settings(HeatingAlgo=1, OutTempSrc=2)
     settle(6.5)
     report.check('and comes back with its value', ha.state(sensor)['state'] == 'on', ha.state(sensor))
     house.check_log('outside')

@@ -50,7 +50,7 @@ inline void set_heating(Board& board, std::uint8_t source, bool on_failure) {
     settings["chMode"] = {.type = 's', .content = stored_text("heat")};
     settings["tempSource"] = {.type = 'i', .content = {source, 0, 0, 0}};
     settings["bleSensorAddr"] = {.type = 's', .content = stored_text("a4:c1:38:12:34:56")};
-    settings["sensorFallback"] = {.type = 'b', .content = {0}};
+    board.flash_namespace("nvs1/ot3")["sensorFallback"] = {.type = 'b', .content = {0}};
     settings["heatSensFail"] = {.type = 'b', .content = {on_failure ? std::uint8_t{1} : std::uint8_t{0}}};
 }
 

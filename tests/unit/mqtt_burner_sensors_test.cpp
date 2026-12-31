@@ -63,20 +63,20 @@ TEST_CASE("F05: the two sensors for Home Assistant") {
     CHECK(bench.sensors() == kAnnounced);
 }
 
-TEST_CASE("F05: its two sensors come last, behind the built-in sensor's (F04)") {
-    constexpr const char* kBuiltinTopic = "homeassistant/sensor/diyless_010203040506/builtinSensorTemp/config";
+TEST_CASE("F05: its two sensors come last, behind the removal of an old one of ours (F04)") {
+    constexpr const char* kOldTopic = "homeassistant/sensor/diyless_010203040506/builtinSensorTemp/config";
     Bench bench({.builtin_always_read = true, .full_log_words = false});
     bench.switch_on();
     (void)bench.pass();
     Names announced;
     for (const auto& message : bench.broker.sent) {
-        if (message.topic.starts_with("homeassistant/") && !message.payload.empty()) {
+        if (message.topic.starts_with("homeassistant/")) {
             announced.push_back(message.topic);
         }
     }
     REQUIRE(announced.size() > 71);
     const Names last(announced.end() - 3, announced.end());
-    CHECK(last == Names{kBuiltinTopic, std::string(Bench::kPhaseTopic), std::string(Bench::kEndTopic)});
+    CHECK(last == Names{kOldTopic, std::string(Bench::kPhaseTopic), std::string(Bench::kEndTopic)});
 }
 
 TEST_CASE("F05: levels beyond the last one are off, as for the control") {

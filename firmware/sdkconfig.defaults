@@ -39,7 +39,9 @@ CONFIG_LIBC_PICOLIBC=y
 # Log and console (console: chip's USB Serial/JTAG, no UART; spec 05a, section 15, point 5)
 CONFIG_LOG_VERSION_1=y
 CONFIG_LOG_COLORS=y
-CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+# As the original: ESP-IDF's own parts say only what is wrong. INFO stays in the image for our own lines (show_own_log_lines())
+CONFIG_LOG_DEFAULT_LEVEL_WARN=y
+CONFIG_LOG_MAXIMUM_LEVEL_INFO=y
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 
 # Processor, scheduler, system tasks, watchdogs. Open: clock before esp_pm_configure (240 MHz assumed).

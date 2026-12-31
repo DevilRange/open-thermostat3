@@ -20,7 +20,7 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import unit_start
-from moving import Report, commit_of_checks, skip_without
+from moving import START_VALUES, Report, commit_of_checks, content_of, has_never_heated, skip_without
 from moving_original import Library
 from nvs_area import AREA_SIZE, PLACES, by_name, read_area
 
@@ -33,6 +33,8 @@ WIFI = 'nvs.net80211'  # name space of the Wi-Fi library
 NETWORK = {'sta.ssid': (8).to_bytes(4, 'little') + b'made-up.'.ljust(32, b'\0'), 'sta.pswd': b'not-a-secret'.ljust(65, b'\0')}
 # What a program may write by itself, and only where nothing was: F11, "What ours may write", and the Wi-Fi library on both sides.
 ADDED = (('ot-thermostat', 'mqttIdTopics'), (WIFI, 'ap.sndchan'), (WIFI, 'opmode'))
+# Ours alone, and only on a storage with which nobody has heated: the start values of the PID (docs/design-decisions.md, no. 89).
+START_PID = {('ot-thermostat', key): ('blob', content_of('float', START_VALUES[key])) for key in ('pidKp', 'pidKi')}
 
 
 def commit_of(version):
@@ -107,7 +109,9 @@ def start(report, step, who, flash_file, build):
         return file.read()
 
 
-def may_change(name, old, new):
+def may_change(name, old, new, may_start_pid):
+    if name in START_PID:
+        return may_start_pid and old is None and new == START_PID[name]
     return (name in ADDED and old is None) or (name[1].startswith('floorMode') and new is None)
 
 
@@ -123,7 +127,8 @@ def with_network(area):
 def compare(report, who, before, after):
     old, new = (by_name(read_area(flash[PLACES['nvs']])[0]) for flash in (before, after))
     changes = [name for name in sorted(old.keys() | new.keys()) if old.get(name) != new.get(name)]
-    allowed = [name for name in changes if may_change(name, old.get(name), new.get(name))]
+    may_start_pid = who == 'ours' and has_never_heated([*old, *by_name(read_area(before[PLACES['nvs1']])[0])])
+    allowed = [name for name in changes if may_change(name, old.get(name), new.get(name), may_start_pid)]
     for name in changes:
         if name not in allowed:
             report.finding(f'{who} changes {"/".join(name)}: {show(old.get(name))} becomes {show(new.get(name))}')

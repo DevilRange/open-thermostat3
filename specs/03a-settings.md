@@ -305,6 +305,7 @@ Commands that change settings: `prefs show`, `prefs set <key> <value>`, `prefs r
   in (restore, `/save-config`, MQTT `config`, console), but never asks that server: the boiler's value counts, if there is one (01, 8.4; `design-decisions.md`, no. 65). Above 6: no. 59.
 - **Factory reset** `POST /reset-config`: every setting gets its default, also learned values and the web password; written after 5 s [E *left_after_reset* is empty]. The hold and Wi-Fi are not reset. With no free place in `nvs` nothing is written, and the old settings are back after a restart [E]; ours erases the entries then (B191). Ours, while the storage could not be opened: erases the whole partition `nvs` and restarts (B144; 05e, 3.1).
 - For compatibility our firmware must read and write this file format, because users have such backups.
+- Ours at the first start with which nobody has heated yet, and after a reset: `pidKp` 20, `pidKi` 0.005 and our `pidFloor` 25 are stored (`../docs/design-decisions.md`, no. 89). A restored file with Kp and Ki but without `pidFloor` sets the floor to 0.
 
 ## 5. Timing
 

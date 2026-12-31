@@ -284,6 +284,10 @@ TEST_CASE("settings and display appear with their values") {
     bench.live.display = {.level = 20, .lit = true, .dimmed = true, .ambient_light = 1234};
     bench.live.boiler.ch_upper_c = 82;
     bench.live.boiler.max_ch_setpoint_c = 71;
+    CHECK(bench.state()["chBoilerUpper"].is_null());  // start values, not told by the boiler
+    CHECK(bench.state()["chBoilerMax"].is_null());
+    bench.live.boiler.ch_upper_is_known = true;
+    bench.live.boiler.max_ch_setpoint_is_known = true;
     const Value state = bench.state();
     CHECK(state["chMin"].number() == 37);
     CHECK(state["chMax"].number() == 56);

@@ -133,7 +133,7 @@ NaN appears as `null` [W V02#44]. Keys in this order:
 | `hpLikely` | the boiler looks like a heat pump (spec 02) |
 | `id14Honored` | not id14Ignored |
 | `calibrating`, `dhwBoost` | 4.4, 4.6 |
-| `burnerStarts`, `burnerHours` | IDs 116, 120 as received |
+| `burnerStarts`, `burnerHours` | IDs 116, 120 as received. **Ours:** `null` until the boiler has sent them |
 | `kpiStarts24h`, `kpiBurnMin24h`, `kpiMeanBurnSec`, `kpiRmsErrK`, `kpiTretBelowPct` | 04, 4.14: starts, burn minutes (since boot, not 24 h), mean burn, room error, share of burn time with return below 54 degC |
 | settings | `optStart maxPreheatMin legionellaEn legionellaDay heatingAlgorithm applType flowAtDesign emitExp trimAuth kpBase minBurnSec minOffSec maxCyclesH dmRelease rampLimit condTarget heatLimitD quickSetback frostProt frostTemp outFilterH bldTimeConstH emitterCap boilerFloor pwmLowLoad adaptCurve` |
 

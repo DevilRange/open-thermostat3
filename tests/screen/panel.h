@@ -105,7 +105,8 @@ public:
         lift();
     }
     void tap(lv_point_t point) { hold(point, kTapMs); }
-    void wait() { simulator_.run(kPauseMs); }
+    void wait(std::uint32_t time_ms = kPauseMs) { simulator_.run(time_ms); }
+    void light_goes_down() { screen_.light_is_low(); }
     void show_message(std::string_view text) { screen_.show_message(text); }
 
     [[nodiscard]] int drawn_areas() const { return simulator_.drawn_areas(); }

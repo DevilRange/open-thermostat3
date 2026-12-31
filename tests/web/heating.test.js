@@ -161,7 +161,13 @@ test('what the curve works with while its source has no value (3c-9)', () => {
   assert.equal(text('last', 4.52), 'No new outside temperature. Heating goes on with the last value, 4.5 °C.');
   assert.equal(text('assumed', 0), 'Outside temperature unknown. Heating goes on as at 0 °C.');
   assert.equal(text('none', null), 'Waiting for the first outside temperature.');
-  for (const boiler of [1, 6]) assert.match(text('none', null, boiler), /heating stays off until it is back\.$/);
+  for (const boiler of [1, 6]) {
+    const afterRestart = 'After a power cut or a restart, heating stays off until the boiler sends a value again.';
+    assert.match(text('none', null, boiler), /heating stays off until it is back\.$/);
+    assert.equal(text('last', 4.52, boiler), `No new outside temperature. Heating goes on with the last value, 4.5 °C. ${afterRestart}`);
+    assert.equal(text('assumed', 0, boiler), `Outside temperature unknown. Heating goes on as at 0 °C. ${afterRestart}`);
+    assert.equal(text('live', 4.2, boiler), null);
+  }
 });
 
 test('PID floor: 0, or from 10 to 5 below CH max; no limit at 0 and up to 10 (F10)', () => {

@@ -442,8 +442,8 @@ core/src/settings_pass.cpp
 
 ## F01 works although switched off
 core/src/sensor_fallback.cpp
--    if (!input.enabled || input.sensor.source == RoomSource::Builtin) {
-+    if (input.sensor.source == RoomSource::Builtin) {
+-    if (!input.enabled) {
++    if (false) {
 
 ## F01 takes over from a sensor that is only not ready
 core/src/sensor_fallback.cpp
@@ -472,8 +472,27 @@ core/src/sensor_fallback.cpp
 
 ## F01 another sensor goes on with the fallback
 core/src/sensor_fallback.cpp
-         sensor_ = sensor;
+         is_on_trial_ = false;
 -        stop();
+
+## F01 another sensor begins on trial
+core/src/sensor_fallback.cpp
+no visible effect: the difference of another sensor is unknown for 6 hours, and until then a sensor on trial teaches too
+-        is_on_trial_ = false;
+
+## F01 learns only while it is switched on
+core/src/sensor_fallback.cpp
+-    learn(now_ms, input);
+-    if (!input.enabled) {
++    if (input.enabled) {
++        learn(now_ms, input);
++    }
++    if (!input.enabled) {
+
+## F01 a failed sensor teaches as soon as it sends again
+core/src/sensor_fallback.cpp
+-    is_on_trial_ = has_failed || (is_on_trial_ && !is_back);
++    is_on_trial_ = has_failed;
 
 ## F01 minutes stand still
 core/src/sensor_fallback.cpp
@@ -496,17 +515,17 @@ core/src/sensor_fallback.cpp
 
 ## F01 changed: a sensor on trial teaches
 core/src/sensor_fallback.cpp
--    const bool may_teach = !state_.active || !difference_.learned_k().has_value();
+-    const bool may_teach = !is_on_trial_ || !difference_.learned_k().has_value();
 +    const bool may_teach = true;
 
 ## F01 changed: a sensor on trial teaches nothing, although nothing is known
 core/src/sensor_fallback.cpp
--    const bool may_teach = !state_.active || !difference_.learned_k().has_value();
-+    const bool may_teach = !state_.active;
+-    const bool may_teach = !is_on_trial_ || !difference_.learned_k().has_value();
++    const bool may_teach = !is_on_trial_;
 
 ## F01 changed: teaches only as long as nothing is known
 core/src/sensor_fallback.cpp
--    const bool may_teach = !state_.active || !difference_.learned_k().has_value();
+-    const bool may_teach = !is_on_trial_ || !difference_.learned_k().has_value();
 +    const bool may_teach = !difference_.learned_k().has_value();
 
 ## F01 offset of the external sensor used

@@ -120,7 +120,7 @@ bool Session::pass(std::uint32_t now_ms, const settings::Settings& settings, con
     const bool settings_changed = seen_revision_ != settings.revision();
     seen_revision_ = settings.revision();
     AnnouncedFacts facts = facts_to_announce(settings, live, fixes_);
-    facts.builtin_sensor = tells_builtin_sensor_;
+    facts.builtin_with_any_source = builtin_with_any_source_;
     plan_announcements(settings_changed, facts, outbox.buffer());
     announce(outbox);
     follow_burner_withdrawal(now_ms);

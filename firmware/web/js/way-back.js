@@ -4,6 +4,7 @@ import { ask } from './dialog.js';
 import { el } from './dom.js';
 import { n1 } from './formats.js';
 import { readJson } from './net.js';
+import { START_PID } from './pid-start.js';
 import { FROM_FILE, WAY_BACK } from './texts-update.js';
 
 const ANSWER_LIMIT_MS = 2500;
@@ -18,7 +19,7 @@ export function lossesOf(settings) {
   const hasOwnBoost = Object.entries(VENDORS_BOOST).some(([name, theirs]) => (settings[name] ?? theirs) !== theirs);
   return [
     hasFloor && WAY_BACK.floor(n1(settings.pidFloor)),
-    hasFloor && !(settings.chMin >= LOWEST_CH_MIN) && WAY_BACK.setChMin,
+    settings.pidFloor > START_PID.pidFloor && hasFloor && !(settings.chMin >= LOWEST_CH_MIN) && WAY_BACK.setChMin, // no boiler needs as little as the start value
     settings.burnerProt > 0 && WAY_BACK.burnerProtection,
     settings.sensorFallback === true && WAY_BACK.sensorFallback,
     settings.exhaustOther === true && WAY_BACK.exhaustOther,

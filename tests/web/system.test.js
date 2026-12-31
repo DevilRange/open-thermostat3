@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { FIXES } from '../../firmware/web/js/fixes.js';
 import { duration } from '../../firmware/web/js/formats.js';
-import { STATUS_ROWS, showsBuiltIn } from '../../firmware/web/js/system-status.js';
+import { STATUS_ROWS, needsExhaustSwitch, showsBuiltIn, showsChip } from '../../firmware/web/js/system-status.js';
 
 const { device, sensor, boiler } = STATUS_ROWS;
 
@@ -40,12 +40,28 @@ test('sensor: tones, names, battery', () => {
   assert.deepEqual(seen, ['3 s ago', '59 s ago', '1 min ago', '1 h 30 min ago']);
 });
 
+test('an exhaust temperature in the other format is shown with the way to its switch (F02)', () => {
+  const status = { exhaustTemperature: 14080, exhaustNeedsSwitch: 1 };
+  assert.deepEqual([status, {}, { exhaustTemperature: 14080 }].map(needsExhaustSwitch), [true, false, false]);
+  assert.match(STATUS_ROWS.boiler.exhaust(status)[0], /^14080, sent in another format\. “Convert exhaust temperature” corrects it: Connectivity/);
+});
+
 test('the built-in sensor beside another one, only while there is a value (F04)', () => {
   assert.deepEqual([23.38, 0, -0.04].map(SensorInt => sensor.builtIn({ SensorInt })), [['23.4°C'], ['0°C'], ['0°C']]);
   assert.deepEqual([{ SensorInt: 0 }, {}, { SensorInt: null }].map(showsBuiltIn), [true, false, false]);
   FIXES.showBuiltInSensor = false;
   assert.equal(showsBuiltIn({ SensorInt: 23.38 }), false);
   FIXES.showBuiltInSensor = true;
+});
+
+test('what the STM32 says about itself, and that it has said nothing (F15)', () => {
+  const told = { chipProgram: 2, chipBoard: 0, chipCpu: 1, chipUptimeRaw: 90000 };
+  const silent = { chipProgram: null, chipBoard: null, chipCpu: null, chipUptimeRaw: null };
+  assert.deepEqual([boiler.chip(told), boiler.chip(silent)], [['Program 2 · board 0'], ['No answer']]);
+  assert.deepEqual([told, silent, {}].map(showsChip), [true, true, false]);
+  FIXES.showChip = false;
+  assert.equal(showsChip(told), false);
+  FIXES.showChip = true;
 });
 
 test('storage that cannot be read is a fault (B144); without a colour in the original', () => {

@@ -51,6 +51,7 @@ std::optional<std::size_t> read_text(nvs_handle_t handle, const char* key, std::
 }  // namespace
 
 bool NvsStorage::open(const char* name, const char* partition) {
+    partition_ = partition;
     is_open_ = nvs_open_from_partition(partition, name, NVS_READWRITE, &handle_) == ESP_OK;
     return is_open_;
 }
@@ -128,6 +129,21 @@ void NvsStorage::erase(std::string_view key) {
     if (is_open_ && nvs_erase_key(handle_, Key(key).text()) == ESP_OK) {
         static_cast<void>(nvs_commit(handle_));
     }
+}
+
+/// When the flash cannot be read, NVS gives up that page and says "not found" for all that stands there
+/// (Storage::findItem of ESP-IDF 5.5). Its statistics then fail, and that tells the two apart.
+Presence NvsStorage::look_for(std::string_view key) {
+    if (!is_open_) {
+        return Presence::Unknown;
+    }
+    const esp_err_t result = nvs_find_key(handle_, Key(key).text(), nullptr);
+    if (result == ESP_OK) {
+        return Presence::There;
+    }
+    nvs_stats_t entries{};
+    const bool was_read = result == ESP_ERR_NVS_NOT_FOUND && nvs_get_stats(partition_, &entries) == ESP_OK;
+    return was_read ? Presence::Missing : Presence::Unknown;
 }
 
 // NOLINTNEXTLINE(readability-make-member-function-const): it changes what is stored, as erase() does

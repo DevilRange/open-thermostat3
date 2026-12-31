@@ -122,7 +122,7 @@ function showWhile(condition, element, form) {
 
 /**
  * page: name in PAGE_TITLES; loads: addresses whose answers together are the values;
- * sections: [{ title, note, rows, more, moreTitle, when }]. rows and more (the opened section, "Advanced" without moreTitle)
+ * sections: [{ title, note, rows, more, moreTitle, moreWhen, when }]. rows and more (the opened section, "Advanced" without moreTitle; moreWhen(form, values): while it is there)
  * hold fields of form-state.js with the extras of the controls (min, max, whole, step, unit, width, options, radio, short, texts, when; isExtra: only ours has it; storedAs: name in notSaved of /system-status, if it differs)
  * and functions that get { form, values, rowOf, extras } and return an element, or { build, when }. A field with build draws its row itself.
  * alsoStored: more names in notSaved that belong to this page.
@@ -153,8 +153,9 @@ export async function buildSettingsPage({ page, loads, sections, alsoStored = []
     return element;
   }
 
-  function buildSection({ title, note, rows = [], more, moreTitle, when }) {
+  function buildSection({ title, note, rows = [], more, moreTitle, moreWhen, when }) {
     const opened = more && (moreTitle ? openedSection(moreTitle, ...more.map(buildRow)) : advanced(...more.map(buildRow)));
+    if (more) showWhile(moreWhen && (now => moreWhen(now, values)), opened, form);
     const element = el('section', {}, title && sectionTitle(title), card(...rows.map(buildRow), opened), note && cardNote(note));
     showWhile(when, element, form);
     return element;

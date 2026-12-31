@@ -145,6 +145,17 @@ void add_outside(SituationList& list) {
     list.add("boiler loses its outside sensor",
              list.hours(5).at(kHourMs, Knob::BoilerOutside, 2).at(2 * kHourMs, Knob::BoilerOutside, 0));
     list.add("boiler no longer knows ID 27", list.hours(3).at(kHourMs, Knob::BoilerOutside, 3));
+    // Design decision 1: only a lost value of the boiler itself is bridged, and only until a restart.
+    list.add("boiler without its outside sensor for 6 hours, a restart after 5",
+             Scenario{cold}
+                 .at(kHourMs, Knob::BoilerOutside, 2)
+                 .at(6 * kHourMs, Knob::RestartS, 5)
+                 .at(7 * kHourMs, Knob::BoilerOutside, 0));
+    list.add("boiler does not know ID 27 for 8 hours", Scenario{cold}.at(kHourMs, Knob::BoilerOutside, 3));
+    list.add("a pushed value outside, then a boiler that has none", Scenario{cold}
+                                                                        .at(0, Knob::OutsideSource, 2)
+                                                                        .at(0, Knob::BoilerOutside, 1)
+                                                                        .at(2 * kHourMs, Knob::OutsideSource, 1));
     const Scenario steady = list.hours(5).at(0, Knob::OutsideSwingK, 0).at(0, Knob::OutsideDriftK, 0);
     list.add("steady outside temperature", steady);
     list.add("exactly 0.0 outside, and a restart", Scenario{steady}

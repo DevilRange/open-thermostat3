@@ -24,11 +24,15 @@ export const FIELDS = {
   },
   sensorFallback: {
     label: 'Use the built-in sensor if this one fails',
-    help: 'The thermostat’s own sensor takes over until the chosen one has worked again for 5 minutes.\nDefault: off. Off: a failed sensor is handled as set below under “Sensor failure”.',
+    help: 'The thermostat’s own sensor takes over until the chosen one has worked again for 5 minutes.\nWorth switching on if the thermostat hangs in a heated room. If it hangs where the heating does not reach, leave it off: it would heat without end while the room sensor is missing.\nDefault: off. Off: a failed sensor is handled as set below under “Sensor failure”.',
   },
   intSensorOffset: {
     label: 'Built-in sensor offset',
-    help: 'Added to the temperature of the built-in sensor if it always reads too high or too low.\nRange: −6.3 to 6.3 °C in steps of 0.05. Default: 0.',
+    help: 'Added to the temperature of the built-in sensor if it always reads too high or too low.\nThe wired sensor shares this setting: check it after changing the source.\nRange: −6.3 to 6.3 °C in steps of 0.05. Default: 0.',
+  },
+  wiredSensorOffset: {
+    label: 'Wired sensor offset',
+    help: 'Added to the temperature of the wired sensor if it always reads too high or too low. If it also measures outside, only “Outside sensor offset” counts.\nThe built-in and the wired sensor share this setting: check it after changing the source.\nRange: −6.3 to 6.3 °C in steps of 0.05. Default: 0.',
   },
   heatOnSensorFailure: {
     label: 'Keep heating on sensor failure',
@@ -37,29 +41,30 @@ export const FIELDS = {
   sensorFailureSp: { label: 'Fallback CH setpoint', help: 'Water setpoint while the room sensor has failed.\nRange: 1–80 °C. Default: 45 °C.' },
   sensorFaultChangeThreshold: {
     label: 'Fault: change threshold',
-    help: 'Largest believable change between two readings. A bigger jump counts as a bad reading.\nRange: 0–10 °C. Default: 1.5 °C.',
+    help: 'For the wired sensor. Largest believable change between two readings. A bigger jump counts as a bad reading.\nRange: 0–10 °C. Default: 1.5 °C.',
   },
   sensorFaultCountIgnore: {
     label: 'Fault: readings to tolerate',
-    help: 'How many bad readings in a row are accepted before the sensor counts as failed.\nRange: 0–10. Default: 3.',
+    help: 'For the wired sensor. How many bad readings in a row are accepted before the sensor counts as failed.\nRange: 0–10. Default: 3.',
   },
   heatingAlgorithm: {
     label: 'Algorithm',
-    help: 'How warm the heating water is.\nHybrid: by the weather, corrected by the room. Has its own page.\nPID: by the room temperature only.\nHeating curve: by the weather. Needs an outside temperature.\nConstant boiler temperature: always the same.\nDefault: PID.',
+    help: 'How warm the heating water is.\nPID: by the room temperature. Suits most homes and needs no outside temperature.\nHybrid: by the weather, corrected by the room. Can suit homes that react slowly, and heat pumps. It needs an outside temperature and more settings, on a page of its own. Not yet tried with a real boiler in this firmware.\nHeating curve: by the weather. Needs an outside temperature.\nConstant boiler temperature: always the same.\nWith the mode Off only Hybrid still protects the house from frost. When you are away in winter, leave the mode on Heat and choose Vacation on the Home page.\nDefault: PID.',
   },
   pidKp: {
     label: 'Proportional gain (Kp)',
-    help: 'How many degrees the water setpoint rises per degree that the room is too cold. Too high: overshoot and short burns.\nUsual: 10 (underfloor, well insulated) to 30 (radiators).\nDefault: 30.',
+    help: 'How many degrees warmer the water gets per degree that the room is too cold. Too high: overshoot and short burns. Too low: a cold room warms up slowly.\nUsual: 10 to 30. Default: 20 (30 in the original and before 1.1.0).',
   },
   pidKi: {
     label: 'Integral gain (Ki)',
-    help: 'How fast a lasting difference to the target is made up for.\nUsual: 0.003 (gentle) to 0.01 (classic).\nDefault: 0.01.',
+    help: 'How fast a lasting difference to the target is made up for, in °C of water per °C and second. Too high: the room swings around the target. Too low: it takes hours to get there. Values from other projects often have another unit.\nUsual: 0.003 to 0.01. Default: 0.005 (0.01 in the original and before 1.1.0).',
   },
   pidFloor: {
     label: 'PID floor', hint: '0 = none',
-    help: 'The lowest water temperature the PID works with. If it needs less than this, heating switches off until the room needs heat again. '
-      + 'A good value is the lowest temperature your boiler can hold, for example 37 °C. Too low: the boiler starts often. Too high: the control becomes on/off.\n'
-      + 'Range: 10–60 °C, 0 = none. Default: 0.\nIf you come from the firmware with the PID floor patch, enter your CH min here.',
+    help: 'The lowest water temperature the PID works with. If the room needs less, heating switches off until it needs heat again.\n'
+      + 'Radiators: 25 to 35 °C. Underfloor heating: 25 to 30 °C. Higher: the room warms up a little faster. '
+      + 'Above about 40 °C the water is often warmer than needed, but in some homes the burner starts less often.\n'
+      + 'It has to be at least 5 °C below CH setpoint max. Range: 10–60 °C, 0 = none. Default: 25 (0 before 1.1.0).\nIf you come from the firmware with the PID floor patch, enter your CH min here.',
   },
   curveOffset: {
     label: 'Curve offset',
@@ -96,8 +101,8 @@ export const FIELDS = {
   maxRelModLevel: { label: 'Max modulation', help: 'Highest burner power the boiler may use (OpenTherm message 14).\nRange: 0–100 %. Default: 100 %.' },
   loopMaxRelModLevel: { label: 'Re-send modulation cap every loop', help: 'Sends the limit again all the time, for boilers that forget it.\nDefault: on.' },
   roomSpStep: { label: 'Room dial step', help: 'Step of the room dial on the Home page.\nRange: 0.1–1 °C. Default: 0.5 °C.' },
-  roomSpMin: { label: 'Room dial min', help: 'Lowest value of the room dial on the Home page.\nRange: 5–30 °C. Default: 5 °C.' },
-  roomSpMax: { label: 'Room dial max', help: 'Highest value of the room dial on the Home page.\nRange: 5–30 °C. Default: 30 °C.' },
+  roomSpMin: { label: 'Room dial min', help: 'Lowest room temperature that can be set: with the dial on the Home page, Away, Vacation, Home Assistant and the schedule. A lower one counts as this one.\nRange: 5–30 °C. Default: 5 °C.' },
+  roomSpMax: { label: 'Room dial max', help: 'Highest room temperature that can be set: with the dial on the Home page, Boost, Home Assistant and the schedule. A higher one counts as this one.\nRange: 5–30 °C. Default: 30 °C.' },
   boostDelta: { label: 'Boost: warmer by', help: 'Used by the Boost button on Home: how much warmer than the target.\nRange: 0.5–5 °C. Default: 2 °C.' },
   boostMinutes: { label: 'Boost: duration', help: 'Used by the Boost button on Home: how long it stays warmer.\nRange: 15–720 min. Default: 60 min.' },
   outsideSource: {
@@ -132,7 +137,7 @@ export const FIELDS = {
   },
   exhaustOther: {
     label: 'Convert exhaust temperature', hint: 'This boiler reports the exhaust temperature in another format. If you convert it in Home Assistant, remove that first.',
-    help: 'Some boilers send a number 256 times too high, for example 14080 instead of 55 °C. The thermostat finds out by itself which format it is; until it is sure, it sends no value. Only for MQTT: these pages do not show it.\nDefault: off.',
+    help: 'Some boilers send a number 256 times too high, for example 14080 instead of 55 °C. The thermostat finds out by itself which format it is; until it is sure, it sends no value. Only for MQTT: these pages do not show it. If your boiler does that and the switch is off, the System page says so.\nDefault: off.',
   },
   otMqttPub: { label: 'OpenTherm frame publishing', help: 'Sends every OpenTherm message to the topic ~/otlog, for troubleshooting.\nDefault: Disabled.' },
   sntpServer1: { label: 'SNTP server 1', placeholder: 'blank = pool.ntp.org', help: 'Own time server. Empty = pool.ntp.org.' },

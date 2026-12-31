@@ -239,17 +239,14 @@ inline constexpr Entity kOutsideFallbackEntity{
     .icon = "",
 };
 
-/// Not in the original: the built-in sensor, whatever the room source is (F04). The original's own entity `intSenTemp`
-/// stays as it is and only has a value while this sensor is the source. The case is warm, so the name says which sensor
-/// it is. Without a good reading the state has no such key. The default makes the value unknown then: without it, the
-/// text would be empty, which Home Assistant ignores, and the last value would stay.
-inline constexpr Entity kBuiltinEntity{
-    .object = "builtinSensorTemp",
-    .name = "Built-in sensor temperature",
-    .key = "SensorInt | default(none)",
-    .group = Group::Climate,
-    .quantity = kTemperature,
-    .icon = "",
-};
+/// F04, not in the original: its entity of the built-in sensor (key `intSenTemp`) reads this instead, so that it has a
+/// value with every room source. While this sensor is the source, both keys hold the same number. Without a good
+/// reading the state has no such key. The default makes the value unknown then: without it, the text would be empty,
+/// which Home Assistant ignores, and the last value would stay.
+inline constexpr std::string_view kBuiltinKey = "intSenTemp";
+inline constexpr std::string_view kBuiltinWithAnySourceKey = "SensorInt | default(none)";
+
+/// Our versions 0.9.0 and 1.0.0 had a second entity for it, "Built-in sensor temperature". It is removed.
+inline constexpr std::string_view kOldBuiltinObject = "builtinSensorTemp";
 
 }  // namespace ot3::mqtt

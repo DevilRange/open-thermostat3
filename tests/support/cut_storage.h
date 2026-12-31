@@ -26,6 +26,7 @@ public:
             target_.erase(key);
         }
     }
+    Presence look_for(std::string_view key) override { return target_.look_for(key); }
 
 private:
     EntriesInMemory& target_;

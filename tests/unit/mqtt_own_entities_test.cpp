@@ -21,7 +21,8 @@ using schedule::HoldMode;
 constexpr const char* kBoost = "homeassistant/switch/diyless_010203040506/boost/config";
 constexpr const char* kFallback = "homeassistant/binary_sensor/diyless_010203040506/roomFallback/config";
 constexpr const char* kOutside = "homeassistant/binary_sensor/diyless_010203040506/outsideFallback/config";
-constexpr const char* kBuiltin = "homeassistant/sensor/diyless_010203040506/builtinSensorTemp/config";
+constexpr const char* kBuiltin = "homeassistant/sensor/diyless_010203040506/intSenTemp/config";
+constexpr const char* kOldBuiltin = "homeassistant/sensor/diyless_010203040506/builtinSensorTemp/config";
 constexpr const char* kState = "/stat/things/thermostat/properties";
 
 const mqtt::HoldReport kBoosting{.mode = HoldMode::Boost, .temperature_c = 23.0F, .until_s = 1767618000};
@@ -131,6 +132,19 @@ TEST_CASE("F01: Home Assistant only gets the sensor while the fallback is switch
     }
 }
 
+TEST_CASE("F01: with the built-in sensor as the source the sensor is there too, and stays off") {
+    for (const std::int32_t source : {0, 2}) {  // built-in, Bluetooth
+        CAPTURE(source);
+        SessionBench bench(mqtt::MqttDeviations{});
+        bench.settings.set<settings::Id::SensorFallback>(true);
+        bench.settings.set<settings::Id::TempSource>(source);
+        bench.session.connected(bench.settings, bench.broker);
+        (void)bench.pass();
+        CHECK(bench.count(kFallback) == 1);
+        CHECK(json::parse(bench.payload(kState))["roomFallback"].number() == 0);
+    }
+}
+
 /// The heating curve with the vendor's weather service, which never has a value.
 void choose_curve(Bench& bench) {
     bench.settings.set<settings::Id::HeatingAlgo>(1);
@@ -171,8 +185,9 @@ TEST_CASE("the sensor for the outside temperature is only there while the curve 
         int source;
         bool is_there;
     };
-    for (const Row& row : {Row{1, 0, true}, Row{1, 1, false}, Row{1, 2, true}, Row{1, 3, true}, Row{1, 4, true},
-                           Row{1, 5, true}, Row{1, 6, false}, Row{0, 3, false}, Row{2, 3, false}, Row{3, 3, false}}) {
+    for (const Row& row :
+         {Row{1, 0, true}, Row{1, 1, true}, Row{1, 2, true}, Row{1, 3, true}, Row{1, 4, true}, Row{1, 5, true},
+          Row{1, 6, true}, Row{1, 7, false}, Row{0, 6, false}, Row{0, 3, false}, Row{2, 3, false}, Row{3, 3, false}}) {
         INFO(row.algorithm, " ", row.source);
         Bench bench(mqtt::MqttDeviations{});
         bench.settings.set<settings::Id::HeatingAlgo>(static_cast<std::uint8_t>(row.algorithm));
@@ -220,53 +235,132 @@ TEST_CASE("F01: a sensor that was given up without a connection is removed after
 
 constexpr Deviations kReportsBuiltin{.builtin_always_read = true, .full_log_words = false};
 
-TEST_CASE("F04: Home Assistant gets the built-in sensor, whatever the room source is") {
-    Bench bench(kMqttOriginal, kReportsBuiltin);
-    bench.settings.set<settings::Id::TempSource>(std::uint8_t{2});  // not the built-in one
-    bench.live.builtin_c = 23.4F;
-    (void)bench.pass();
-    CHECK(bench.discovery() == mqtt::kWithdrawals + mqtt::kAnnouncements + 1);
-    CHECK(bench.broker.too_long.empty());
-    const json::Value sensor = json::parse(bench.payload(kBuiltin));
-    CHECK(sensor["name"].text() == "Built-in sensor temperature");
-    CHECK(sensor["unique_id"].text() == "diyless_010203040506_builtinSensorTemp");
-    CHECK(sensor["device_class"].text() == "temperature");
-    CHECK(sensor["state_class"].text() == "measurement");
-    CHECK(sensor["unit_of_measurement"].text() == "°C");
-    CHECK(sensor["entity_category"].text() == "diagnostic");
-    CHECK(sensor["value_template"].text() == "{{value_json.SensorInt | default(none)}}");
-    CHECK(json::parse(bench.payload(kState))["SensorInt"].number() == doctest::Approx(23.4));
-
-    // As available as the original's own: gone with the thermostat, not with the sensor.
-    const json::Value uptime = json::parse(bench.payload("/uptime/config"));
-    CHECK(sensor["availability"]["value_template"].text() == uptime["availability"]["value_template"].text());
-    CHECK(sensor["availability"]["topic"].text() == uptime["availability"]["topic"].text());
-    CHECK(sensor["expire_after"].number() == uptime["expire_after"].number());
-    CHECK(sensor["state_topic"].text() == uptime["state_topic"].text());
+/// The built-in sensor with a good value, as the unit tells it (firmware, unit_side_broker.cpp).
+void measure(SessionBench& bench, float value_c, int source) {
+    bench.settings.set<settings::Id::TempSource>(static_cast<std::uint8_t>(source));
+    bench.live.builtin_c = value_c;
+    bench.live.builtin = {.selected = source == 0, .connected = true, .temperature_c = value_c, .last_seen_s = {}};
 }
 
-TEST_CASE("F04: without a good reading there is no value, and the entity stays") {
+/// Never answered, or nothing good for 120 s.
+void lose_builtin(SessionBench& bench) {
+    bench.live.builtin_c = std::nullopt;
+    bench.live.builtin.connected = false;
+    bench.live.builtin.temperature_c = mqtt::kNoTemperature;
+}
+
+TEST_CASE("F04: the original's entity of the built-in sensor has a value with every room source") {
+    for (const int source : {0, 1, 2, 3}) {
+        CAPTURE(source);
+        Bench original(kMqttOriginal);
+        Bench bench(kMqttOriginal, kReportsBuiltin);
+        for (Bench* each : {&original, &bench}) {
+            measure(*each, 23.4F, source);
+            each->settings.set<settings::Id::RoomSp>(21.5F);  // the original then announces everything again
+            (void)each->pass();
+        }
+        // Only the place of the value is another one: name, ID, unit, class and availability stay.
+        std::string expected = original.payload(kBuiltin);
+        const std::string old = "{{value_json.intSenTemp}}";
+        REQUIRE(expected.find(old) != std::string::npos);
+        expected.replace(expected.find(old), old.size(), "{{value_json.SensorInt | default(none)}}");
+        CHECK(bench.payload(kBuiltin) == expected);
+        for (const char* unchanged :
+             {"/intSenConnState/config", "/intSenState/config", "/mqttSenTemp/config", kState}) {
+            CHECK(bench.payload(unchanged) == original.payload(unchanged));
+        }
+        const json::Value state = json::parse(bench.payload(kState));
+        CHECK(state["SensorInt"].number() == doctest::Approx(23.4));
+        CHECK(state["intSenTemp"].is_null() == (source != 0));
+        CHECK(json::parse(bench.payload("/avail"))["internalSensor"].text() == "online");
+        CHECK(bench.broker.too_long.empty());
+    }
+}
+
+TEST_CASE("F04: a built-in sensor that stops answering is unavailable at once, and its last value is gone") {
     Bench bench(mqtt::MqttDeviations{}, kReportsBuiltin);
-    bench.live.builtin_c = 23.4F;
+    measure(bench, 23.4F, 2);
     (void)bench.pass(10'000);
     REQUIRE(json::parse(bench.payload(kState)).has("SensorInt"));
-    bench.live.builtin_c = std::nullopt;
+    lose_builtin(bench);
+    (void)bench.pass();
+    CHECK(json::parse(bench.payload("/avail"))["internalSensor"].text() == "offline");
     (void)bench.pass(10'000);
     CHECK_FALSE(json::parse(bench.payload(kState)).has("SensorInt"));
     CHECK(bench.count(kBuiltin) == 0);
-    bench.connect_again();
-    (void)bench.pass();
-    CHECK_FALSE(bench.payload(kBuiltin).empty());
+    measure(bench, 21.0F, 2);
+    (void)bench.pass(10'000);
+    CHECK(json::parse(bench.payload("/avail"))["internalSensor"].text() == "online");
+    CHECK(json::parse(bench.payload(kState))["SensorInt"].number() == 21.0);
 }
 
-TEST_CASE("F04: with the switch off nothing is said about the entity, as in the original") {
+TEST_CASE("F04: another room source while running changes nothing for the entity") {
+    Bench bench(mqtt::MqttDeviations{}, kReportsBuiltin);
+    for (const int source : {0, 2, 1, 3, 0}) {
+        CAPTURE(source);
+        measure(bench, 23.4F, source);
+        (void)bench.pass(10'000);
+        CHECK(json::parse(bench.payload(kState))["SensorInt"].number() == doctest::Approx(23.4));
+        CHECK(json::parse(bench.payload("/avail"))["internalSensor"].text() == "online");
+        CHECK(bench.count(kBuiltin) == 0);
+    }
+}
+
+/// How often the removal of our old entity was sent. Anything else on its topic is a mistake.
+std::size_t removals(const SessionBench& bench) {
+    for (const ot3::test::Sent& message : bench.broker.sent) {
+        if (message.topic == kOldBuiltin) {
+            CHECK(message.payload.empty());
+            CHECK(message.retained);
+        }
+    }
+    return bench.count(kOldBuiltin);
+}
+
+TEST_CASE("F04: the entity that 0.9.0 and 1.0.0 had is removed after every login, with both kinds of topics") {
+    for (const bool topics_have_id : {true, false}) {
+        CAPTURE(topics_have_id);
+        SessionBench bench(mqtt::MqttDeviations{}, kReportsBuiltin);
+        bench.settings.set<settings::Id::MqttIdTopics>(topics_have_id);
+        for (int i = 0; i < 3; ++i) {  // MQTT is off
+            (void)bench.pass(10'000);
+            CHECK(bench.broker.sent.empty());
+        }
+        for (int login = 0; login < 2; ++login) {
+            bench.session.connected(bench.settings, bench.broker);
+            (void)bench.pass();
+            CHECK(removals(bench) == 1);
+            bench.settings.set<settings::Id::RoomSp>(20.0F + static_cast<float>(login));
+            (void)bench.pass(10'000);
+            CHECK(removals(bench) == 0);
+            bench.session.disconnected();
+        }
+    }
+}
+
+TEST_CASE("F04: a removal that the library does not take is sent again") {
+    SessionBench bench(mqtt::MqttDeviations{}, kReportsBuiltin);
+    bench.broker.accepts = false;
+    bench.session.connected(bench.settings, bench.broker);
+    (void)bench.pass();
+    (void)bench.pass();
+    CHECK(removals(bench) == 0);  // it waits behind the first one that was refused
+    bench.broker.accepts = true;
+    (void)bench.pass();
+    CHECK(removals(bench) == 1);
+    (void)bench.pass();
+    CHECK(removals(bench) == 0);
+}
+
+TEST_CASE("F04: with the switch off everything is as in the original") {
     Bench bench(kMqttOriginal);
-    bench.live.builtin_c = 23.4F;
+    measure(bench, 23.4F, 2);
     bench.connect_again();
     bench.settings.set<settings::Id::RoomSp>(21.5F);
     (void)bench.pass();
     CHECK(bench.discovery() == mqtt::kWithdrawals + mqtt::kAnnouncements);
-    CHECK(bench.count(kBuiltin) == 0);
+    CHECK(removals(bench) == 0);
+    CHECK(json::parse(bench.payload(kBuiltin))["value_template"].text() == "{{value_json.intSenTemp}}");
 }
 
 }  // namespace

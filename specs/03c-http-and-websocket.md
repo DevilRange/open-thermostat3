@@ -102,7 +102,7 @@ Ours also sends there the point of the schedule that the control waits for (B176
 |---|---|
 | `fwVersion` | version |
 | `memFreeTotal memFreeLargest memFreeSmallest` | internal memory in KiB, rounded down: free, largest free block, lowest free since start. `memFrag`: text `"39%"` = 100 - 100 x largest / free, from the bytes [C 4202ff3c: heap information of memory type 0x804, each value shifted right by 10] |
-| `boilerUpper`, `boilerMax` | limits reported by the boiler (messages 49 and 57), °C, 0 = not known |
+| `boilerUpper`, `boilerMax` | limits reported by the boiler (messages 49 and 57), °C, 0 = not known. **Ours:** both are `null` until the boiler has told them, like every other value that it has never sent (`design-decisions.md` no. 83) |
 | `relModLevel`, `flameOn` | burner % and flame |
 | `nvsStatus` | `OK`, `FAILED` |
 | `restartReason` (ours) | text, at most 199 characters, any characters: why it started, for example `Crash: assert failed: ...`, `Watchdog: task main at 0x42012345`, `Supply voltage too low`; missing after any other start |
@@ -112,13 +112,14 @@ Ours also sends there the point of the schedule that the control waits for (B176
 | `sensorLastSeen` | s since the last value of the chosen source; 0 while there was none (B94). What the original shows for a value older than 24.8 days was not run [?]. Ours: right up to 24 days, then it stays there |
 | `bleSensorRssi`, `bleSensorBatt`, `bleSensorLoss` | dBm; text `"2820mV; 77%"`; text `"--"` or `"3% (62 / 2)"`: whole percent, received / lost (05b, 7.4). Ours, for a thermometer that tells only one of the two (F12): `"2820mV"` or `"77%"` |
 | `SensorInt` | **ours** (F04): °C of the built-in sensor while another sensor is chosen, with its offset (`intSensorOffset`; without it while the wired sensor is chosen, because the setting is the offset of that one then); missing while it is the source itself or has had no good value for 120 s. The original tells it in MQTT only (03d) |
+| `chipProgram`, `chipBoard`, `chipCpu`, `chipUptimeRaw` | **ours** (F15): the last answer of the STM32 to the status request (02, 4.2); `null` without an answer. The last one is its running time at that moment as it told it; the unit is not known [?] |
 | `thermometerRepeats` | **ours** (F12): `true` while the chosen thermometer counts as failed because it only repeats its last packet, otherwise missing |
 | `burnerProtectionNow` | **ours** (F05): what the burner protection does now, only while it is on; the members are in `docs/features/F05-burner-protection.md`, "Web page" |
 | `wifiRssi` | signal of the Wi-Fi network in dBm, only while connected; also in `/system-data` [C 0x42030305, E with a simulated access point] |
 | `uiError` | text as `c_error` in 4.7 |
 | `time`, `uptime` | text `HH:MM:SS`, `--:--:--` if not known; s |
 | `pidIntegralCurrent` | integral of the PID |
-| `memberIdBoiler`, `chWaterPressure` (bar), `dhw2Temperature`, `exhaustTemperature` (°C) | from the boiler. **Ours** (F02): with the setting `exhaustOther` the last one is right in both number formats, `null` = no value |
+| `memberIdBoiler`, `chWaterPressure` (bar), `dhw2Temperature`, `exhaustTemperature` (°C) | from the boiler. **Ours** (F02): with the setting `exhaustOther` the last one is right in both number formats, `null` = no value. `exhaustNeedsSwitch` (only sent as `true`): the setting is off, and the last two numbers were from 501 to 32,000 (`design-decisions.md` no. 87) |
 | `outsideTemperature` | message 27 + sensor offset, **whatever source is selected** (3c-5) |
 | `faultCode`, `faultFlags` | number; text (spec 02) |
 | `remoteOverride`, `remoteOverrideFn` | messages 9 and 100 |
@@ -239,7 +240,7 @@ Body 16 384 bytes, login body 256, STM32 file 65 536. 6 sessions. Password hash:
 | 3c-6 | K85: the tile "Flow" and the setpoint row show the boiler's upper limit. The page takes `boilerUpper`; the API has the right value in `chTarget` | **Explained**: page [W], fields [C, E] | page only |
 | 3c-7 | K90: code 255 is shown as a fault. The page marks every code that is not 0, without looking at the fault flag | **Explained**: page [W] | show a fault only with the fault flag |
 | 3c-8 | Range of `c_target`, `w_target` | **Proven** | limit to the announced range: `c_target` to `c_min`..`c_max`, `w_target` to `w_min`..`w_max`. A value that is not a number is ignored. The same for MQTT (03d) |
-| 3c-9 | With the heating curve and an outside source that is not connected, the heating page says that heating stays off until the source is back. True for the boiler's sensor. With every other source heating goes on with the last value or with 0.0 | **Proven** for the control (`03-pushed-values.json`, *expiry*), page [W] | boiler's sensor: the same message. Other sources (spec 01, 8.4): the message says that heating goes on and with which value: the last one, or 0 °C; before the first value: that it waits for it. For this `/config-thermostat-state` gets two more fields: `curveOutsideTemp` (°C or `null`) and `curveOutsideState` = `live last assumed none` |
+| 3c-9 | With the heating curve and an outside source that is not connected, the heating page says that heating stays off until the source is back. True for the boiler's sensor. With every other source heating goes on with the last value or with 0.0 | **Proven** for the control (`03-pushed-values.json`, *expiry*), page [W] | boiler's sensor without a value since the start: the same message. All other cases (spec 01, 8.4): the message says that heating goes on and with which value: the last one, or 0 °C; with the boiler's sensor also that a restart ends it; other sources before the first value: that it waits for it. For this `/config-thermostat-state` gets two more fields: `curveOutsideTemp` (°C or `null`) and `curveOutsideState` = `live last assumed none` |
 | - | K72 for REST | see 3c-3; for MQTT 03d | |
 | - | K47: page slow while the vendor's server is down | **Unproven**: network waiting cannot be run in the emulator | copy; our firmware has no such connection |
 

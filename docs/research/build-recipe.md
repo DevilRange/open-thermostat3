@@ -143,7 +143,7 @@ compiler has put together in another way (looked at by their constants and texts
 | | makers of flash chips; pause while erasing | the same drivers; every 20 ms | read, same | texts; 0x4038d354 |
 | | `SPI_FLASH_BROWNOUT_RESET`, `_XMC` | y | read, same | 0x4038b76c, 0x4038b784, 0x4038b790 |
 | Heap, FreeRTOS, NVS, core dump | everything else | - | same functions (418 of 472 looked at), the rest differs by the compiler only | |
-| Log | `LOG_DEFAULT_LEVEL` of ESP-IDF | **WARN** | **differs**, ours INFO until 1.0.0, then WARN (design decision 80) | texts of ESP-IDF's messages of level I are missing |
+| Log | `LOG_DEFAULT_LEVEL` of ESP-IDF | **WARN** | same since the version after 1.0.0 (design decision 80); 0.9.0 and 1.0.0 had INFO | texts of ESP-IDF's messages of level I are missing |
 | Compiler | stack check, assertions with text | y, y | read, same | "Stack smashing", "assert failed" |
 
 Many of these values (576, two addresses, watchpoint, light guarding, 4,096 and 0 for PSRAM, rollback, deep-sleep check) are also in Espressif's public settings for the Arduino libraries [W `esp32-arduino-lib-builder`, `defconfig.common`

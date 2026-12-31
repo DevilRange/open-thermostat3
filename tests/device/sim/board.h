@@ -229,6 +229,9 @@ public:
     void set_pin(int gpio, bool high);
     /// GPIO 11 and 12 belong either to the UART or to the panel's commands. What the other one sends then is lost.
     void connect_uart(bool connected) { uart_connected_ = connected; }
+    /// The driver takes no byte before this time.
+    void block_uart_until(double milliseconds) { uart_blocked_until_ms_ = milliseconds; }
+    [[nodiscard]] bool uart_is_blocked() const { return kernel_.now_ms() < uart_blocked_until_ms_; }
     [[nodiscard]] bool uart_connected() const { return uart_connected_; }
     [[nodiscard]] Kernel& kernel() { return kernel_; }
     [[nodiscard]] I2cChip* chip(std::uint16_t address);
@@ -272,6 +275,7 @@ private:
     unsigned missed_words_ = 0;
     bool sensors_report_ = true;
     bool uart_connected_ = false;
+    double uart_blocked_until_ms_ = 0.0;
     double boiler_delay_ms_ = 100.0;
     double i2c_breaks_ms_ = std::numeric_limits<double>::infinity();
     bool i2c_hangs_ = false;

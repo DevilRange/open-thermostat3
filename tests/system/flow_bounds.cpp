@@ -180,10 +180,10 @@ FlowBounds BoundsModel::curve(const Truth& truth, const Span& error_k) {
                                                   curve_flow(truth.settings, truth.outside_lately->highest_c)});
         return band(truth, error_k, {.lowest = low_c - kRounding, .highest = high_c + kRounding});
     }
-    // An old value, or the substitute. If the source is the boiler, the curve may be off.
-    const bool gives_up = uses_boiler_outside(truth.settings) || !truth.outside_known;
+    // An old value, or the substitute. Without a value that the curve can go on with it may be off.
+    const bool gives_up = waits_for_boiler_outside(truth) || !truth.outside_known;
     const bool is_late = outside.silent_ms > outside.limit_ms + kMinuteMs;
-    const double at_least_c = (is_late && !uses_boiler_outside(truth.settings)) || !gives_up
+    const double at_least_c = (is_late && !waits_for_boiler_outside(truth)) || !gives_up
                                   ? curve_flow(truth.settings, warmest_without_outside(truth)) - kRounding
                                   : kIdleFlowC;
     FlowBounds bounds = band(truth, error_k, {.lowest = at_least_c, .highest = kAnyFlowC});

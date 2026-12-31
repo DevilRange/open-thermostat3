@@ -78,8 +78,8 @@ constexpr auto kSettings = std::to_array<ShownSetting>({
     json.flag("id14Honored", hybrid.modulation_limit_works);
     json.flag("calibrating", hybrid.calibrating);
     json.flag("dhwBoost", hybrid.hot_water_boost);
-    json.whole("burnerStarts", boiler.burner_starts);
-    json.whole("burnerHours", boiler.burner_hours);
+    json.whole_if_known("burnerStarts", link::told_burner_starts(boiler));
+    json.whole_if_known("burnerHours", link::told_burner_hours(boiler));
 }
 
 [[gnu::noinline]] void write_figures(JsonPrinter& json, const HybridFigures& figures) {

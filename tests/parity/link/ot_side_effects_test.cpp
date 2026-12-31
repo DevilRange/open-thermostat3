@@ -47,7 +47,7 @@ const std::array<Fix, 14> kFixes = {{
 }};
 
 TEST_CASE("side effects: every fix is in the table, except the log text (B81)") {
-    constexpr std::size_t kOnlyInTheControl = 30;
+    constexpr std::size_t kOnlyInTheControl = 31;
     CHECK(sizeof(Deviations) == kFixes.size() + 1 + kOnlyInTheControl);
     CHECK_FALSE(kOriginal.full_log_words);
     CHECK(Deviations{}.full_log_words);

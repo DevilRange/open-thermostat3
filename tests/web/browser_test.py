@@ -19,6 +19,7 @@ from browser_test_burner import BURNER_TESTS  # noqa: E402
 from browser_test_core import CORE_TESTS  # noqa: E402
 from browser_test_extras import EXTRAS_TESTS  # noqa: E402
 from browser_test_faults import FAULT_TESTS  # noqa: E402
+from browser_test_hints import HINT_TESTS  # noqa: E402
 from browser_test_pages import PAGE_TESTS, open_page, wait_for  # noqa: E402
 from browser_test_schedule import SCHEDULE_TESTS  # noqa: E402
 from browser_test_server import REAL_SERVER_TESTS, SERVER_TESTS  # noqa: E402
@@ -870,6 +871,33 @@ def pid_floor_has_its_own_field(browser, server):
     assert 'PID floor' not in browser.run(names), browser.run(names)
 
 
+def the_start_values_of_the_pid(browser, server):
+    """Decision 89: PID comes first; "Standard" fills the floor too; a floor that nobody has set makes way for a lower CH max, and the page says so."""
+    chosen = "[...document.querySelectorAll('[role=radio]')].map(choice => choice.textContent.slice(0, 6))"
+    hint = "[...document.querySelectorAll('main .row')].find(row => row.querySelector('.row-label')?.firstChild.textContent === 'PID floor').querySelector('.row-hint').textContent"
+    floor, highest = 'PID floor 0 = none', 'CH setpoint max 0 = no limit'
+    values = "['pidFloor', 'chMax'].map(name => document.getElementById(`field-${name}`).value)"
+    server.fixes = True
+    Page(browser, server, '/heating', changes={'settings': {'heatingAlgorithm': 0}})
+    assert browser.run(chosen)[:4] == ['PIDRec', 'Hybrid', 'Heatin', 'Consta'], browser.run(chosen)
+    width = "[...document.querySelectorAll('main .row-label')].find(label => label.firstChild.textContent === 'Quick tuning').getBoundingClientRect().width"
+    assert browser.run(width) > 250, 'the three buttons squeeze the text on a phone'
+    browser.click('Standard')
+    browser.click('Save changes')
+    assert saved(server) == [{'pidKp': 20, 'pidKi': 0.005, 'pidFloor': 25}], saved(server)
+    browser.fill(highest, '28')
+    lowered = 'Lowered to 23 °C, because it has to be 5 °C or more below CH setpoint max'
+    assert browser.run(values) == ['23', '28'] and lowered in browser.run(hint), (browser.run(values), browser.run(hint))
+    browser.fill(highest, '40')
+    assert browser.run(values) == ['25', '40'] and 'Lowered' not in browser.run(hint), (browser.run(values), browser.run(hint))
+    browser.fill(highest, '28')
+    browser.click('Save changes')
+    assert saved(server)[1:] == [{'pidFloor': 23, 'chMax': 28, 'chMin': 0}], saved(server)
+    server.fixes = False
+    Page(browser, server, '/heating', changes={'settings': {'heatingAlgorithm': 0}})
+    assert browser.run(chosen)[0] == 'Hybrid' and 'Standard' not in browser.run('document.body.textContent')
+
+
 def radio_buttons_follow_the_arrow_keys(browser, server):
     Page(browser, server, '/heating')
     chosen = "document.querySelector('[role=radio][aria-checked=true]').textContent.split(' ')[0]"
@@ -879,7 +907,7 @@ def radio_buttons_follow_the_arrow_keys(browser, server):
     for key in ('ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Enter', 'Home'):
         browser.press(key)
         seen.append(browser.run(chosen)[:7])
-    assert seen == ['Heating', 'Constan', 'HybridR', 'Constan', 'Constan', 'Constan'], seen
+    assert seen == ['Heating', 'Constan', 'HybridB', 'Constan', 'Constan', 'Constan'], seen
     assert browser.run(stops) == 1
 
 
@@ -913,7 +941,7 @@ TESTS = [
     a_wrong_number_in_a_closed_section_is_shown, curve_handles, finger_moves_a_handle, design_text_stays_until_the_next_change, discard_forgets_the_picked_thermometer, long_topics_break,
     scan_joins_one_that_runs, thermometers_appear_as_they_are_found, a_scan_starts_with_the_click, warning_follows_a_save_at_once, a_lock_needs_a_password, a_password_can_be_too_long, a_save_refused_in_part,
     system_loads_again_after_a_reset, live_refresh_can_be_switched_off, the_page_comes_back_after_a_restart,
-    restore_sends_the_file_as_it_is, restore_tells_what_was_left_out, the_same_backup_can_be_chosen_again, boost_as_a_person_wants_it, pid_floor_has_its_own_field, radio_buttons_follow_the_arrow_keys, heating_reads_every_eight_seconds, *PAGE_TESTS, *CORE_TESTS, *EXTRAS_TESTS, *BURNER_TESTS, *FAULT_TESTS, *SCHEDULE_TESTS, *UPDATE_TESTS,
+    restore_sends_the_file_as_it_is, restore_tells_what_was_left_out, the_same_backup_can_be_chosen_again, boost_as_a_person_wants_it, pid_floor_has_its_own_field, the_start_values_of_the_pid, radio_buttons_follow_the_arrow_keys, heating_reads_every_eight_seconds, *PAGE_TESTS, *CORE_TESTS, *EXTRAS_TESTS, *BURNER_TESTS, *FAULT_TESTS, *HINT_TESTS, *SCHEDULE_TESTS, *UPDATE_TESTS,
 ]
 
 

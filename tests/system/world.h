@@ -120,7 +120,9 @@ private:
     RecentRange outside_range_;
     bool room_known_ = false;
     bool outside_known_ = false;
-    bool boiler_outside_seen_ = false;  // it has sent another value than 0.0; survives a restart
+    bool outside_is_of_boiler_ = false;
+    std::int64_t boiler_outside_ms_ = 0;  // the last time at which the chosen source was the boiler and had a value
+    bool boiler_outside_seen_ = false;    // it has sent another value than 0.0; survives a restart
     int outside_unknown_count_ = 0;
     std::int64_t last_answer_ms_ = 0;
     std::int64_t link_good_since_ms_ = 0;

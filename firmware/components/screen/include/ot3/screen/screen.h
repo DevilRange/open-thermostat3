@@ -39,6 +39,9 @@ public:
     Screen(Actions& actions, const Corrections& corrections);
 
     void refresh(const View& view);
+    // In every pass in which the display is dimmed or dark, after refresh() and before lv_timer_handler(). What was
+    // asked on the bright display is forgotten.
+    void light_is_low() { reset_.light_is_low(); }
     // Covers the whole screen, the bar too, with this text and "Restarting..." below it. It is drawn completely before
     // this returns, so the main loop may stand still afterwards: call it right before a long action that blocks, such
     // as an update. There is no way back, a restart has to follow. To be called from the task of refresh(), also from

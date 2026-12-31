@@ -318,9 +318,39 @@ TEST_CASE("F02: moving the switch forgets the format, storing the settings again
     CHECK(boiler.exhaust(0x1400) == 20);
 }
 
-TEST_CASE("F02 off: every number is told as in the original, whatever has happened") {
+TEST_CASE("F02 off: after two numbers in a row that only the other format can have the page tells of the switch") {
     Boiler boiler(false);
-    CHECK(boiler.told() == 0);  // before the first answer
+    const auto is_told = [&boiler](int number) {
+        (void)boiler.exhaust(number);
+        return boiler.link.boiler.exhaust_needs_switch;
+    };
+    CHECK_FALSE(is_told(14'080));
+    CHECK(is_told(14'080));
+    CHECK(is_told(501));
+    CHECK(is_told(32'000));
+    for (const int other : {500, 60, 0, -41, -10'240, -32'768, 32'001, 32'767}) {
+        CAPTURE(other);
+        CHECK_FALSE(is_told(other));
+        CHECK_FALSE(is_told(other));
+        CHECK_FALSE(is_told(14'080));
+        CHECK(is_told(14'080));
+    }
+    boiler.answer(data_id::kExhaustTemperature, 0, MessageType::DataInvalid);
+    CHECK_FALSE(boiler.link.boiler.exhaust_needs_switch);
+
+    CHECK(is_told(14'080));
+    boiler.switch_to(true);
+    CHECK_FALSE(boiler.link.boiler.exhaust_needs_switch);
+    CHECK_FALSE(is_told(14'080));
+    CHECK_FALSE(is_told(14'080));
+    boiler.switch_to(false);
+    CHECK_FALSE(is_told(14'080));
+    CHECK(is_told(14'080));
+}
+
+TEST_CASE("F02 off: every number of the boiler is told as in the original, and none that it has not sent") {
+    Boiler boiler(false);
+    CHECK(boiler.told() == kNoValue);  // before the first answer
     boiler.flame(true);
     boiler.wait(3 * kMinuteMs);
     int different = 0;
@@ -330,7 +360,8 @@ TEST_CASE("F02 off: every number is told as in the original, whatever has happen
     CHECK(different == 0);
     (void)boiler.exhaust(14'080);
     boiler.answer(data_id::kExhaustTemperature, 0, MessageType::DataInvalid);
-    CHECK(boiler.told() == 14'080);
+    CHECK(boiler.told() == kNoValue);
+    CHECK(boiler.exhaust(14'080) == 14'080);
     boiler.be_silent(61 * kSecondMs);
     CHECK(boiler.link.presence.is_lost(boiler.now_ms));
     CHECK(boiler.told() == 14'080);

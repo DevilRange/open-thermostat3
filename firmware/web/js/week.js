@@ -48,3 +48,11 @@ export function freeTime(points) {
   }
   return '06:00';
 }
+
+/** The temperature that a target counts as, or null if it counts as it is. limits: { lowest, highest }, also the wrong way round, as the thermostat takes them. */
+export function limitedTarget(target, limits) {
+  if (!limits || ![target, limits.lowest, limits.highest].every(Number.isFinite)) return null;
+  const [lowest, highest] = [Math.min(limits.lowest, limits.highest), Math.max(limits.lowest, limits.highest)];
+  const counted = Math.min(Math.max(target, lowest), highest);
+  return counted === target ? null : counted;
+}

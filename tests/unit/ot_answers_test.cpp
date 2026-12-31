@@ -233,7 +233,11 @@ TEST_CASE("the highest flow setpoint is taken from a read only") {
     BoilerModel boiler;
     const Frame read = {.type = MessageType::ReadAck, .data_id = data_id::kMaxChSetpoint, .data = 0x3C00};
     const Frame written = {.type = MessageType::WriteAck, .data_id = data_id::kMaxChSetpoint, .data = 0x3200};
+    evaluate_answer(written, Deviations{}, boiler);
+    CHECK(boiler.max_ch_setpoint_c == 80);  // the control needs a number
+    CHECK_FALSE(told_max_ch_setpoint_c(boiler).has_value());
     evaluate_answer(read, Deviations{}, boiler);
+    CHECK(told_max_ch_setpoint_c(boiler) == 60);
     evaluate_answer(written, Deviations{}, boiler);
     CHECK(boiler.max_ch_setpoint_c == 60);
     acknowledge(boiler, data_id::kMaxChSetpoint, 0x0A00);
@@ -263,6 +267,26 @@ TEST_CASE("an impossible highest flow setpoint does not make the control set its
     }
     CHECK(counts(11));
     CHECK(counts(100));
+}
+
+TEST_CASE("the upper limit of the flow is told once the boiler has sent a possible one") {
+    BoilerModel boiler;
+    acknowledge(boiler, data_id::kChBounds, 0x0000);
+    CHECK_FALSE(told_ch_upper_c(boiler).has_value());
+    CHECK(boiler.ch_upper_c == 80);  // the control needs a number
+    acknowledge(boiler, data_id::kChBounds, 0x4B1E);
+    CHECK(told_ch_upper_c(boiler) == 75);
+}
+
+TEST_CASE("a counter is told once the boiler has sent it, also with 0") {
+    BoilerModel boiler;
+    CHECK_FALSE(told_burner_starts(boiler).has_value());
+    CHECK_FALSE(told_burner_hours(boiler).has_value());
+    acknowledge(boiler, data_id::kBurnerStarts, 0);
+    CHECK(told_burner_starts(boiler) == 0);
+    CHECK_FALSE(told_burner_hours(boiler).has_value());
+    acknowledge(boiler, data_id::kBurnerHours, 1234);
+    CHECK(told_burner_hours(boiler) == 1234);
 }
 
 TEST_CASE("counters, faults and version") {

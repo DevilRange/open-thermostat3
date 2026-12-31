@@ -40,6 +40,7 @@ enum class Knob : std::uint8_t {
     HoldC,
     HoldMinutes,
     BurnerProtection,  ///< F05: 0 off, 1 gentle, 2 balanced, 3 few starts; the original has none
+    SensorFallback,    ///< F01; the rules do not know it, see lost_values.h
     // house and weather
     RoomStartC,
     LossWPerK,
@@ -49,6 +50,7 @@ enum class Knob : std::uint8_t {
     OutsideDriftK,
     TapMinutes,
     // sensors
+    BuiltinWarmerK,  ///< the case is warmer than the room
     BuiltinFault,
     ExternalFault,
     PushedFault,

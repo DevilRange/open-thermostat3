@@ -45,7 +45,7 @@ machine is checked by `tools/check/check.sh`; the rest is checked in review.
 | fuzz | random input into every parser, 15 s each; 1 hour each before a release. A target that never gets to what it counts fails |
 | coverage | 100 % of lines and 95 % of branches of `core/` run in unit tests |
 
-`tools/check/selftest.py` plants 35 faults and expects each to be caught. Run it after any change to the gate.
+`tools/check/selftest.py` plants 38 faults and expects each to be caught. Run it after any change to the gate.
 An exception (`NOLINT(check): reason`) is agreed in review and listed below.
 
 ## Exceptions

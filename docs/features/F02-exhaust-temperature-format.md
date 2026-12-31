@@ -14,7 +14,7 @@ Source: a request (2026-12-29): the boiler's exhaust temperature "is not transfo
 - Status: built and read. With a real Home Assistant and the whole firmware in the emulator: `tests/homeassistant/whole_unit.sh exhaust`.
 
 ## As agreed (lead, 2026-12-30)
-- **Setting** `exhaustOther`, bool, own storage, default false, missing key = false; in `/config-state`, `/save-config`, MQTT `config` and the backup, like `sensorFallback`. Off = as the original, to the last character.
+- **Setting** `exhaustOther`, bool, own storage, default false, missing key = false; in `/config-state`, `/save-config`, MQTT `config` and the backup, like `sensorFallback`. Off = as the original, to the last character; since 2026-12-31 (`design-decisions.md` no. 83) no value before the first answer and after DATA-INVALID, where the original tells 0 or the last number.
 - **Text beside the switch:** "This boiler reports the exhaust temperature in another format. If you convert it in Home Assistant, remove that first."
 - **On:** core finds the format out, with these proofs (2026-12-30; calculated, not tried on hardware):
   - *Other format:* two values in a row with a raw number of -10240 to -41 or 501 to 32000 (-40 to -0.16 °C, 1.96 to 125 °C), with or without flame. 0x8000 and 0x7FFF, marks for "no sensor", prove nothing
@@ -31,6 +31,7 @@ Source: a request (2026-12-29): the boiler's exhaust temperature "is not transfo
 - **The time of the flame** starts when the flame counts as burning everywhere else, that is after two equal answers of message 0, and starts again after a lost link.
 - **Reaches only the display:** `exhaustTemperature` in `/system-status` and `ExhaustTemp` by MQTT. Nothing in the control uses it, the OpenTherm log keeps the raw word. Neither the page nor the screen of
   the original shows the value; ours does not either.
+- **Ours says when the switch is needed (decision 87):** with the switch off and two values in a row from 501 to 32,000 the System page shows the raw number and where the switch is. MQTT is not changed.
 - **Tests:** this boiler's format from cold to hot (raw 0x0A00 to 0x3700), with a restart while hot and while cold; a standard boiler that never exceeds 500, over several burns; -10 to 2 °C in both formats;
   DATA-INVALID and a lost link in between; one odd value alone decides nothing; the switch off equals the original in every case;
   other format at 1 °C with the flame on for 1 min 59 s, then warmer; a wrong "standard" that corrects itself; standard with only 90 s burns (no value) and with 3.5 min burns (decided after two); 0x8000 and 0x7FFF twice;

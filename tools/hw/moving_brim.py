@@ -5,7 +5,7 @@ A place is an entry of 32 bytes; 504 of 630 can be used, because the library kee
 import os
 
 import moving
-from moving import FULL, OWN_AREA, OWN_SPACES, content_of, readable
+from moving import FULL, OWN_AREA, OWN_SPACES, content_of, readable, with_start_values
 from moving_original import NVS_SIZE, Original
 from nvs_area import read_area
 
@@ -104,7 +104,7 @@ class Brim:
         again = self.ours({}, 0, title='reset, next start: ', areas=run.areas)
         fresh = self.ours({}).use
         ours = {key for key, content in fresh.items() if again.use[key] != content}
-        back = self.not_default(again.areas['nvs'], defaults)
+        back = self.not_default(again.areas['nvs'], {key: content for key, (_, content) in with_start_values(self.theirs(BLANK)).items()})
         self.report.say(f'  ours resets: {len(run.refused)} settings refused, {sum(change.area == "nvs" for change in run.flash)} changes of the original\'s area; after a restart {len(ours)} still have their old value, back in the original {len(back)}')
         if ours or back or run.refused:
             self.report.finding(f'reset: old in ours {ours}, old in the original after it {back}, refused {run.refused}')

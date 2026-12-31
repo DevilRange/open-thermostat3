@@ -21,12 +21,18 @@
   {"call": "esp_task_wdt_add", "task": "main", "ignore": "call", "reason": "F08: the start is watched before it waits for anything, so that a new version that hangs in it goes back; the original watches after the start of the devices. Order and values: tests/device/cases/update_test.cpp"},
   {"call": "esp_task_wdt_reset", "task": "main", "until_ms": 0, "ignore": "call", "reason": "F08: a consequence of that; ours reports between the steps of the start"},
   {"call": "esp_log_level_set", "where": {"tag": "BLE_INIT"}, "ignore": "call", "reason": "wanted: the controller of this chip logs as BLE_INIT, and at the start it writes the address of the unit (decision 80); the original quiets only BTDM_INIT, which this chip does not use"},
+  {"call": "esp_log_level_set", "where": {"level": 3}, "ignore": "call", "reason": "ours: our own lines at INFO stay visible while ESP-IDF's parts write only warnings (design decision 80)"},
   {"call": "esp_log_level_set", "where": {"tag": "wifi"}, "ignore": "call", "reason": "ours: at INFO the Wi-Fi library prints the unit's number whenever the mode is set (design decision 80)"},
   {"call": "xTaskCreatePinnedToCore", "where": {"name": "Telemetry"}, "ignore": "call", "reason": "no cloud telemetry (decision 0008)"},
   {"call": "vTaskDelay", "task": "Telemetry", "ignore": "call", "reason": "no cloud telemetry (decision 0008)"},
   {"call": "esp_task_wdt_add", "task": "Telemetry", "ignore": "call", "reason": "no cloud telemetry (decision 0008)"},
   {"call": "esp_task_wdt_reset", "task": "Telemetry", "ignore": "call", "reason": "no cloud telemetry (decision 0008)"},
   {"call": "esp_mqtt_client_start", "task": "Telemetry", "ignore": "call", "reason": "no cloud telemetry (decision 0008)"},
-  {"call": "esp_mqtt_client_init", "task": "main", "ignore": "call", "reason": "client of the cloud telemetry (decision 0008)"}
+  {"call": "esp_mqtt_client_init", "task": "main", "ignore": "call", "reason": "client of the cloud telemetry (decision 0008)"},
+  {"call": "nvs_set_blob", "where": {"key": "pidFloor", "value": "0000c841"}, "ignore": "call", "reason": "start value of the PID on a storage with which nobody has heated, stored once (design decision 89)"},
+  {"call": "nvs_set_blob", "where": {"key": "pidKi", "value": "0ad7a33b"}, "ignore": "call", "reason": "start value of the PID on a storage with which nobody has heated, stored once (design decision 89)"},
+  {"call": "nvs_set_blob", "where": {"key": "pidKp", "value": "0000a041"}, "ignore": "call", "reason": "start value of the PID on a storage with which nobody has heated, stored once (design decision 89)"},
+  {"call": "nvs_commit", "where": {"namespace": "nvs1/ot3"}, "until_ms": 5600, "ignore": "call", "reason": "belongs to the start values of the PID above; what is written is still compared"},
+  {"call": "nvs_commit", "where": {"namespace": "ot-thermostat"}, "until_ms": 5600, "ignore": "call", "reason": "belongs to the start values of the PID above; what is written is still compared"}
  ]
 }

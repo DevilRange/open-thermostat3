@@ -236,10 +236,10 @@ std::string_view up_to_zero_byte(std::string_view payload) {
 }
 
 /// F09. What is wanted, unless it is running already. An end is always passed on.
-[[gnu::noinline]] Order take_hold(Incoming command, std::string_view payload, HoldMode running,
-                                  const ScheduleDeviations& fixes) {
+[[gnu::noinline]] Order take_hold(const Settings& settings, Incoming command, std::string_view payload,
+                                  HoldMode running, const ScheduleDeviations& fixes) {
     Order order;
-    const WantedHold wanted = read_hold_command(command, payload, running, fixes);
+    const WantedHold wanted = read_hold_command(command, payload, running, settings.get<Id::FrostTemp>(), fixes);
     order.refusal = wanted.refusal;
     if (wanted.request.has_value()) {
         order.kind = wanted.ends_only_a_boost ? Order::Kind::EndBoost : Order::Kind::Hold;
@@ -353,7 +353,8 @@ Order take_message(Settings& settings, const Recipient& recipient, const Receive
         case Incoming::Boost:
         case Incoming::Preset:
         case Incoming::Hold:
-            return fixes.mqtt.boost_from_mqtt ? take_hold(*command, payload, recipient.hold, fixes.schedule) : order;
+            return fixes.mqtt.boost_from_mqtt ? take_hold(settings, *command, payload, recipient.hold, fixes.schedule)
+                                              : order;
         default:
             order.number_ignored = !take_setting(settings, *command, payload, now);
     }

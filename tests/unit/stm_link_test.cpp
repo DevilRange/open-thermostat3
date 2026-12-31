@@ -148,9 +148,23 @@ TEST_CASE("messages with another ID or size are refused") {
     CHECK_FALSE(decode_opentherm_answer(received_frame(5, seven)).has_value());
     CHECK_FALSE(decode_sensor_report(received_frame(2, ten)).has_value());
     CHECK_FALSE(decode_sensor_report(received_frame(3, seven)).has_value());
-    CHECK(is_status_answer(received_frame(2, seven)));
-    CHECK_FALSE(is_status_answer(received_frame(2, ten)));
-    CHECK_FALSE(is_status_answer(received_frame(3, seven)));
+    const Bytes six(6, 0);
+    const Bytes eight(8, 0);
+    CHECK(decode_chip_status(received_frame(2, seven)).has_value());
+    for (const Bytes& wrong : {Bytes{}, six, eight, ten}) {
+        CHECK_FALSE(decode_chip_status(received_frame(2, wrong)).has_value());
+    }
+    CHECK_FALSE(decode_chip_status(received_frame(3, seven)).has_value());
+}
+
+TEST_CASE("F15: what the STM32 says about itself is decoded in the order of the open component") {
+    const Bytes payload = {0x03, 0x12, 0xFF, 0x78, 0x56, 0x34, 0x92};
+    const std::optional<ChipStatus> status = decode_chip_status(received_frame(2, payload));
+    REQUIRE(status.has_value());
+    CHECK(status->cpu_version == 3);
+    CHECK(status->program_version == 0x12);
+    CHECK(status->board_revision == 0xFF);
+    CHECK(status->uptime == 0x9234'5678);
 }
 
 }  // namespace

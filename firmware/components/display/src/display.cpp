@@ -112,6 +112,9 @@ void Display::go_dark() {
 
 void Display::draw_pages(screen::Screen& pages, const screen::View& view) {
     pages.refresh(view);
+    if (light_ != Light::Bright) {
+        pages.light_is_low();
+    }
     const std::uint32_t now_ms = board::now_ms();
     lv_tick_inc(elapsed_ms(now_ms, last_tick_ms_));
     last_tick_ms_ = now_ms;

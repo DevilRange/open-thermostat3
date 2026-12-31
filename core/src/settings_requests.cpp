@@ -229,6 +229,25 @@ ScheduleOutcome save_schedule(Settings& settings, std::string_view text, const S
     return outcome;
 }
 
+namespace {
+
+[[gnu::noinline]] bool has_member(const JsonBody& body, Id id) {
+    return find_member(body, row_of(id).key).type != JsonValue::Type::Null;
+}
+
+/// F10: a file of the original has no PID floor, and one of ours neither while nobody had chosen it. It means none, and
+/// not the floor that this thermostat happens to have. It counts as not chosen, so that the page can ask a user of the
+/// PID floor patch (F11, A.5). The console sends single settings the same way: only a file has Kp and Ki.
+[[gnu::noinline]] void take_missing_floor(Settings& settings, const JsonBody& body) {
+    const bool is_file = has_member(body, Id::PidKp) && has_member(body, Id::PidKi);
+    if (is_file && !has_member(body, Id::PidFloor) && settings.get<Id::PidFloor>() != 0.0F) {
+        settings.set<Id::PidFloor>(0.0F);
+        settings.mark_unset(Id::PidFloor);
+    }
+}
+
+}  // namespace
+
 RestoreOutcome restore_backup(Settings& settings, std::string_view text, const SettingsDeviations& fixes) {
     const JsonBody body{text, reading_with(JsonReading::SlipsAllowed, fixes)};
     RestoreOutcome outcome;
@@ -246,6 +265,7 @@ RestoreOutcome restore_backup(Settings& settings, std::string_view text, const S
         check_room_limits(settings, limits_before, outcome);
     }
     restore_member(settings, body, row_of(Id::RoomSp), fixes, outcome);  // needs the highest limit that counts now
+    take_missing_floor(settings, body);
     put_right(settings, fixes);
     outcome.page_is_open = settings.get<Id::WebAuthEn>() && !login_is_on(settings, fixes);
     return outcome;

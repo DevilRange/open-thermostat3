@@ -79,28 +79,37 @@ std::string_view text_of(RoomSensorReadings::Health health) {
     json.text("uiError", error_text(readings).text());
 }
 
-/// As the original while the switch `exhaustOther` is off, otherwise `null` for "no value" (F02).
-void write_exhaust(JsonPrinter& json, const BoilerReadings& boiler) {
-    constexpr std::string_view kName = "exhaustTemperature";
-    if (const std::optional<std::int16_t> told_c = link::told_exhaust_c(boiler.model, boiler.is_lost)) {
-        json.whole(kName, *told_c);
-    } else {
-        json.number(kName, kUnknown);
-    }
-}
-
 [[gnu::noinline]] void write_boiler_values(JsonPrinter& json, const Settings& settings, const BoilerReadings& boiler) {
     const link::BoilerModel& model = boiler.model;
     json.whole("memberIdBoiler", model.member_id);
     json.number("chWaterPressure", link::told_number(model.pressure_bar));
     json.number("dhw2Temperature", link::told_number(model.dhw2_c));
     json.number("outsideTemperature", link::told_number(model.outside_c) + offset_k(settings.get<Id::ExtSensOffs>()));
-    write_exhaust(json, boiler);
+    json.whole_if_known("exhaustTemperature", link::told_exhaust_c(model, boiler.is_lost));
+    if (model.exhaust_needs_switch) {  // ours; for other boilers the answer is that of the original
+        json.flag("exhaustNeedsSwitch", true);
+    }
     json.whole("faultCode", model.oem_fault);
     json.text("faultFlags", BoilerFaults(model.fault_flags).text());
     json.number("remoteOverride", boiler.remote_target_c);
     json.whole("remoteOverrideFn", boiler.remote_function);
     json.text("otErrStats", boiler.error_statistics);
+}
+
+/// Ours (F15): the original asks the STM32 and drops the answer. All of it is `null` if there was none.
+[[gnu::noinline]] void write_chip(JsonPrinter& json, const std::optional<ChipReadings>& chip) {
+    const ChipReadings known = chip.value_or(ChipReadings{});
+    const auto write = [&](std::string_view name, std::uint32_t value) {
+        if (chip.has_value()) {
+            json.whole(name, value);
+        } else {
+            json.number(name, kUnknown);
+        }
+    };
+    write("chipProgram", known.program_version);
+    write("chipBoard", known.board_revision);
+    write("chipCpu", known.cpu_version);
+    write("chipUptimeRaw", known.raw_uptime);
 }
 
 [[gnu::noinline]] void write_wired_sensor(JsonPrinter& json, const OutsideSourceReadings& sensor) {
@@ -215,10 +224,10 @@ void write_status(JsonPrinter& json, const Settings& settings, const Readings& r
     const link::BoilerModel& boiler = readings.boiler.model;
     json.text("fwVersion", readings.firmware_version);
     write_memory(json, readings.memory);
-    json.whole("boilerUpper", boiler.ch_upper_c);
+    json.whole_if_known("boilerUpper", link::told_ch_upper_c(boiler));
     json.whole("relModLevel", boiler.modulation_percent);
     json.flag("flameOn", boiler.flame);
-    json.whole("boilerMax", boiler.max_ch_setpoint_c);
+    json.whole_if_known("boilerMax", link::told_max_ch_setpoint_c(boiler));
     json.text("nvsStatus", readings.storage_works ? "OK" : "FAILED");
     write_not_stored(json, readings);
     json.text("otStatus", text_of(readings.boiler.connection));
@@ -235,6 +244,7 @@ void write_status(JsonPrinter& json, const Settings& settings, const Readings& r
     }
     json.number("pidIntegralCurrent", readings.integral);
     write_boiler_values(json, settings, readings.boiler);
+    write_chip(json, readings.chip);
     write_flow(json, readings);
     write_curve_outside(json, readings.outside.curve);
     write_next_point(json, readings.next_point);

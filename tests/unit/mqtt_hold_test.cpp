@@ -4,6 +4,7 @@
 #include <doctest/doctest.h>
 
 #include <array>
+#include <limits>
 #include <string>
 #include <string_view>
 
@@ -48,7 +49,6 @@ TEST_CASE("switch and presets ask for the usual hold") {
              Wish{{HoldMode::Boost, "preset", "none"}, HoldMode::Off},
              Wish{{HoldMode::Vacation, "preset", "none"}, HoldMode::Off},
              Wish{{HoldMode::Off, "hold", R"({"mode":"away"})"}, HoldMode::Away},
-             Wish{{HoldMode::Off, "hold", R"({"mode":"vacation"})"}, HoldMode::Vacation},
              Wish{{HoldMode::Away, "hold", R"({"mode":"off"})"}, HoldMode::Off},
          }) {
         INFO(wish.row.command, " ", wish.row.payload);
@@ -69,6 +69,33 @@ TEST_CASE("the preset vacation has the temperature of the page's button, not the
     CHECK(order.hold.mode == HoldMode::Vacation);
     CHECK(order.hold.temperature_c == 10.0F);
     CHECK(order.hold.minutes == 0);
+}
+
+TEST_CASE("our command for a vacation without a temperature: 10 degrees, or frost protection if that is warmer") {
+    struct Wish {
+        float frost_protection_c;
+        const char* payload;
+        float temperature_c;
+    };
+    for (const Wish& wish : {
+             Wish{6.0F, R"({"mode":"vacation"})", 10.0F},
+             Wish{6.0F, R"({"mode":"vacation","minutes":600})", 10.0F},
+             Wish{12.0F, R"({"mode":"vacation"})", 12.0F},
+             Wish{12.0F, R"({"mode":"vacation","temp":7})", 7.0F},
+             Wish{std::numeric_limits<float>::quiet_NaN(), R"({"mode":"vacation"})", 10.0F},
+         }) {
+        CAPTURE(wish.frost_protection_c);
+        CAPTURE(wish.payload);
+        Bench bench;
+        bench.settings.set<ot3::settings::Id::FrostTemp>(wish.frost_protection_c);
+        const Order order = bench.send("hold", wish.payload);
+        REQUIRE(order.kind == Order::Kind::Hold);
+        CHECK(order.hold.mode == HoldMode::Vacation);
+        CHECK(order.hold.temperature_c == wish.temperature_c);
+    }
+    // The one that is running keeps its temperature.
+    Bench bench(HoldMode::Vacation);
+    CHECK(bench.send("hold", R"({"mode":"vacation"})").kind == Order::Kind::None);
 }
 
 TEST_CASE("what is running already stays as it is, and so does everything after an unknown text") {

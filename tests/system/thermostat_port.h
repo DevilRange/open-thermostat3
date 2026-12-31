@@ -54,6 +54,7 @@ struct UserSettings {
     bool legionella_boost = false;
     std::uint8_t legionella_weekday = 0;  ///< 0 = Sunday
     std::uint8_t burner_protection = 0;   ///< level of F05; 0 = off, as the original
+    bool sensor_fallback = false;         ///< F01; the original has none
 };
 
 /// Local time as the thermostat knows it from the network.
@@ -135,6 +136,7 @@ struct ThermostatState {
     HybridMemory hybrid;
     HybridPhase hybrid_phase = HybridPhase::Rests;
     bool room_failed = false;  ///< the sensor-failure state
+    bool on_builtin = false;   ///< the built-in sensor stands in for the chosen one (F01)
     bool link_lost = false;
     bool locked_out = false;   ///< heating is held back after a short burn (Hybrid)
     bool window_open = false;  ///< heating is held back by the open-window detection (Hybrid)

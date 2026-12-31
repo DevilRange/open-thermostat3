@@ -7,7 +7,7 @@ import '../../firmware/web/js/texts-hybrid.js'; // adds its fields to FIELDS
 
 const KEYS = { // where the name of the field is not the name under which the value is stored
   dispActBrightness: 'DispActBright', dispDimBrightness: 'DispDimBright', dispDimTimeout: 'DispDimTout', dispOffTimeout: 'DispOffTout',
-  intSensorOffset: 'IntSensOffs', extSensorOffset: 'ExtSensOffs', heatOnSensorFailure: 'heatSensFail', sensorFailureSp: 'sensorFailSp',
+  intSensorOffset: 'IntSensOffs', wiredSensorOffset: 'IntSensOffs', extSensorOffset: 'ExtSensOffs', heatOnSensorFailure: 'heatSensFail', sensorFailureSp: 'sensorFailSp',
   sensorFaultChangeThreshold: 'OwFaultThrsh', sensorFaultCountIgnore: 'OwFaultCntIgn', heatingAlgorithm: 'HeatingAlgo', constFlow: 'CurveOffset', chMax: 'chLimit',
   maxRelModLevel: 'modLevel', loopMaxRelModLevel: 'loopMaxModLvl', outsideSource: 'OutTempSrc', useFeelsLikeTemp: 'usePerceivTemp', mqttConnectionTimeout: 'mqttTimeout',
   mqttHaStatePeriod: 'HaStatePeriod', mqttUseUniqueTopics: 'mqttIdTopics', otMqttPub: 'OtMqttOut', otSerialOut: 'otPrint',
@@ -18,10 +18,21 @@ const table = readFileSync(new URL('../../core/include/ot3/settings_table.h', im
 const stored = new Map([...table.matchAll(/\{Id::\w+, "(\w+)", (?:std::uint8_t\{)?([\w.-]+)/g)]
   .map(([, key, value]) => [key.toLowerCase(), value === 'true' || (value === 'false' ? false : parseFloat(value))]));
 
+/** Kp, Ki and the PID floor have a start value beside their default, and the help names both (decision 89). */
+const header = readFileSync(new URL('../../core/include/ot3/settings.h', import.meta.url), 'utf8');
+const START = new Map([['pidKp', 'Kp'], ['pidKi', 'Ki'], ['pidFloor', 'FloorC']].map(([name, inCore]) => [name, Number(new RegExp(`float kStart${inCore} = ([\\d.]+)F;`).exec(header)[1])]));
+
+test('the help names the start values of the PID and the defaults that others keep', () => {
+  for (const [name, start] of START) {
+    const [, first, other] = /Default: ([\d.]+) \(([\d.]+) (?:in the original and )?before 1\.1\.0\)/.exec(FIELDS[name].help);
+    assert.deepEqual([Number(first), Number(other)], [start, stored.get(name.toLowerCase())], name);
+  }
+});
+
 test('the help names the defaults of the core', () => {
   const named = Object.entries(FIELDS).map(([name, { help }]) => [name, /Default: ([^\s;.]+(?:\.\d+)?)/.exec(help ?? '')?.[1]]).filter(([, text]) => text);
   assert.ok(named.length > 60 && stored.size > 80, `${named.length} help texts, ${stored.size} settings`);
-  for (const [name, text] of named) {
+  for (const [name, text] of named.filter(([field]) => !START.has(field))) {
     const key = (KEYS[name] ?? name).toLowerCase();
     assert.ok(stored.has(key), `${name} is not in the core's table`);
     assert.equal(WORDS[text] ?? Number(text.replace('−', '-')), stored.get(key), name);

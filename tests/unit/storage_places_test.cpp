@@ -66,6 +66,7 @@ public:
         return false;
     }
     void erase(std::string_view /*key*/) override {}
+    ot3::Presence look_for(std::string_view /*key*/) override { return ot3::Presence::Unknown; }
 };
 
 TEST_CASE("each setting is stored in its place and comes back from there") {
@@ -249,6 +250,36 @@ TEST_CASE("restoring a complete file writes only what differs from the default: 
     CHECK(storage.entries.size() == 3);
     CHECK(storage.ours.entries.size() == 1);
     CHECK(storage.ours.entries.contains("boostMinutes"));
+}
+
+TEST_CASE(
+    "the fallback to the built-in sensor: off without an entry, a stored or restored \"on\" stays (decision 88)") {
+    FlashInMemory fresh;
+    Settings untouched;
+    CHECK(load_settings(untouched, fresh, {}).none());
+    CHECK_FALSE(untouched.get<Id::SensorFallback>());
+
+    for (const bool stored : {false, true}) {
+        CAPTURE(stored);
+        FlashInMemory storage;
+        storage.ours.put("sensorFallback", static_cast<std::uint8_t>(stored ? 1 : 0));
+        Settings settings;
+        CHECK(load_settings(settings, storage, {}).none());
+        CHECK(settings.get<Id::SensorFallback>() == stored);
+        CHECK(ours_in_use(settings)[index_of(Id::SensorFallback)] == stored);
+        CHECK(ours_in_use(settings).any() == stored);
+        reset_ours(settings);
+        CHECK_FALSE(settings.get<Id::SensorFallback>());
+    }
+
+    FlashInMemory storage;
+    Settings restored;
+    CHECK(load_settings(restored, storage, {}).none());
+    CHECK(restore_backup(restored, R"({"sensorFallback":true})", {}).skipped.none());
+    CHECK(save(restored, storage).none());
+    Settings restarted;
+    CHECK(load_settings(restarted, storage, {}).none());
+    CHECK(restarted.get<Id::SensorFallback>());
 }
 
 TEST_CASE("our settings in use can be told and reset, the others stay") {

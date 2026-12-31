@@ -77,6 +77,7 @@ void StmLink::start_program() {
     // The driver's end has reset the threshold to 243 edges, too many to wake the unit. The original forgets this. The
     // other wake-up settings survive and must not be made again (docs/hardware-connections.md, S11 and S2).
     require(uart_set_wakeup_threshold(kUart, kEdgesToWakeUp));
+    program_starts_ = program_starts_ + 1;
 }
 
 void StmLink::leave_boot_loader() {

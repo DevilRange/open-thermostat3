@@ -74,12 +74,12 @@ TEST_CASE("what the user chooses is in the very next picture") {
     }
 }
 
-TEST_CASE("temperatures of the boiler: 0 before its first answer as in the original, unknown when it says so (B80)") {
+TEST_CASE("temperatures of the boiler: unknown before its first answer (decision 83) and when it says so (B80)") {
     const Settings settings;
     ot3::app::BoilerState boiler;
     screen::View view = with_boiler(settings, boiler);
-    CHECK(view.heating.flow_c == 0.0F);
-    CHECK(view.water.temperature_c == 0.0F);
+    CHECK(std::isnan(view.heating.flow_c));
+    CHECK(std::isnan(view.water.temperature_c));
     boiler.model.flow_c = {.value = 46.5F, .state = ot3::link::ValueState::Valid};
     boiler.model.dhw_c = {.value = 48.25F, .state = ot3::link::ValueState::Valid};
     view = with_boiler(settings, boiler);

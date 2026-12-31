@@ -57,6 +57,9 @@ OWN = {'openWindowEn': ('bool', False), 'boostDelta': ('float', 3.5), 'boostMinu
 # The same right after moving in (F11, point 2): burner protection and everything else that heats differently is off until somebody chooses it.
 OWN_AT_FIRST = {'openWindowEn': ('bool', True), 'boostDelta': ('float', 2.0), 'boostMinutes': ('i32', 60), 'pidFloor': ('float', 0.0), 'sensorFallback': ('bool', False), 'exhaustOther': ('bool', False),
                 'burnerProt': ('u8', 0), 'bpRest': ('u8', 0), 'bpLimit': ('float', 0.0)}
+# Ours alone stores these, once, on a storage without any of the signs that somebody has heated with it, and after a reset (design-decisions.md, no. 89).
+START_VALUES = {'pidKp': 20.0, 'pidKi': 0.005, 'pidFloor': 25.0}
+SIGNS_OF_HEATING = {'chMode', 'HeatingAlgo', 'pidKp', 'pidKi', 'chMin', 'chLimit', 'pidFloor', 'schedule'}
 ROOM_VALUE, STATUS = 24, 0  # OpenTherm messages: the room temperature, what the thermostat asks for
 NEVER_CHANGED = ('OtaMark',)  # a text there starts a download
 OWN_AREA = 'nvs1/'
@@ -123,11 +126,11 @@ class Report:
         self.say(f'{self.findings} differences')
         return 1 if self.findings else 0
 
-    def compare_storage(self, before, after):
-        """Names everything that is not the same, byte by byte."""
+    def compare_storage(self, before, after, wanted=()):
+        """Names everything that is not the same, byte by byte. `wanted`: keys that are new."""
         old, new = by_name(read_area(before)[0]), by_name(read_area(after)[0])
         for name in sorted(old.keys() | new.keys()):
-            if old.get(name) != new.get(name):
+            if old.get(name) != new.get(name) and not (name[1] in wanted and name not in old):
                 was, now = (f'{e[0]} {e[1].hex()[:40]}' if e else 'missing' for e in (old.get(name), new.get(name)))
                 self.finding(f'{name[0]}/{name[1]}: was {was}, now {now}')
 
@@ -210,7 +213,7 @@ def start_original(report, area, changes=(), milliseconds=8000, title='original'
     return in_use, words
 
 
-Run = collections.namedtuple('Run', 'use bad words writes entries restarts watch refused areas flash errors', defaults=((), None, (), None))
+Run = collections.namedtuple('Run', 'use bad words writes entries restarts watch refused areas flash errors never_heated', defaults=((), None, (), None, False))
 Change = collections.namedtuple('Change', 'number area at content size')  # of the flash; an erase has no content
 Seen = collections.namedtuple('Seen', 'ms who space function key old new')  # a call that writes or erases; content: letter of the type and hex, "-" for none
 
@@ -229,7 +232,17 @@ def commit_of_checks():
     return answer.stdout.strip() or 'unknown'
 
 
-def reason_of(seen):
+def has_never_heated(names):
+    """`names`: (space, key) of the entries in both areas."""
+    return not SIGNS_OF_HEATING & {key for _, key in names}
+
+
+def with_start_values(settings):
+    """`settings` {key: (type, content)} of the original, as ours has them when nobody has ever heated."""
+    return {**settings, **{key: ('float', content_of('float', value)) for key, value in START_VALUES.items() if key in settings}}
+
+
+def reason_of(seen, never_heated=False):
     """Why ours may write this into the original's storage although nobody has asked for it. None: it may not."""
     if seen.key == 'mqttIdTopics' and seen.old == '-' and seen.new in ('b00', 'b01') and seen.ms < AT_THE_START_MS:
         return 'first start, as the original does'
@@ -237,6 +250,8 @@ def reason_of(seen):
         return 'entries of older versions, as the original does'
     if seen.key in LEARNED and seen.ms >= ONE_HOUR_MS:
         return 'learned values, once an hour, as the original does'
+    if never_heated and seen.key in ('pidKp', 'pidKi') and seen.old == '-' and seen.new == 'x' + content_of('float', START_VALUES[seen.key]).hex():
+        return 'start value, nobody has heated yet'
     return None
 
 
@@ -249,7 +264,7 @@ def check_watch(report, run, title='', allowed=None):
         if seen.old == seen.new:
             idle.add(seen.key)  # the library writes nothing then
             continue
-        reason = (allowed or {}).get(seen.key) or reason_of(seen)
+        reason = (allowed or {}).get(seen.key) or reason_of(seen, run.never_heated)
         if reason:
             reasons[f'{seen.key} from {seen.old[:24]} to {seen.new[:24]} at {seen.ms} ms ({reason})'] += 1
         else:
@@ -282,7 +297,8 @@ def run_ours(program, folder, entries, seconds, changes=None, own_area_works=Tru
         with open(files[2], 'w', encoding='latin1') as file:
             file.writelines(f'{key}\t{content.hex()}\n' for key, content in changes.items())
     subprocess.run([program, files[0], files[1], str(seconds), str(ROOM)] + ([files[2]] if changes is not None else []), check=True)
-    result, waiting = Run({}, [], [], [], {}, [], [], [], {}, [], {}), []
+    names = [*entries, *((entry.space, entry.key) for area in (areas or {}).values() for entry in read_area(area)[0])]
+    result, waiting = Run({}, [], [], [], {}, [], [], [], {}, [], {}, has_never_heated(names)), []
     with open(files[1], encoding='latin1') as file:
         for line in file:
             kind, *fields = line.rstrip('\n').split('\t')
@@ -427,12 +443,12 @@ def check(report, name, program, folder):
     run = start_ours(report, program, folder, areas, seconds)
     ours = run.use
     report.say(f'  written by ours in this time: {", ".join(space + "/" + key for space, _, key, _ in run.writes) or "nothing"}')
-    report.compare_storage(before, area)
+    report.compare_storage(before, area, START_VALUES if run.never_heated else ())
     keep('2-ours')
     theirs, their_words = start_original(report, twin, milliseconds=seconds * 1000)
-    report.compare_use(theirs, ours)
+    report.compare_use(with_start_values(theirs) if run.never_heated else theirs, ours)
     report.say(f'  only in ours: {", ".join(key for key in ours if key not in theirs)}')
-    for key, value in OWN_AT_FIRST.items():
+    for key, value in {**OWN_AT_FIRST, **({'pidFloor': ('float', START_VALUES['pidFloor'])} if run.never_heated else {})}.items():
         if ours.get(key) != content_of(*value):
             report.finding(f'moved in, {key}: {value[1]} expected, {ours.get(key, b"").hex() or "nothing"} found')
     report.compare_words(*([word for word in words if word[0] < seconds * 1000] for words in (their_words, run.words)), room_value(ours))
@@ -462,7 +478,7 @@ def check(report, name, program, folder):
 
     report.say(f'{name}: 5. ours again')
     again = start_ours(report, program, folder, areas, 8).use
-    for key, content in {**ours, **own}.items():
+    for key, content in {**ours, **{key: content for key, (_, content) in theirs.items()}, **own}.items():  # step 3 has saved those of the original
         if again.get(key) != content:
             report.finding(f'round trip, {key}: {content.hex()[:40]} has become {again.get(key, b"").hex()[:40]}')
     keep('5-ours')

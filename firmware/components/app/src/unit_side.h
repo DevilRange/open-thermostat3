@@ -69,6 +69,8 @@ public:
     /// In every pass, unless an update needs the flash: stores that the broker has the sensors of burner protection, or
     /// that they are gone. If it cannot be stored, they are not announced, and it is tried again after 10 minutes.
     void save_burner_mark(std::uint32_t now_ms);
+    /// The STM32 was asked for its status right now. What it said before does not count any more.
+    void note_chip_asked();
     /// At the end of every pass.
     void publish(const network::Facts& facts) { facts_.set(facts); }
 
@@ -90,6 +92,7 @@ private:
     void read(network::Readings& target) override;
     [[nodiscard]] network::MqttReadings read_mqtt();  ///< for the web page
     [[nodiscard]] std::optional<network::NextPointReadings> read_next_point();
+    [[nodiscard]] std::optional<network::ChipReadings> read_chip() const;
     void read_bluetooth(network::Readings& target);
     [[nodiscard]] bool set_integral(float value) override;
     void set_room_setpoint(float value_c) override;

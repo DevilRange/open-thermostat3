@@ -144,7 +144,8 @@ struct SystemView {
     bool may_sleep = true;
     BluetoothSensorView bluetooth_sensor;
     NextPointView next_point;
-    std::string_view trouble;  // the first one that applies, in words (05d, 6); empty: none
+    std::string_view trouble;          // the first one that applies, in words (05d, 6); empty: none
+    bool settings_are_closed = false;  // they could not be opened, so every reset erases all of them and Wi-Fi (B144)
 };
 
 struct DisplayView {

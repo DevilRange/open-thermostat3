@@ -88,7 +88,7 @@ One JSON object, keys in this order [E *first_state_messages*, *state_difference
 | `OutsideTemp` | °C | from the selected source, `null` if none |
 | `CHSetpoint` | °C | water setpoint now sent |
 | `chMin`, `chMax` | °C | settings |
-| `chBoilerUpper`, `chBoilerMax` | °C | limits reported by the boiler, as numbers of 8 bits with sign: 200 is sent as -56 [E *whole_numbers*] |
+| `chBoilerUpper`, `chBoilerMax` | °C | limits reported by the boiler, as numbers of 8 bits with sign: 200 is sent as -56 [E *whole_numbers*]. **Ours:** both and every measured value are `null` until the boiler has sent them (`design-decisions.md` no. 83) |
 | `DHWMode`, `DHWEnabled`, `DHWSetpoint` | text `heat off`, bool, °C | settings |
 | `IntegralTerm` | number | PID integral; empty text while the retained value is awaited |
 | `IntegralTermRestored`, `SensorReady`, `SensorError`, `OTConnLoss`, `OTConnState` | bool | `OTConnState` is the opposite of `OTConnLoss` |
@@ -242,7 +242,7 @@ Complete messages: *discovery*. First three empty retained messages remove the t
 | b | `otFault` | Fault | `FaultState` |  |  | mdi:water-boiler-alert | `ot` |
 | s | `otFaultCode` | Fault Code | `FaultCode` |  | 0 | mdi:chat-alert-outline | `ot` |
 | s | `otFaultFlags` | Fault Flags | `FaultFlags` |  | 0 | mdi:alert-box-outline | `ot` |
-| b | `otConnState` | OpenTherm Connection State | `OTConnState` |  |  | mdi:connection | `ot` |
+| b | `otConnState` | OpenTherm Connection State | `OTConnState` |  |  | mdi:connection | `ot`; ours: `climate` (3d-16) |
 | s | `piFactorI` | PI factor I | `IntegralTerm` |  | 2 | mdi:alpha-i-circle-outline | `climate` |
 | s | `mqttSenTemp` | MQTT Sensor Temperature | `mqttSenTemp` | °C | 1 | temperature | `mqttSensor` |
 | b | `mqttSenConnState` | MQTT Sensor Connection State | `mqttSenConnState` |  |  | mdi:connection | `mqttSensor` |
@@ -252,17 +252,17 @@ Complete messages: *discovery*. First three empty retained messages remove the t
 | b | `mqttOutSenConnState` | MQTT Out Sensor Connection State | `mqttOutSenConnState` |  |  | mdi:connection | `mqttSensor` |
 | b | `mqttOutSenState` | MQTT Out Sensor State | `mqttOutSenState` |  |  |  | `mqttSensor` |
 | s | `mqttOutSenLastSeen` | MQTT Out Sensor Last Seen | `mqttOutSenLastSeen` | s | 0 | duration | `mqttSensor` |
-| s | `intSenTemp` | Internal Sensor Temperature | `intSenTemp` | °C | 1 | temperature | `internalSensor` |
+| s | `intSenTemp` | Internal Sensor Temperature | `intSenTemp`; ours: `SensorInt` (F04) | °C | 1 | temperature | `internalSensor` |
 | b | `intSenConnState` | Internal Sensor Connection State | `intSenConnState` |  |  | mdi:connection | `internalSensor` |
 | b | `intSenState` | Internal Sensor State | `intSenState` |  |  |  | `internalSensor` |
 | s | `stmExtSenTemp` | STM32 Ext Sensor Temperature | `stmExtSenTemp` | °C | 1 | temperature | `stm32ExtSensor` |
 | b | `stmExtSenConnState` | STM32 Ext Sensor Connection State | `stmExtSenConnState` |  |  | mdi:connection | `stm32ExtSensor` |
 | b | `stmExtSenState` | STM32 Ext Sensor State | `stmExtSenState` |  |  |  | `stm32ExtSensor` |
 | s | `stmExtSenLastSeen` | STM32 Ext Sensor Last Seen | `stmExtSenLastSeen` | s | 0 | duration | `stm32ExtSensor` |
-| s | `dlOutSenTemp` | Diyless Out Sensor Temperature | `diylessOutSenTemp` | °C | 1 | temperature | `diylessOutTempSensor` |
-| b | `dlOutSenConnState` | Diyless Out Sensor Connection State | `diylessOutSenConnState` |  |  | mdi:connection | `diylessOutTempSensor` |
-| b | `dlOutSenState` | Diyless Out Sensor State | `diylessOutSenState` |  |  |  | `climate` |
-| s | `dlOutSenLastSeen` | Diyless Out Sensor Last Seen | `diylessOutSenLastSeen` | s | 0 | duration | `diylessOutTempSensor` |
+| s | `dlOutSenTemp` | Diyless Out Sensor Temperature | `diylessOutSenTemp` | °C | 1 | temperature | `diylessOutTempSensor`; ours: removed (3d-17) |
+| b | `dlOutSenConnState` | Diyless Out Sensor Connection State | `diylessOutSenConnState` |  |  | mdi:connection | `diylessOutTempSensor`; ours: removed (3d-17) |
+| b | `dlOutSenState` | Diyless Out Sensor State | `diylessOutSenState` |  |  |  | `climate`; ours: removed (3d-17) |
+| s | `dlOutSenLastSeen` | Diyless Out Sensor Last Seen | `diylessOutSenLastSeen` | s | 0 | duration | `diylessOutTempSensor`; ours: removed (3d-17) |
 | s | `owmOutSenTemp` | OpenWeatherMap Out Sensor Temperature | `openWeatherMapOutSenTemp` | °C | 1 | temperature | `openWeatherMapOutTempSensor` |
 | b | `owmOutSenConnState` | OpenWeatherMap Out Sensor Connection State | `openWeatherMapOutSenConnState` |  |  | mdi:connection | `openWeatherMapOutTempSensor` |
 | b | `owmOutSenState` | OpenWeatherMap Out Sensor State | `openWeatherMapOutSenState` |  |  |  | `climate` |
@@ -340,6 +340,8 @@ Both from `tools/re/gen_vectors_03b.py`. Key order and spacing of the JSON need 
 | 3d-13 | a room value that is 49.7 days old counts as fresh again for 2 min, because the ms counter has gone round once | **Proven** (`03-pushed-values.json`, *counter_wrap*) | once expired, stay so until a new value |
 | 3d-14 | a command that the broker has kept acts again at every login, also after months; a kept target also ends a boost | **Explained** [C 0x4201a13c] | ignore it, one log line; not the two temperatures, not `iterm` (`design-decisions.md`, no. 72) |
 | 3d-15 | a kept room or outside value counts as fresh at every login | **Explained** [the same] | take it only while there is no value since the start; the first live value after it passes the jump filter (no. 72) |
+| 3d-16 | `otConnState` cannot tell that the boiler is lost: its availability `ot` goes offline at the same moment, so it is "unavailable" and not "off" | **Explained** by 4.7 and `ot`; seen in Home Assistant with our 1.0.0, which has the same messages | availability `climate`. Side effect: an automation on "unavailable" no longer notices a lost boiler |
+| 3d-17 | no fault of the original: the four entities `dlOutSen...` of the vendor's weather service, which ours never asks (`design-decisions.md`, no. 65) | - | not announced, but removed with an empty retained message after every login; the keys in state and `avail` stay. The original announces them again |
 | K82 | Bluetooth entities unavailable on T3 | **Unproven** here: depends on the Bluetooth part (05) | copy |
 | K83 | announced as Thermostat 1 | **Refuted**: "Thermostat 3" [E] | copy |
 | K88 | schedule flag always false or inverted | **Refuted**: follows `scheduleEn` [E]; the switch sends the right command | copy |

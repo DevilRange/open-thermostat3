@@ -103,7 +103,7 @@ So it hardly happens in normal life, but it can after trying another firmware. F
 1. `nvs_flash_init`, then the namespace. If one fails: 100 ms, both once more. No further try before the next start, and no restart because of it.
 2. Still closed: all settings have their defaults, so the mode is `off`; the start goes on as always. Nothing is stored; changes work until the next restart. Hold and queued Wi-Fi reset count as empty.
 3. If `nvs_flash_init` itself failed, Wi-Fi is started without its own storage (`nvs_enable` 0) and the unit goes into set-up mode [W, to be tried on the bench]. No error of the network part ends the start.
-4. Nothing is erased by the program itself. While the storage is closed, "WiFi and config reset", "WiFi reset", "Config reset", `/reset-config`, `/reset-wifi`, `wifi reset` and `prefs reset` each call `nvs_flash_erase` and restart. `nvs1` is not touched.
+4. Nothing is erased by the program itself. While the storage is closed, "WiFi and config reset", "WiFi reset", "Config reset", `/reset-config`, `/reset-wifi`, `wifi reset` and `prefs reset` each call `nvs_flash_erase` and restart. Our own settings in `nvs1` go too, the record of an update stays. The button that only restarts erases nothing.
 5. Shown: `Storage error` on the screen (05d), `nvsStatus` `FAILED` (03c).
 
 ## 4. Panel [E `cold-start`, `--device panel`]

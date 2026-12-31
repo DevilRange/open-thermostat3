@@ -2,6 +2,8 @@
 
 #include <array>
 #include <atomic>
+#include <cstdint>
+#include <optional>
 #include <string_view>
 
 #include "bluetooth_part.h"
@@ -51,6 +53,7 @@ private:
     void wait_until_ready();
 
     void restart_if_due(std::uint32_t now_ms);
+    void ask_stm_for_status();
     void serve_stm(std::uint32_t now_ms);
     void watch_stm(std::uint32_t now_ms);
     void run_room(std::uint32_t now_ms);
@@ -84,7 +87,7 @@ private:
     link::CapabilityRecord capabilities_;  // as they were stored last
     UnitSide unit_;
     Console console_;
-    bool stm_was_asked_ = false;
+    std::optional<std::uint32_t> stm_asked_at_start_;  // StmLink::program_starts() at the last status request
     ChangeLog change_log_;
     std::array<char, TimeService::kTextSize> local_time_{};  // the text in the last View, and that of the trouble
     TroubleLine shown_trouble_;

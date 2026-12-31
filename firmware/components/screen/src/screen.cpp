@@ -69,7 +69,7 @@ Screen::Screen(Actions& actions, const Corrections& corrections)
       wifi_(content_, actions, *this, corrections),
       display_(content_, actions),
       info_(content_, actions, corrections),
-      reset_(content_, actions, *this),
+      reset_(content_, actions, *this, corrections),
       climate_menu_(content_, *this, corrections),
       device_menu_(content_, *this),
       menu_button_(add_button(content_, ot3_icon_menu, kMenuButtonSize, {.x = kMenuButtonX, .y = kMenuButtonY})),

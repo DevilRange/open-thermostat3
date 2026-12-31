@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 import { FIXES } from '../../firmware/web/js/fixes.js';
 import { timeZones } from '../../firmware/web/js/time-zones.js';
-import { DAYS, addPoint, changePoint, copyDay, deletePoint, freeTime, isTaken, readWeek, sortDay } from '../../firmware/web/js/week.js';
+import { DAYS, addPoint, changePoint, copyDay, deletePoint, freeTime, isTaken, limitedTarget, readWeek, sortDay } from '../../firmware/web/js/week.js';
 
 const WEEK = readWeek('{"mo":[{"t":"17:00","v":21.5},{"t":"06:30","v":21}],"su":[{"t":"09:00","v":20,"x":1}]}');
 const EMPTY = Object.fromEntries(DAYS.map(day => [day, []]));
@@ -90,4 +90,13 @@ test('time zones: same names and numbers, newer rules only where tzdata has chan
   assert.equal(changed.length, 19);
   assert.deepEqual(changed[0], { name: 'Africa/Cairo', rule: 'EET-2EEST,M4.5.5/0,M10.5.4/24' });
   for (const { name, rule } of current) assert.doesNotMatch(rule, /\/-/, name); // the thermostat cannot read a negative time
+});
+
+test('a target outside the room limits counts as the limit', () => {
+  const limits = { lowest: 16, highest: 22 };
+  assert.deepEqual([15.5, 16, 19, 22, 22.5].map(target => limitedTarget(target, limits)), [16, null, null, null, 22]);
+  assert.equal(limitedTarget(23, { lowest: 22, highest: 16 }), 22); // the wrong way round, as the thermostat takes them
+  for (const unknown of [null, undefined, NaN]) assert.equal(limitedTarget(unknown, limits), null);
+  assert.equal(limitedTarget(30, null), null);
+  assert.equal(limitedTarget(30, { lowest: undefined, highest: 22 }), null);
 });

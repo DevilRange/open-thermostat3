@@ -27,6 +27,15 @@ public:
         frame.append(light, 2);
         return frame.finish();
     }
+    /// The answer to the status request.
+    static std::vector<std::uint8_t> status(std::uint8_t program_version, std::uint32_t uptime) {
+        Stm32Bytes frame(link::StmMessageId::StatusAnswer);
+        frame.append(1, 1);
+        frame.append(program_version, 1);
+        frame.append(1, 1);
+        frame.append(uptime, 4);
+        return frame.finish();
+    }
 
 private:
     explicit Stm32Bytes(link::StmMessageId id) : bytes_{link::kFrameStart} { append(static_cast<std::uint8_t>(id), 1); }

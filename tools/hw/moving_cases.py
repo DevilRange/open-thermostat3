@@ -171,7 +171,7 @@ class Cases(Brim):
                 wrote = self.wrote
                 self.ours(first.entries, 60, title=shown + 'second start: ', clock=clock and clock + 2 * MINUTE)
                 self.report.say(f'  {shown}two starts: {wrote}; {self.wrote}')
-                self.nothing_changed(shown, entries, first)
+                self.nothing_changed(shown, entries, first, but=moving.START_VALUES if first.never_heated else ())
         for title in ('blank', 'typical', 'full'):
             for clock in (None, ONE_O_CLOCK):
                 shown = f'{title}, {"clock" if clock else "no clock"}, 3700 s: '
@@ -443,7 +443,7 @@ class Cases(Brim):
         reset_nvs = areas[0][0]
         theirs, ours = self.theirs(reset_nvs), self.ours({**entries_in(reset_nvs), **{key: value for key, value in run.entries.items() if key[0] in OWN_SPACES}})
         fresh = self.ours({}).use
-        self.compare('reset in ours, then the original', theirs, {key: value[1] for key, value in defaults.items()})
+        self.compare('reset in ours, then the original', theirs, {key: value[1] for key, value in moving.with_start_values(defaults).items()})
         self.compare('reset in ours, then ours', {key: ('blob', value) for key, value in fresh.items()}, ours.use)
         left = {key for space, key in run.entries if space in OWN_SPACES} - OWN_VALUES.keys()  # those are settings, compared above
         self.report.say(f'  of our other entries {", ".join(others)} the reset leaves: {", ".join(sorted(left)) or "nothing"}')
@@ -495,7 +495,7 @@ class Cases(Brim):
             if ours.bad:
                 self.report.finding(f'without {key}: ours does not take {ours.bad}')
         self.report.say(f'  each of {len(nvs)} keys missing once: {both} times all 100 settings in use are the same')
-        self.compare('all missing', self.theirs(BLANK), self.ours({}).use)
+        self.compare('all missing', moving.with_start_values(self.theirs(BLANK)), self.ours({}).use)
 
     # Bad values
 
@@ -578,7 +578,8 @@ class Cases(Brim):
         if key == 'dhwMode':
             return 'dhwMode unknown: off, key in the log (decision 59)' if ours.use[key] == b'off' else None
         if not self.defaults:
-            self.defaults = run_ours(self.program, self.folder, {}, 0).use
+            somebody_heated = {(SETTINGS, 'chMin'): ('blob', content_of('float', 0.0))}  # without it the PID gets its start values
+            self.defaults = run_ours(self.program, self.folder, somebody_heated, 0).use
         return 'our default, key in the log (decision 59)' if ours.use[key] == self.defaults[key] else None
 
     def set_raw(self, key, kind, content):

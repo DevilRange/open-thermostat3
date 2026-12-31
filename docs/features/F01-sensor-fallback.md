@@ -5,7 +5,7 @@ Requested on 2026-12-29. New feature: the original does not have it.
 If the selected room temperature source (Bluetooth or any other) stops working, use the thermostat's own sensor. Can be switched on and off.
 
 ## Behaviour
-1. Setting `sensorFallback`, on/off, **default off**. Off means exactly the original's behaviour. No effect if the built-in sensor is already the source.
+1. Setting `sensorFallback`, on/off, **default off** (`design-decisions.md`, no. 88). A stored or restored "on" stays. Off: heating as in the original; only the difference of no. 5 is still learned and stored, which changes nothing else. No effect if the built-in sensor is already the source.
 2. **Switch over** at the moment the selected source has failed by spec 01, 8.4 (same time limits and checks as without this feature), instead of
    entering the sensor-failure state. No second set of time limits.
 3. **Switch back** when the selected source has delivered valid values for 5 minutes, so a weak radio link does not make it flip.
@@ -15,6 +15,7 @@ If the selected room temperature source (Bluetooth or any other) stops working, 
 5. **Correction.** The built-in sensor sits in a warm case: users report 0.8 to 2 K too high, more with the display on (V01#2, V02#5; plausible, not
    measured by us), and the other sensor may be in another room. Uncorrected, the house would be kept too cold. So while both work, the thermostat
    learns the slow average difference and applies it during fallback:
+   - learned also while the fallback is off, so that it is known when it is switched on;
    - learned only while both values are valid, over hours, stored at most once a day. Each single value counts for +/-3 K at most, so that a wrong one weighs no more than its time;
    - during a fallback a known difference stays as it is: a sensor that is not back yet may say anything. Only as long as nothing is known, its values count too (see "Repaired", 1);
    - before enough is learned, the existing manual offset `intSensorOffset` applies.
@@ -50,7 +51,7 @@ If the selected room temperature source (Bluetooth or any other) stops working, 
 ## Shown (no. 7), 2026-12-30
 - **Setting** `sensorFallback`, bool, default false, missing key = false: in `/config-state`, `/save-config`, MQTT `config` and the backup, like `openWindowEn`.
 - **State** `roomFallbackMin`, whole minutes so far, only present during a fallback, so that all other answers stay as the original's: in `/system-status`, which Home and Room sensor read again and again. Not in the WebSocket: the page keeps what a message leaves out, so the notice would never go away. `sensorState` goes on describing the chosen sensor.
-- **Page Room sensor:** switch below the source, hidden for the built-in sensor. Label "Use the built-in sensor if this one fails". Help: "The thermostat's own sensor takes over until the chosen one has worked again for 5 minutes. Default: off. Off: a failed sensor is handled as set below under “Sensor failure”."
+- **Page Room sensor:** switch below the source, hidden for the built-in sensor. Label "Use the built-in sensor if this one fails". Help: "The thermostat's own sensor takes over until the chosen one has worked again for 5 minutes. Worth switching on if the thermostat hangs in a heated room. If it hangs where the heating does not reach, leave it off: it would heat without end while the room sensor is missing. Default: off. Off: a failed sensor is handled as set below under “Sensor failure”."
 - **Notice** on Home and Room sensor, warning, during a fallback: "The room sensor has failed. The built-in sensor has stood in for 14 min." (in the first minute "The built-in sensor has just taken over.", later "1 h 35 min"). Without `roomFallbackMin` nothing. The dial then shows no "BT", "Remote" or "Ext" beside the room temperature.
 - **Screen:** status line "Built-in sensor in use", at the place and with the rank of "Sensor error"; the room temperature stays visible.
 - **Home Assistant:** problem sensor by MQTT, with F01's part of the MQTT messages.
@@ -70,6 +71,24 @@ frozen; setting switched off during fallback; reboot during fallback; time count
 On the PC with a simple house, nothing on hardware. **No must.** Switch off: 60 random runs, 6 million passes, the same as a core
 without the fallback. Switch on: 6 million passes, 148 restarts, no breach of the rules (age of the value, correction, waiting time, no heating above the target). Looked at: value missing while heating, jump at the
 return, built-in sensor some degrees off, both missing, switched off during a fallback, boost and hold, restart.
+
+## Heating proof (2026-12-31)
+**Not on by default because of this case:** the thermostat hangs where the heating does not reach, so its built-in sensor stays at 8 or 14 °C, and the room sensor is lost for 24 hours. It asks for heat without end: room 34 °C, water 80 °C (with CH max 57 °C the room gets 27.6 °C). The limit of 3 K for the learned difference does not help. With the default, off, the heating stops, as in the original (`tests/system/cases/lost_values_test.cpp`). The figures below are for a built-in sensor that follows the room.
+
+Program `system_lost_values 21 2`: the real core in two simulated houses for 21 days (0 and 8 °C outside), weekly schedule with 17 to 21.5 °C, built-in sensor 1.5 K too warm. In every 6 days the Bluetooth thermometer is lost for 2 minutes, 12 minutes, 2, 3, 9, 10 and 26 hours, comes and goes every 5 minutes for 6 hours, and the boiler's outside sensor is lost for 0.5, 1, 9 and 14 hours, partly at the same time. PID, heating curve and Hybrid, each with and without burner protection "Balanced" and hot water. Only simulated, never on hardware.
+
+| 21 days, 0 °C outside, hot water | nothing lost | lost, as 1.0.0 by default | lost, with fallback and bridge (no. 1 of the design decisions) |
+|---|---|---|---|
+| Coldest room, °C: PID / curve / Hybrid | 16.9 / 16.8 / 17.1 | 11.6 / 11.3 / 11.4 | 16.9 / 16.8 / 16.7 |
+| Warmest room, °C | 22.4 / 21.8 / 21.8 | 22.4 / 21.7 / 21.9 | 22.4 / 21.8 / 22.1 |
+| Hours in a cold room without heat | 0 / 0 / 2 | 165 / 200 / 179 | 0 / 0 / 2 |
+| Longest heating in a room 0.5 K too warm, minutes | 69 / 0 / 13 | 78 / 0 / 13 | 67 / 0 / 13 |
+| Gas, kWh a day | 49.7 / 49.6 / 49.7 | 43.8 / 40.9 / 42.5 | 49.7 / 49.5 / 49.7 |
+| Burner starts a day | 31.6 / 14.4 / 38.0 | 26.9 / 13.8 / 26.0 | 30.7 / 14.7 / 41.0 |
+| Burner starts a day with burner protection, PID | 21.4 | 23.9 | 26.4: it steps aside while the built-in sensor stands in |
+
+- **No jumping between the sensors:** the built-in one stands in for at least 5 minutes each time. A radio that is good and silent for 5 minutes each in turn changes the sensor every 10 minutes for as long as that lasts (three quarters of the 167 changes); it costs no heat and no comfort.
+- **Limit, a thermostat in a cooler place than the chosen sensor:** in the first 6 hours nothing is learned yet, and afterwards at most 3 K count. Target 21 °C, thermometer lost for 24 hours: with a built-in sensor 3 K cooler than the room, lost after 3 hours, the room gets 24 °C, lost after 2 days 21 °C; 5 K cooler: 26 and 23 °C. The other way round, 3 K warmer and lost after 3 hours, it gets 18 °C. The wrong temperature ends with the failure, and the notice of no. 7 stands there all the time.
 
 ## Repaired (2026-12-30)
 1 to 4 are what this reader found, 5 and 6 what the reader of 1 to 4 found. Tested on the PC and on simulated hardware, not on a thermostat; 5 and 6 were read as well, nothing found. For each fault there are tests that failed without its repair; others guard

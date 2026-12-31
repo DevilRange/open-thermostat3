@@ -11,12 +11,16 @@ import { asksForFloor, demandTexts, designFlow, floorFault, floorInUse, outsideO
 import { showError, showSuccess } from '../messages.js';
 import { readRepeatedly, reasonOf, sendJson } from '../net.js';
 import { VENDORS_SOURCE, outsideText } from '../outside-view.js';
+import { START_PID, startFloor, startFloorFollower } from '../pid-start.js';
 import { buildSettingsPage } from '../settings-page.js';
 import { FIELDS } from '../texts-fields.js';
 import { HEATING, OUTSIDE, SETTINGS } from '../texts.js';
 
 const LIVE_PERIOD_MS = 8000;
 const [PID, CURVE, CONSTANT, HYBRID] = [0, 1, 2, 3];
+const HAS_START_VALUES = FIXES.startValuesOfPid && FIXES.ownPidFloor;
+/** With the PID first, because it suits most homes. The original begins with Hybrid. */
+const ALGORITHMS = HAS_START_VALUES ? HEATING.algorithms : [HYBRID, PID, CURVE, CONSTANT].map(wanted => HEATING.algorithms.find(([value]) => value === wanted));
 const TUNINGS = { gentle: { pidKp: 10, pidKi: 0.003 }, classic: { pidKp: 30, pidKi: 0.01 } };
 const [WEATHER_API, OPEN_WEATHER_MAP] = [4, 5];
 const MODULATION = { address: '/save-max-mod-level', together: ['maxRelModLevel', 'loopMaxRelModLevel'] };
@@ -39,6 +43,7 @@ const PLACE = { kind: 'number', step: 0.0001, width: FIXES.roomForNumbers ? 'wid
 
 let editor;
 let live = null; // the last answer of /config-thermostat-state
+let floorIsLowered = false; // the page has lowered a floor that the person never set
 let answersToWait = 0; // the first answer after saving can still tell what was in use before
 const demandValue = rowValue(NO_NUMBER);
 const demandRow = row({ label: HEATING.demand, hint: HEATING.demandUnknown }, demandValue);
@@ -53,7 +58,9 @@ function tuningRow({ form, rowOf }) {
     form.set(values);
     changed.forEach(name => flash(rowOf(name)));
   };
-  return row({ label: HEATING.tuning, hint: HEATING.tuningHint },
+  const standard = () => fill({ ...START_PID, pidFloor: startFloor(form.number('chMax')) })();
+  return row({ label: HEATING.tuning, hint: HAS_START_VALUES ? HEATING.tuningHintWithFloor : HEATING.tuningHint, look: HAS_START_VALUES ? 'wrapped' : '' },
+    HAS_START_VALUES && button(HEATING.standard, { small: true, onclick: standard }),
     button(HEATING.gentle, { small: true, onclick: fill(TUNINGS.gentle) }), button(HEATING.classic, { small: true, onclick: fill(TUNINGS.classic) }));
 }
 
@@ -127,7 +134,7 @@ buildSettingsPage({
     {
       title: HEATING.algorithm,
       rows: [
-        { name: 'heatingAlgorithm', kind: 'choice', radio: true, options: HEATING.algorithms },
+        { name: 'heatingAlgorithm', kind: 'choice', radio: true, options: ALGORITHMS },
         () => demandRow,
         { build: () => linkRow({ label: HEATING.hybrid, hint: HEATING.hybridHint, href: '/algo' }), when: algorithmIs(HYBRID) },
         designRow,
@@ -190,6 +197,13 @@ function follow({ form, main, rowOf }) {
   update();
   drawSource(form);
   form.onChange(update);
+  if (HAS_START_VALUES) {
+    const lowerStartFloor = startFloorFollower(form, algorithmIs(PID));
+    form.onChange(() => {
+      floorIsLowered = lowerStartFloor();
+      drawFloor(form, rowOf);
+    });
+  }
   for (const name of ['hysteresisTop', 'hysteresisBot']) rowOf(name).addEventListener('change', () => warnAboutBand(form)); // when the field is left
   const read = () => readRepeatedly('/config-thermostat-state', LIVE_PERIOD_MS, answer => {
     live = answer;
@@ -251,10 +265,11 @@ function drawSource(form) {
   setText(sourceState, sourceValue(source, live, answersToWait ? undefined : form.loadedValue('outsideSource')));
 }
 
-/** The floor that is stored, not the one in the field. Only the PID works with it. */
+/** The floor that is stored, not the one in the field; but first that the page has lowered the one in the field. Only the PID works with it. */
 function drawFloor(form, rowOf) {
   if (!FIXES.tellFloorInUse || !FIXES.ownPidFloor) return;
   const isTold = answersToWait === 0 && form.loadedValue('heatingAlgorithm') === PID;
-  const text = isTold ? floorInUse(toNumber(form.loadedValue('pidFloor')), live?.pidFloorInUse) : null;
+  const inUse = isTold ? floorInUse(toNumber(form.loadedValue('pidFloor')), live?.pidFloorInUse) : null;
+  const text = floorIsLowered ? HEATING.floorLowered(form.number('pidFloor')) : inUse;
   setText(rowOf('pidFloor').querySelector('.row-hint'), [FIELDS.pidFloor.hint, text].filter(Boolean).join('. '));
 }

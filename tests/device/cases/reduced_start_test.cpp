@@ -289,7 +289,8 @@ TEST_CASE("second step: a Wi-Fi network that is entered cannot be stored, and th
 }
 
 TEST_CASE(
-    "second step: a reset on the screen really forgets the stored Wi-Fi network, although its driver does not run") {
+    "second step: a reset on the screen with its second tap really forgets the stored Wi-Fi network, although its "
+    "driver does not run") {
     struct Button {
         std::uint16_t y = 0;
         bool forgets = false;
@@ -305,7 +306,8 @@ TEST_CASE(
                                     {{.from_ms = 10'000, .to_ms = 10'200, .x = 436, .y = 76},   // menu
                                      {.from_ms = 11'000, .to_ms = 11'200, .x = 446, .y = 256},  // its second page
                                      {.from_ms = 12'000, .to_ms = 12'200, .x = 350, .y = 366},  // "Reset Settings"
-                                     {.from_ms = 13'000, .to_ms = 13'200, .x = 100, .y = button.y}});
+                                     {.from_ms = 13'000, .to_ms = 13'200, .x = 100, .y = button.y},
+                                     {.from_ms = 15'000, .to_ms = 15'200, .x = 100, .y = button.y}});
                 crash(board, 6);
             },
             30'000);

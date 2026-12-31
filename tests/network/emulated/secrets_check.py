@@ -9,6 +9,7 @@ Puts nothing back. What the unit sends to a weather service is searched for by w
 import http.client
 import json
 import os
+import re
 import socket
 import sys
 import threading
@@ -20,6 +21,8 @@ from portal_check import try_network  # noqa: E402
 from web_check import JSON, Browser, Failure, ask, expect, log_in, state  # noqa: E402
 
 CONSOLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../firmware/build/unit.console')
+SERVICES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../firmware/components/app/src/system_services.cpp')
+CORE_DUMP = 'esp_core_dump_flash'   # two fixed lines at the start; this part of ESP-IDF looks only at the highest level in the image
 MARK = 'Xq7'   # at both ends of every secret, so that a part of one is found as well
 IN_HEX = ' '.join(f'{byte:02x}' for byte in MARK.encode())
 BROKER_ADDRESS, BROKER_PORT = '10.0.2.100', 1883   # as the unit sees the one at OT3_BROKER_PORT of this computer (firmware/emulate.sh)
@@ -123,7 +126,11 @@ def search(others):
     time.sleep(3)
     with open(CONSOLE, encoding='utf-8', errors='replace') as file:
         lines = file.read().splitlines()
-    expect(any('app_init' in line for line in lines), 'this is not the console of a unit')
+    expect(any('Open Thermostat 3, version' in line for line in lines), 'this is not the console of a unit')
+    with open(SERVICES, encoding='utf-8') as file:
+        own_tags = set(re.findall(r'"([^"]+)"', re.search(r'kOwnTags = \{(.*?)\}', file.read(), re.S).group(1)))
+    strange = {tag for line in lines for tag in re.findall(r'I \(\d+\) ([^:]+):', line)} - own_tags - {CORE_DUMP}
+    expect(not strange, f'lines at INFO that are not ours: {sorted(strange)}')
     # Only the number of the line: the result of a check is kept and shown around.
     found = [number for number, line in enumerate(lines, 1) if any(word in line for word in (MARK, *others)) or IN_HEX in line.lower()]
     expect(not found, f'a secret is on the console, lines {found[:20]}')

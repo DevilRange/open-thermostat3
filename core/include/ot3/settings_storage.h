@@ -21,6 +21,12 @@ namespace ot3::settings {
 [[nodiscard]] std::bitset<kCount> load_settings(Settings& settings, const StoragePair& storage,
                                                 const SettingsDeviations& fixes);
 
+/// True only if the storage says for certain that nobody has heated with this thermostat: nothing was ever stored for
+/// the mode, the algorithm, Kp, Ki, CH min, CH max, the PID floor and the schedule, not even a value that cannot be
+/// used. The mode is "off" until somebody changes it, and a change is stored. False if a place is not open or cannot be
+/// read: a fault of the flash must not change the heating of somebody who uses it (docs/design-decisions.md, 89).
+[[nodiscard]] bool has_never_heated(const StoragePair& storage);
+
 /// Writes a setting without the delay of the Saver, because something else that is stored relies on it. False if the
 /// storage refuses it; then it is one of Settings::not_stored(), and the Saver tries it too.
 [[nodiscard]] bool save_at_once(Id id, Settings& settings, const StoragePair& storage);

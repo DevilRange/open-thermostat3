@@ -61,7 +61,7 @@ public:
           origin_(origin),
           fixes_(fixes),
           full_log_words_(link_fixes.full_log_words),
-          tells_builtin_sensor_(link_fixes.builtin_always_read) {}
+          builtin_with_any_source_(link_fixes.builtin_always_read) {}
 
     /// To be given to the library before each connection. Nothing in the original (B50).
     [[nodiscard]] std::optional<LastWill> last_will(const settings::Settings& settings, std::span<char> buffer);
@@ -112,7 +112,7 @@ private:
     Origin origin_;
     MqttDeviations fixes_;
     bool full_log_words_;
-    bool tells_builtin_sensor_;
+    bool builtin_with_any_source_;
 
     bool connected_ = false;
     bool connected_with_id_ = false;    ///< `mqttIdTopics` of this connection

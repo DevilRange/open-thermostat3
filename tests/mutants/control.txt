@@ -580,6 +580,21 @@ core/src/outside_temperature.cpp
 -            return vendor_weather_is_asked ? fallback::kDiylessWeatherLimitMs : 0;
 +            return std::nullopt;
 
+## decision 1: the boiler's value is not bridged
+core/src/outside_temperature.cpp
+-        return lost_boiler_value_is_bridged_ && value_ == Value::Lost && last_is_of_boiler_;
++        return false;
+
+## decision 1: 0 degrees also for a boiler that never sent a value
+core/src/outside_temperature.cpp
+-        return lost_boiler_value_is_bridged_ && value_ == Value::Lost && last_is_of_boiler_;
++        return lost_boiler_value_is_bridged_;
+
+## decision 1: the value of another source stands in for the boiler's
+core/src/outside_temperature.cpp
+-        return lost_boiler_value_is_bridged_ && value_ == Value::Lost && last_is_of_boiler_;
++        return lost_boiler_value_is_bridged_ && value_ == Value::Lost;
+
 ## action: a lost boiler still heats the rooms
 core/src/heating_action.cpp
 -    if (now.boiler_lost) {

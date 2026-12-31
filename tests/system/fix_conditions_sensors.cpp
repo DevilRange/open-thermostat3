@@ -294,6 +294,15 @@ Condition outside_missing() {
     };
 }
 
+Condition boiler_value_lost() {
+    // Or the original takes a value for lost that the boiler does send; most of these cases are other faults of its
+    // own.
+    return [](const Truth& truth, const ThermostatState& original) {
+        return uses_boiler_outside(truth.settings) && truth.outside_is_of_boiler &&
+               (!truth.outside.has_value || std::isnan(original.outside_c));
+    };
+}
+
 Condition boiler_outside_zero() {
     return [](const Truth& truth, const ThermostatState& /*original*/) {
         constexpr double kSmallestStep = 1.0 / 256.0;

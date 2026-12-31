@@ -32,7 +32,8 @@ enum class ExhaustFormat : std::uint8_t {
     Fraction,  ///< with 8 bits behind the point
 };
 
-/// What page and MQTT tell of it: not a number after DATA-INVALID (B80); 0 before the first answer, as in the original.
+/// What page, screen and MQTT tell of it: not a number before the first answer, where the original tells 0
+/// (docs/design-decisions.md, 83), and after DATA-INVALID (B80). For reports only; the control asks `state`.
 [[nodiscard]] float told_number(const BoilerValue& from);
 
 /// Range of the hot-water setpoint, whole degrees.
@@ -67,9 +68,12 @@ struct BoilerModel {
     std::int16_t exhaust_c = 0;     ///< the number as the boiler sends it; ask told_exhaust_c() for the temperature
     bool exhaust_is_known = false;  ///< it has answered, and not DATA-INVALID the last time
     ExhaustFormat exhaust_format = ExhaustFormat::AsSent;
+    bool exhaust_needs_switch = false;  ///< the user's switch is off, but the numbers have the other format
     std::uint8_t modulation_percent = 0;
     std::uint16_t burner_starts = 0;
     std::uint16_t burner_hours = 0;
+    bool burner_starts_are_known = false;  ///< the boiler has answered, also with 0; for reports only
+    bool burner_hours_are_known = false;   ///< the same
 
     // ID 5
     std::uint8_t fault_flags = 0;
@@ -77,7 +81,9 @@ struct BoilerModel {
 
     // limits, whole degrees
     std::uint8_t max_ch_setpoint_c = kAssumedChUpperC;  ///< ID 57, `max_tset` in the spec
-    std::uint8_t ch_upper_c = kAssumedChUpperC;
+    bool max_ch_setpoint_is_known = false;              ///< the boiler has told it; for reports only
+    std::uint8_t ch_upper_c = kAssumedChUpperC;         ///< ID 49, like the next one
+    bool ch_upper_is_known = false;                     ///< the boiler has told it; for reports only
     std::uint8_t ch_lower_c = kAssumedChLowerC;
     std::uint8_t dhw_upper_c = kAssumedDhwUpperC;
     std::uint8_t dhw_lower_c = kAssumedDhwLowerC;
@@ -101,6 +107,12 @@ struct BoilerModel {
     float protocol_version = 0.0F;
     std::uint8_t product_type = 0;
 };
+
+// What page and MQTT tell of values that have a start value: nothing before the boiler has sent one.
+[[nodiscard]] std::optional<std::uint8_t> told_max_ch_setpoint_c(const BoilerModel& boiler);
+[[nodiscard]] std::optional<std::uint8_t> told_ch_upper_c(const BoilerModel& boiler);
+[[nodiscard]] std::optional<std::uint16_t> told_burner_starts(const BoilerModel& boiler);
+[[nodiscard]] std::optional<std::uint16_t> told_burner_hours(const BoilerModel& boiler);
 
 /// Number under which the capability map of this boiler is stored; 0 = not known yet (spec 02, 4.7).
 [[nodiscard]] std::uint16_t boiler_identity(const BoilerModel& boiler);

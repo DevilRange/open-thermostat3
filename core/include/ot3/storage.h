@@ -14,6 +14,9 @@ namespace ot3 {
 /// How the flash storage (NVS of ESP-IDF) keeps an entry.
 enum class StoredType : std::uint8_t { U8, I32, U32, I64, Blob, Text };
 
+/// `Unknown`: the storage is not open or could not be read.
+enum class Presence : std::uint8_t { Missing, There, Unknown };
+
 /// One namespace of the flash storage. The device build implements it with NVS, the tests with a map.
 /// Numbers are little endian; a text comes and goes without a terminating zero.
 class Storage {
@@ -35,6 +38,8 @@ public:
     [[nodiscard]] virtual bool write(std::string_view key, StoredType type, std::span<const std::byte> content) = 0;
     /// Removes the entry, of whatever type. Does nothing if there is none.
     virtual void erase(std::string_view key) = 0;
+    /// Whether there is an entry, of whatever type. read() cannot tell a missing entry from one that it could not read.
+    [[nodiscard]] virtual Presence look_for(std::string_view key) = 0;
 
 protected:
     ~Storage() = default;

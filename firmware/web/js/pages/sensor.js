@@ -4,7 +4,7 @@ import { el, marked, setText } from '../dom.js';
 import { FIXES } from '../fixes.js';
 import { readRepeatedly } from '../net.js';
 import { fallbackText, reducedText, repeatsText, statusNotice } from '../sensor-fallback.js';
-import { buildSettingsPage } from '../settings-page.js';
+import { buildSettingsPage, fieldRow } from '../settings-page.js';
 import { SENSOR } from '../texts.js';
 import { buildScan } from '../thermometer-scan.js';
 
@@ -17,7 +17,26 @@ const MOST_BAD_READINGS = FIXES.checkNumbersBeforeSending ? 10 : 100;
 const STATUS_PERIOD_MS = 5000;
 
 const sourceIs = name => form => form.value('mode') === name;
+const isWired = sourceIs('External');
+const WIRED_OUTSIDE = 0; // value of outsideSource, which is set on the Heating page
+/** The two settings about faults act on the wired sensor only, also while it just measures outside. */
+const isWiredInUse = (form, values) => !FIXES.sensorPageFollowsSource || isWired(form) || values.outsideSource === WIRED_OUTSIDE;
 const FALLBACK_FIELD = { name: 'sensorFallback', isExtra: true, kind: 'switch', when: form => form.value('mode') !== 'BuiltIn' };
+
+const OFFSET = { name: 'intSensorOffset', ...TEMPERATURE, min: -6.3, max: 6.3, step: 0.05, width: FIXES.roomForNumbers ? 'wide' : '' };
+
+/** One setting: it belongs to the wired sensor while that is chosen, otherwise to the built-in one, which may stand in for the chosen one. */
+function offsetRow({ form }) {
+  const [builtIn, wired] = [OFFSET, { ...OFFSET, texts: 'wiredSensorOffset' }].map(field => fieldRow(field, form));
+  function show() {
+    const isOfWired = FIXES.sensorPageFollowsSource && isWired(form);
+    builtIn.hidden = isOfWired;
+    wired.hidden = !isOfWired;
+  }
+  show();
+  form.onChange(show);
+  return el('div', {}, builtIn, wired);
+}
 
 let lastPicked = null;
 const scan = buildScan(async address => {
@@ -60,13 +79,14 @@ const page = buildSettingsPage({
         ...(FIXES.sensorFallback ? [FALLBACK_FIELD] : []),
       ],
     },
-    { title: SENSOR.calibration, rows: [{ name: 'intSensorOffset', ...TEMPERATURE, min: -6.3, max: 6.3, step: 0.05, width: FIXES.roomForNumbers ? 'wide' : '' }] },
+    { title: SENSOR.calibration, rows: [{ ...OFFSET, build: offsetRow }] },
     {
       title: SENSOR.failure,
       rows: [
         { name: 'heatOnSensorFailure', readAs: 'heatOnSensorFail', kind: 'switch' },
         { name: 'sensorFailureSp', ...TEMPERATURE, min: FEWEST_FALLBACK_C, max: 80, when: form => form.value('heatOnSensorFailure') },
       ],
+      moreWhen: isWiredInUse,
       more: [
         { name: 'sensorFaultChangeThreshold', ...TEMPERATURE, min: 0, max: 10, step: 0.1 },
         { name: 'sensorFaultCountIgnore', kind: 'number', min: 0, max: MOST_BAD_READINGS, whole: true },

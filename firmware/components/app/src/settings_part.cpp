@@ -63,6 +63,9 @@ void SettingsPart::load() {
     if (is_stored()) {
         log_keys(settings::load_settings(values_, places(), settings::SettingsDeviations{}),
                  "has a stored value that cannot be used");
+        if (settings::has_never_heated(places())) {
+            settings::set_start_values(values_);
+        }
     } else {
         ESP_LOGE(kTag,
                  "the storage cannot be opened: all settings have their defaults, changes last until the restart");
@@ -75,7 +78,7 @@ settings::Notice SettingsPart::take_changes(bool learned_curve_given) {
 }
 
 void SettingsPart::reset() {
-    settings::reset_to_defaults(values_);
+    settings::reset_as_new(values_, ours_work_);
     was_reset_ = true;
 }
 

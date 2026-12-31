@@ -312,6 +312,23 @@ std::optional<network::NextPointReadings> UnitSide::read_next_point() {
     };
 }
 
+void UnitSide::note_chip_asked() {
+    room_.forget_chip_status();
+}
+
+std::optional<network::ChipReadings> UnitSide::read_chip() const {
+    const std::optional<link::ChipStatus>& status = room_.chip_status();
+    if (!status.has_value()) {
+        return std::nullopt;
+    }
+    return network::ChipReadings{
+        .cpu_version = status->cpu_version,
+        .program_version = status->program_version,
+        .board_revision = status->board_revision,
+        .raw_uptime = status->uptime,
+    };
+}
+
 void UnitSide::read(network::Readings& target) {
     const BoilerState boiler = boiler_.state();
     // The time after the state: an answer from later than now would count as very old.
@@ -349,6 +366,7 @@ void UnitSide::read(network::Readings& target) {
         .remote_function = boiler.remote.function,
         .error_statistics = error_statistics_->text(),
     };
+    target.chip = read_chip();
     target.mqtt = read_mqtt();
 }
 

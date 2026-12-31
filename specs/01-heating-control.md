@@ -498,7 +498,8 @@ original (a report that is not plausible, 4.2) still does. A value that the newl
 | DIYLESS (3) | the boiler's value, by the rule of the first row: ours does not ask that server (`design-decisions.md`, no. 65) |
 
 - **Hybrid** gets "unknown" at once; it bridges 4 h itself (spec 04). No second bridge here.
-- **Curve, boiler's sensor (1, 6) or an unknown source number:** as the original, off until a value comes. The vendor wants it so: the curve function asks for "no value" [C 0x42120f0c] and the page says it [W, V27].
+- **Curve, boiler's sensor (1, 6) without a valid value of the boiler since the start, or an unknown source number:** as the original, off until a value comes. The vendor wants it so: the curve function asks for "no value" [C 0x42120f0c] and the page says it [W, V27].
+- **Curve, boiler's sensor (1, 6), its value lost** (ours, `design-decisions.md`, no. 1; the original: off): steps 1 and 2 below. Only if the last valid value came from the boiler itself; a restart forgets it, and the heating is off.
 - **Curve, all other sources (0, 2 to 5):** the original goes on heating here, with the old value or 0 °C for ever, although its page says the opposite. Ours goes on heating too, but with sensible values:
   1. the last valid value, from whatever source, for `CURVE_HOLD` (4 h, as Hybrid) after it became invalid;
   2. then `CURVE_SUBSTITUTE` (0 °C: the curve gives its offset, the value the original starts with);

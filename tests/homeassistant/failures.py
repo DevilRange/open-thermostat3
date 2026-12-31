@@ -4,7 +4,7 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from house import OWN, wait_until
+from house import OWN, vendor_weather, wait_until
 from living_boiler import HEAT
 from real_unit import CH_MAX, FILTER_S, FLOOR, KP, PATIENCE, ROOM, ROOT, SECOND_ROOM, climates, compare, differs, nearly, obeys, truth_of_boiler, truth_of_the_rest, web_check
 
@@ -13,12 +13,11 @@ PUSHED_LASTS_S, WIRED_LASTS_S = 16 * 60, 2 * 60  # core/include/ot3/fallback_lim
 
 
 def check_announcements(house, unit):
-    """The same topics as the original, kept by the broker, and our own three; each one is an entity."""
+    """The same topics as the original, kept by the broker, without its weather service (3d-17) and with our own two; each one is an entity."""
     with open(ROOT / 'specs/vectors/03-mqtt.json', encoding='utf-8') as file:
         recorded = json.load(file)['discovery'][1:]
-    original = {topic.replace(RECORDED, unit.mac) for topic, payload, *_ in recorded if payload}
-    ours = {f'homeassistant/switch/diyless_{unit.mac}/boost/config', f'homeassistant/binary_sensor/diyless_{unit.mac}/roomFallback/config',
-            f'homeassistant/sensor/diyless_{unit.mac}/builtinSensorTemp/config'}  # Boost, F01, F04; those of F05 only while it is on, see features.py
+    original = {topic.replace(RECORDED, unit.mac) for topic, payload, *_ in recorded if payload and '/dlOutSen' not in topic}
+    ours = {f'homeassistant/switch/diyless_{unit.mac}/boost/config', f'homeassistant/binary_sensor/diyless_{unit.mac}/roomFallback/config'}  # Boost, F01; those of F05 only while it is on, see features.py
     last = {}
     wait_until(lambda: len({m[1] for m in unit.sent if m[1].endswith('/config')}) >= len(original | ours), 30 * PATIENCE)
     for _, topic, data, retained in unit.sent:
@@ -28,7 +27,7 @@ def check_announcements(house, unit):
     house.report.check('the broker keeps all of them', all(last.values()), [topic for topic, retained in last.items() if not retained])
     announced = set(house.announced(unit))
     known = {unique for unique in house.ha.entities() if unit.mac in unique}
-    house.report.check(f'Home Assistant has made an entity of each ({len(known)})', known == announced and {text.format(unit.mac) for text in OWN} <= known, known ^ announced)
+    house.report.check(f'Home Assistant has made an entity of each ({len(known)})', known == announced and {text.format(unit.mac) for text in OWN} <= known and not vendor_weather(unit.mac) & known, known ^ announced)
 
 
 def as_truth(value, by):

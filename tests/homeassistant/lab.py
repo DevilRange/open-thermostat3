@@ -19,6 +19,7 @@ USER, PASSWORD = 'tester', 'only-for-this-test'
 TOOLS = Path(os.environ['OT3_HA_TOOLS'])  # .toolchain/homeassistant
 WORK = Path(os.environ['OT3_HA_WORK'])  # the only folder that can be written to
 PROGRAM = os.environ['OT3_HA_PROGRAM']  # ha_thermostat
+VERSION_1 = os.environ.get('OT3_HA_OLD')  # the one of our version 1.0.0, if there is one
 
 CONFIGURATION = f"""
 homeassistant:
@@ -105,13 +106,13 @@ class Listener:
 class Thermostat:
     """Connects the lines of ha_thermostat with the broker, as the device's client does."""
 
-    def __init__(self, mac, original=False, pause_s=1.0):
+    def __init__(self, mac, original=False, pause_s=1.0, program=PROGRAM):
         self.mac, self.is_original, self.pause_s = mac, original, pause_s
         self.notes, self.orders, self.sent = [], [], []
         self.client, self.is_wanted, self.will = None, False, None
         self.lock = threading.Lock()
         self.answers = 0
-        self.process = subprocess.Popen([PROGRAM, mac] + (['original'] if original else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        self.process = subprocess.Popen([program, mac] + (['original'] if original else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         text=True, bufsize=1)
         threading.Thread(target=self._read, daemon=True).start()
 

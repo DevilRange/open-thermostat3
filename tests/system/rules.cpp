@@ -147,9 +147,10 @@ void RuleBook::check_substitute(const Truth& truth, const ThermostatState& state
                               settings.algorithm == Algorithm::Curve && truth.room.good_ms > 0 &&
                               limits_are_settled(truth);
     const std::int64_t hold_ms = truth.outside_known ? kCurveHoldMs : 0;
-    const std::int64_t since_ms =
-        std::min({truth.outside.silent_ms - truth.outside.limit_ms - hold_ms, truth.settings_age_ms});
-    if (!room_decides || uses_boiler_outside(settings) || since_ms < 3 * kPassesMs || !state.heating) {
+    const std::int64_t gone_ms =
+        uses_boiler_outside(settings) ? truth.boiler_outside_gone_ms : truth.outside.silent_ms - truth.outside.limit_ms;
+    const std::int64_t since_ms = std::min({gone_ms - hold_ms, truth.settings_age_ms});
+    if (!room_decides || waits_for_boiler_outside(truth) || since_ms < 3 * kPassesMs || !state.heating) {
         return;
     }
     // A failed room sensor comes first (01, 8.4), until it has been good for two polls (4.2).

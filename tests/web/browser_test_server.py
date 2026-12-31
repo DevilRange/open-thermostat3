@@ -14,7 +14,7 @@ PASSWORD = 'pass word "1"'
 ADDRESSES = ('/', '/heating', '/config', '/dhw', '/fwupdate', '/schedule', '/sensor', '/connect', '/system', '/algo', '/login')
 # One field of every page with settings, and a value it does not have yet.
 NUMBERS = (('/heating', 'Boost: duration', '95'), ('/system', 'Dim after', '35'), ('/algo', 'Minimum off time', '360'),
-           ('/sensor', 'Fault: readings to tolerate', '4'), ('/connect', 'HA state period', '7'))
+           ('/sensor', 'Built-in sensor offset', '0.5'), ('/connect', 'HA state period', '7'))
 # Empty until the page has built itself.
 VALUE = "(document.querySelector('.dial-value')?.textContent ?? '')"
 BOOST = "(document.querySelector('[data-hold=boost] .quick-line')?.textContent ?? '')"

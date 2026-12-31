@@ -44,7 +44,7 @@ Answer reset_wifi(const Job& job) {
 
 Answer reset_settings(const Job& job) {
     if (job.readings->storage_works) {
-        settings::reset_to_defaults(job.main->settings());
+        settings::reset_as_new(job.main->settings(), job.readings->own_settings.can_be_stored);
     } else {
         job.main->reset(Reset::Settings);  // erases the storage and restarts (B144)
     }

@@ -27,12 +27,20 @@ struct SensorReport {
     std::uint16_t light = 0;
 };
 
+/// What the STM32 says about itself. The names are those of the maker's open component (spec 02, 4.2); nobody has
+/// compared them with a real chip.
+struct ChipStatus {
+    std::uint8_t cpu_version = 0;
+    std::uint8_t program_version = 0;
+    std::uint8_t board_revision = 0;
+    std::uint32_t uptime = 0;  ///< its unit is told nowhere
+};
+
 // Each decoder returns nothing if the frame has another ID or its payload does not have exactly the right size. Frames
 // that no decoder takes are dropped.
 [[nodiscard]] std::optional<OpenThermAnswer> decode_opentherm_answer(const ReceivedFrame& frame);
 [[nodiscard]] std::optional<SensorReport> decode_sensor_report(const ReceivedFrame& frame);
-
-/// Reply to the status request. The original ignores its content, so do we.
-[[nodiscard]] bool is_status_answer(const ReceivedFrame& frame);
+/// Reply to the status request. The original ignores it; ours shows it and builds nothing on it (F15).
+[[nodiscard]] std::optional<ChipStatus> decode_chip_status(const ReceivedFrame& frame);
 
 }  // namespace ot3::link

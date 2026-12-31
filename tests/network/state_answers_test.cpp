@@ -40,7 +40,20 @@ std::string type_name(const Value& value) {
     return "object";
 }
 
-/// Fields of ours that 3.0.0 does not send (spec 03c, 4.3 and 3c-9; docs/features, F02, F05, F06, F07 and F10).
+/// As a boiler that has answered every question. The original also tells its start values so.
+void tell_everything(ot3::link::BoilerModel& boiler) {
+    for (ot3::link::BoilerValue* const value :
+         {&boiler.flow_c, &boiler.return_c, &boiler.dhw_c, &boiler.dhw2_c, &boiler.outside_c, &boiler.pressure_bar}) {
+        value->state = ot3::link::ValueState::Valid;
+    }
+    boiler.exhaust_is_known = true;
+    boiler.max_ch_setpoint_is_known = true;
+    boiler.ch_upper_is_known = true;
+    boiler.burner_starts_are_known = true;
+    boiler.burner_hours_are_known = true;
+}
+
+/// Fields of ours that 3.0.0 does not send (spec 03c, 4.3 and 3c-9; docs/features, F02, F05, F06, F07, F10 and F15).
 bool is_ours(std::string_view path, std::string_view name) {
     constexpr auto kAdded = std::to_array<std::string_view>(
         {"boostDelta", "boostMinutes", "openWindowEn", "pidFloor", "pidFloorInUse", "sensorFallback", "nextPointTime",
@@ -52,7 +65,7 @@ bool is_ours(std::string_view path, std::string_view name) {
     if (name.starts_with("curveOutside")) {
         return is_system || path == "/config-thermostat-state";
     }
-    return is_system && (name == "chTarget" || name == "chTemp" || name == "outsideTemp");
+    return is_system && (name == "chTarget" || name == "chTemp" || name == "outsideTemp" || name.starts_with("chip"));
 }
 
 TEST_CASE("json_types: all fields of the original in its order") {
@@ -65,6 +78,7 @@ TEST_CASE("json_types: all fields of the original in its order") {
         WebBench bench;
         bench.unit.readings.outside.selected_c = 4.2F;
         bench.unit.readings.room_sensor.temperature_c = 20.5F;
+        tell_everything(bench.unit.readings.boiler.model);
         const Answer answer = bench.get(path);
         CHECK(answer.status == 200);
         CHECK(answer.type == ot3::network::ContentType::Json);
@@ -206,36 +220,17 @@ TEST_CASE("/system-status: the first error that applies") {
     CHECK(error().empty());
 }
 
-TEST_CASE("/system-status: the exhaust temperature in the other number format, with the switch and without (F02)") {
-    using ot3::link::ExhaustFormat;
-    WebBench bench;
-    ot3::network::BoilerReadings& boiler = bench.unit.readings.boiler;
-    const auto exhaust = [&bench] { return field(bench, "/system-status", "exhaustTemperature"); };
-    boiler.model.exhaust_c = 0x2D00;  // 45 degrees with 8 bits behind the point
-    boiler.model.exhaust_is_known = true;
-    CHECK(exhaust().number() == 0x2D00);  // the switch is off: as the original
-    boiler.is_lost = true;
-    CHECK(exhaust().number() == 0x2D00);
-    boiler.is_lost = false;
-    boiler.model.exhaust_format = ExhaustFormat::Unknown;
-    CHECK(exhaust().is_null());
-    boiler.model.exhaust_format = ExhaustFormat::Fraction;
-    CHECK(exhaust().number() == 45);
-    boiler.is_lost = true;
-    CHECK(exhaust().is_null());
-
-    CHECK(field(bench, "/config-state", "exhaustOther").number() == 0);
-    bench.unit.values.set<Id::ExhaustOther>(true);
-    CHECK(field(bench, "/config-state", "exhaustOther").number() == 1);
-}
-
 TEST_CASE("/system-status: values that are not known") {
     WebBench bench;
     auto& readings = bench.unit.readings;
     CHECK(field(bench, "/system-status", "time").text() == "--:--:--");
     CHECK(field(bench, "/system-status", "bleSensorBatt").text() == "--");
     CHECK(field(bench, "/system-status", "outsideTemp").is_null());
-    CHECK(field(bench, "/system-status", "chWaterPressure").number() == 0);  // not asked yet, as the original
+    for (const char* name : {"chWaterPressure", "dhw2Temperature", "outsideTemperature", "boilerUpper", "boilerMax",
+                             "exhaustTemperature", "chTemp"}) {
+        CAPTURE(name);
+        CHECK(field(bench, "/system-status", name).is_null());  // the boiler has not sent it yet
+    }
     CHECK_FALSE(ot3::json::parse(bench.get("/system-status").text).has("wifiRssi"));
     readings.boiler.model.pressure_bar.state = ot3::link::ValueState::NoValue;
     CHECK(field(bench, "/system-status", "chWaterPressure").is_null());

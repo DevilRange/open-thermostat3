@@ -2,8 +2,10 @@
 #include <doctest/doctest.h>
 
 #include "fallback_rig.h"
+#include "memory_storage.h"
 #include "original_behaviour.h"
 #include "ot3/fallback_limits.h"
+#include "ot3/settings_storage.h"
 
 namespace {
 
@@ -12,9 +14,10 @@ using ot3::Deviations;
 using ot3::sensors::usable_address;
 using ot3::test::as_the_original;
 using ot3::test::FallbackRig;
+using ot3::test::FlashInMemory;
 using ot3::test::is_near;
 
-TEST_CASE("fallback: off by default, and then everything is as without it") {
+TEST_CASE("fallback: off by default, and then the heating is as without it") {
     CHECK_FALSE(SensorSettings{}.fallback_to_builtin);
     FallbackRig rig(false);
     rig.minutes(3);
@@ -73,6 +76,26 @@ TEST_CASE("fallback: learns nothing from the last value of a failed sensor") {
     }
     rig.minutes(1);
     CHECK(is_near(rig.used_c(), 15.0));
+}
+
+TEST_CASE("fallback: off without a stored entry, but the difference is known when it is switched on (decision 88)") {
+    FlashInMemory never_touched;
+    ot3::settings::Settings stored;
+    CHECK(load_settings(stored, never_touched, {}).none());
+    const bool is_on = stored.get<ot3::settings::Id::SensorFallback>();
+    CHECK_FALSE(is_on);
+    FallbackRig rig(is_on);
+    rig.learn();
+    rig.chosen_fails();
+    rig.pass();
+    CHECK(rig.room().failed);
+    CHECK_FALSE(rig.active());
+    rig.change([](ControlSettings& settings) { settings.sensors.fallback_to_builtin = true; });
+    rig.pass();
+    CHECK(rig.active());
+    CHECK_FALSE(rig.room().failed);
+    CHECK(is_near(rig.used_c(), 21.0));  // 23.0 - 2 K
+    CHECK(rig.sensors.orders().room_fallback.is_corrected);
 }
 
 TEST_CASE("fallback: another Bluetooth address ends it and forgets the difference") {

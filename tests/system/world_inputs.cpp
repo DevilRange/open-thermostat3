@@ -135,7 +135,8 @@ void World::read_settings() {
                        .hot_water_setpoint_c = value(Knob::HotWaterC),
                        .legionella_boost = knobs_.is_on(Knob::Legionella),
                        .legionella_weekday = static_cast<std::uint8_t>(knobs_.number(Knob::LegionellaWeekday)),
-                       .burner_protection = static_cast<std::uint8_t>(knobs_.number(Knob::BurnerProtection))};
+                       .burner_protection = static_cast<std::uint8_t>(knobs_.number(Knob::BurnerProtection)),
+                       .sensor_fallback = knobs_.is_on(Knob::SensorFallback)};
 }
 
 SendingRules World::push_rules() const {
@@ -163,6 +164,7 @@ void World::outside_value(OutsideSource source, const Reading& reading) {
     if (source == input_.settings.outside_source ||
         (source == OutsideSource::Boiler && from_boiler(input_.settings.outside_source))) {
         outside_known_ = true;
+        outside_is_of_boiler_ = source == OutsideSource::Boiler;
         outside_range_.extend(now_ms_);  // the thermostat has worked with the last one until now, however old it is
         outside_range_.add(now_ms_, static_cast<double>(reading.value_c));
     }
@@ -171,7 +173,8 @@ void World::outside_value(OutsideSource source, const Reading& reading) {
 void World::read_sensors() {
     if (now_ms_ >= next_builtin_ms_) {
         next_builtin_ms_ = now_ms_ + kBuiltinPeriodMs;
-        const std::optional<Reading> reading = builtin_.read(now_ms_, house_.air_c(), fault(Knob::BuiltinFault));
+        const std::optional<Reading> reading =
+            builtin_.read(now_ms_, house_.air_c() + knobs_[Knob::BuiltinWarmerK], fault(Knob::BuiltinFault));
         input_.builtin_c = reading ? std::optional{reading->value_c} : std::nullopt;
         if (reading) {
             room_value(RoomSource::Builtin, *reading);
@@ -296,6 +299,9 @@ void World::update_watches() {
             outside_watches_.at(i).update(now_ms_, allowed_gap(period_of(source, knobs_), limit_of(source)));
         }
     }
+    if (from_boiler(input_.settings.outside_source) && outside_truth().has_value) {
+        boiler_outside_ms_ = now_ms_;
+    }
 }
 
 void World::update_ranges() {
@@ -353,6 +359,8 @@ Truth World::truth() const {
             .room_lately = span_of(room_range_),
             .outside = outside_truth(),
             .outside_known = outside_known_,
+            .outside_is_of_boiler = outside_is_of_boiler_,
+            .boiler_outside_gone_ms = now_ms_ - boiler_outside_ms_,
             .outside_lately = span_of(outside_range_),
             .link_silent_ms = now_ms_ - last_answer_ms_,
             .link_good_ms = now_ms_ - last_answer_ms_ > kLinkGapMs ? 0 : now_ms_ - link_good_since_ms_,

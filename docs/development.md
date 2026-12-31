@@ -53,13 +53,13 @@ Result: `firmware/build/house/open_thermostat3.bin`, the image for a thermostat.
 are changed. The build ends with an error if an option is not the wanted one or a size limit is broken. How to put the image on a thermostat: `docs/switch.md`.
 
 ## 6. Build a released version again
-    git checkout 1.0.0
+    git checkout 1.1.0
     firmware/build.sh house --release
-    sha256sum releases/1.0.0/open_thermostat3.bin
+    sha256sum releases/1.1.0/open_thermostat3.bin
     git switch -
 
 The same commit gives the same image, byte for byte, also in another folder. So the checksum has to be that of the image on the release page. `--release` works on a commit with a version tag, without changed files, and once per
-version: to repeat it, delete `releases/1.0.0/` first.
+version: to repeat it, delete `releases/1.1.0/` first.
 
 ## 7. Quick check before a commit
     tools/check/check.sh format rules

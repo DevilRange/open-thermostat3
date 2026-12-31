@@ -31,6 +31,7 @@ using Condition = std::function<bool(const Truth&, const ThermostatState&)>;
 [[nodiscard]] Condition pushed_older_than_2_minutes();  ///< B47
 [[nodiscard]] Condition pushed_failure_ends();          ///< B64: noted at counter 0, or 49.7 days ago
 [[nodiscard]] Condition outside_missing();              ///< B06
+[[nodiscard]] Condition boiler_value_lost();            ///< design decision 1
 [[nodiscard]] Condition boiler_outside_zero();          ///< B11
 [[nodiscard]] Condition vendor_weather_chosen();        ///< docs/design-decisions.md, 65
 [[nodiscard]] Condition boiler_outside_steady();        ///< B10

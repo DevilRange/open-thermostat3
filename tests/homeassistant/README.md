@@ -5,6 +5,7 @@ Shows what the unit tests cannot: that Home Assistant understands the messages, 
     tests/homeassistant/run.sh                 # all parts, about 16 minutes
     tests/homeassistant/run.sh change holds    # only these
     OT3_HA_PROGRAM=FILE tests/homeassistant/run.sh   # with a ha_thermostat that was built from another core
+    OT3_HA_OLD=FILE tests/homeassistant/run.sh update   # with the one of version 1.0.0; without it that version is imitated. FILE lies in this folder or under it: the box hides the rest
 
 | Part | What |
 |---|---|
@@ -13,6 +14,7 @@ Shows what the unit tests cannot: that Home Assistant understands the messages, 
 | `entities` | every entity: state, unit, class, digits, icon, availability; missing values, faults, boiler lost; thermostat, broker and Home Assistant restarted |
 | `commands`, `holds` | every action of the interface, from calls, scripts and automations, with the bytes on the broker; boost, away and vacation (F09) |
 | `moves` | "ID in topics" changed while running, entities that come and go, what is left after the way back |
+| `update` | our version 1.0.0 -> this one -> original -> 1.0.0: what 1.0.0 had too much and the vendor's weather disappear, everything else stays the same with its names and areas. The link to the boiler: "off" without the boiler |
 | `repairs` | history and statistics recorded before the change: no repair, no question to the user in any step |
 | `outside` | the sensor for the substitute of the outside temperature: values, attribute, left over after the way back, removal |
 | `load` | number and size of the messages |

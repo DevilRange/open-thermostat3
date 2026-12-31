@@ -45,14 +45,16 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         require(!frame->payload.empty() && frame->payload.size() < ot3::link::FrameReceiver::kMaxNibbles / 2);
         const auto answer = ot3::link::decode_opentherm_answer(*frame);
         const auto report = ot3::link::decode_sensor_report(*frame);
-        require(int{answer.has_value()} + int{report.has_value()} + int{ot3::link::is_status_answer(*frame)} <= 1);
+        const auto status = ot3::link::decode_chip_status(*frame);
+        require(int{answer.has_value()} + int{report.has_value()} + int{status.has_value()} <= 1);
         require(passed_on.has_value() == answer.has_value());
         answer_received.count_if(answer.has_value());
         report_received.count_if(report.has_value());
-        status_received.count_if(ot3::link::is_status_answer(*frame));
+        status_received.count_if(status.has_value());
         if (answer.has_value()) {
             (void)ot3::link::handle_answer(link, now_ms, *answer);
         }
+        require(!status.has_value() || side.chip_status().has_value());
         if (report.has_value()) {
             require(side.light() == report->light);
             check_sensor(side.sensors().external().reading());

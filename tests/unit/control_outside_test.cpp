@@ -255,9 +255,13 @@ constexpr BridgedSource kBridged[] = {{OutsideSource::External, 120'000},
                                       {OutsideSource::Pushed, 960'000},
                                       {OutsideSource::WeatherApi, 900'000},
                                       {OutsideSource::OpenWeatherMap, 900'000}};
-constexpr OutsideSource kNotBridged[] = {OutsideSource::Boiler, OutsideSource::BoilerDefault,
-                                         static_cast<OutsideSource>(7)};
 constexpr std::uint32_t kHoldMs = 14'400'000;
+
+Deviations without_boiler_bridge() {
+    Deviations deviations;
+    deviations.lost_boiler_value_bridged = false;
+    return deviations;
+}
 
 TEST_CASE("curve: the last outside value for 4 hours, then 0 degrees, until a value comes") {
     for (const BridgedSource& bridged : kBridged) {
@@ -296,9 +300,16 @@ TEST_CASE("curve: without a value since the start it waits as long as the source
     }
 }
 
-TEST_CASE("curve: off at once without the boiler's value or with an unknown source, as in the original") {
-    for (const OutsideSource source : kNotBridged) {
-        OutsideBridge bridge(Deviations{});
+TEST_CASE("curve: off at once without the boiler's value, as in the original, or with an unknown source") {
+    struct Row {
+        OutsideSource source;
+        Deviations deviations;
+    };
+    for (const Row& row : {Row{OutsideSource::Boiler, without_boiler_bridge()},
+                           Row{OutsideSource::BoilerDefault, without_boiler_bridge()},
+                           Row{static_cast<OutsideSource>(7), Deviations{}}}) {
+        const OutsideSource source = row.source;
+        OutsideBridge bridge(row.deviations);
         bridge.update(1000, source, kNan);
         bridge.update(1000 + (2 * kHoldMs), source, kNan);
         check_curve(bridge, Origin::None, kNan);

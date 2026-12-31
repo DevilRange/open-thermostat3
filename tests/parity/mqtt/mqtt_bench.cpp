@@ -160,8 +160,16 @@ Value value_of(const settings::Settings& settings, settings::Id id) {
 
 mqtt::LiveValues live_after_start() {
     mqtt::LiveValues live;
+    // The original tells its start values like values of the boiler.
+    for (link::BoilerValue* const value : {&live.boiler.flow_c, &live.boiler.return_c, &live.boiler.dhw_c,
+                                           &live.boiler.dhw2_c, &live.boiler.outside_c, &live.boiler.pressure_bar}) {
+        value->state = link::ValueState::Valid;
+    }
+    live.boiler.exhaust_is_known = true;
     live.boiler.ch_upper_c = 80;
+    live.boiler.ch_upper_is_known = true;
     live.boiler.max_ch_setpoint_c = 75;
+    live.boiler.max_ch_setpoint_is_known = true;
     live.integral = 0.0F;
     live.integral_restored = true;
     live.outside_c = 0.0F;

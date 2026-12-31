@@ -32,9 +32,11 @@ struct Expectation {
 /// The factor of the room filter as the control uses it: outside of 0 to 1 the default counts (B85).
 [[nodiscard]] double room_filter_factor(const UserSettings& settings);
 
-/// True if the chosen source is the boiler's own outside sensor. Without it the curve is off; with every other source
-/// it goes on with a substitute (spec 01, 8.4).
+/// True if the chosen source is the boiler's own outside sensor.
 [[nodiscard]] bool uses_boiler_outside(const UserSettings& settings);
+/// The same, and no value of the boiler is there that the curve could go on with: it is off. With every other source
+/// it goes on with a substitute (spec 01, 8.4, and design decision 1).
+[[nodiscard]] bool waits_for_boiler_outside(const Truth& truth);
 /// The same, or the vendor's weather service: ours takes the boiler's value for it, and heats on without one.
 [[nodiscard]] bool counts_boiler_outside(const UserSettings& settings);
 

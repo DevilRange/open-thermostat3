@@ -32,7 +32,7 @@ Most topics have three places: the rules in `core/`, what runs on the chip in `f
 | Schedule, boost, away, vacation | `schedule*`, `room_schedule`, `hold*`, `optimum_start` | `app/src/plan_part` | `schedule`, `hold`, `boost` | `specs/03b` |
 | Settings and their storage | `settings*`, `our_entries` | `app/src/settings_part`, `nvs_storage`, `own_area` | `settings_` | `specs/03a`, `docs/features/F11` |
 | Link to the boiler (OpenTherm) | `boiler_side`, `ot_*` | `app/src/boiler_part` | `ot_`, `boiler_` | `specs/02` |
-| Second chip (STM32) | `stm_*`, `chip_restart` | `board/src/stm_link`, `stm_updater` | `stm_`, `chip_restart` | `specs/02`, `05e` |
+| Second chip (STM32) | `stm_*`, `chip_restart` | `board/src/stm_link`, `stm_boot_line`, `stm_updater`, `app/src/application_stm` | `stm_`, `chip_restart` | `specs/02`, `05e`; ours: F13, F15 |
 | Home Assistant and MQTT | `mqtt_*` | `network/mqtt/` | `mqtt_` | `specs/03d` |
 | Web server and its answers | `settings_config`, `json_*` | `network/server/`, `network/requests/` | `tests/network/` | `specs/03c` |
 | Web page | - | `firmware/web/js/pages/`, `firmware/web/css/` | `tests/web/` | `specs/03e` |

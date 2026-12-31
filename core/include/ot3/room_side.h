@@ -23,11 +23,16 @@ public:
     [[nodiscard]] const control::SettingsPass& sensors() const { return sensors_; }
     /// Brightness at the external sensor, for the display. Nothing before its first report.
     [[nodiscard]] std::optional<std::uint16_t> light() const { return light_; }
+    /// The last answer to the status request. Only to be shown.
+    [[nodiscard]] const std::optional<link::ChipStatus>& chip_status() const { return chip_status_; }
+    /// Before the next request: an old answer must not look like the one to it.
+    void forget_chip_status() { chip_status_.reset(); }
 
 private:
     link::FrameReceiver receiver_;
     control::SettingsPass sensors_;
     std::optional<std::uint16_t> light_;
+    std::optional<link::ChipStatus> chip_status_;
 };
 
 }  // namespace ot3

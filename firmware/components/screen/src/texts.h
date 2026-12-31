@@ -95,12 +95,16 @@ inline constexpr std::string_view kDegreesOn = "\u00b0 on ";
 inline constexpr std::array<std::string_view, 7> kDayNames = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
 inline constexpr std::string_view kComma = ", ";
 
-// The buttons of the reset page; the first three are also their messages.
+// The buttons of the reset page; the first three, which erase, are also their messages.
 inline constexpr const char* kResetTitle = "Reset Settings";
 inline constexpr const char* kResetEverything = "WiFi and config reset";
 inline constexpr const char* kResetWifi = "WiFi reset";
 inline constexpr const char* kResetSettings = "Config reset";
-inline constexpr const char* kRestart = "Reset";
+inline constexpr const char* kRestart = "Restart";
+inline constexpr const char* kRestartOfTheOriginal = "Reset";
+// The questions of the buttons that erase; not in the original
+inline constexpr const char* kTapAgain = "Tap again to erase";
+inline constexpr const char* kTapAgainForAll = "Tap again to erase WiFi and all settings";
 inline constexpr const char* kWifiStored = "WiFi settings updated.";
 inline constexpr std::string_view kRestarting = "Restarting...";
 

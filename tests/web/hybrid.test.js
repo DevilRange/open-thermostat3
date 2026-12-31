@@ -56,6 +56,13 @@ test('figures that are not known: a dash, in the original partly 0 (B94)', () =>
   assert.deepEqual(['average', 'condensing', 'duty'].map(name => text(name, unknown)), ['0 min', '0%', '0% · 0 K·min']);
 });
 
+test('burner starts and hours that the boiler never sent are a dash, and 0 is a number', () => {
+  assert.equal(text('starts', {}), '1234 · 567 h');
+  assert.equal(text('starts', { burnerStarts: null, burnerHours: null }), '–');
+  assert.equal(text('starts', { burnerStarts: 1234, burnerHours: null }), '1234 · – h');
+  assert.equal(text('starts', { burnerStarts: 0, burnerHours: 0 }), '0 · 0 h');
+});
+
 test('the hint about a heat pump: only while running, with an outside value and another type chosen', () => {
   const state = { ...RUNNING, hpLikely: true };
   for (const type of [GAS, OIL]) assert.ok(looksLikeHeatPump(state, type));

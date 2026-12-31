@@ -151,6 +151,9 @@ std::bitset<kCount> ours_in_use(const Settings& settings) {
     for (const Row& row : kTable) {
         in_use[index_of(row.id)] = is_ours(row.id) && !same(settings.value(row.id), row.standard);
     }
+    if (same(settings.value(Id::PidFloor), kStartFloorC)) {
+        in_use.reset(index_of(Id::PidFloor));
+    }
     return in_use;
 }
 
@@ -173,6 +176,19 @@ void reset_to_defaults(Settings& settings) {
     for (const Row& row : kTable) {
         static_cast<void>(settings.set(row.id, row.standard));  // cannot fail, as in the constructor
         announce_learned_value(settings, row.id);
+    }
+}
+
+void set_start_values(Settings& settings) {
+    settings.set<Id::PidKp>(kStartKp);
+    settings.set<Id::PidKi>(kStartKi);
+    settings.set<Id::PidFloor>(kStartFloorC);
+}
+
+void reset_as_new(Settings& settings, bool ours_are_stored) {
+    reset_to_defaults(settings);
+    if (ours_are_stored) {
+        set_start_values(settings);
     }
 }
 

@@ -23,6 +23,7 @@ box() {  # folder to write to, then the parts
         --unshare-net --unshare-pid --unshare-ipc --die-with-parent --new-session --chdir "$work" --clearenv \
         --setenv PATH "$tools/venv/bin:/usr/bin:/usr/sbin" --setenv HOME "$work/home" --setenv LANG C.UTF-8 --setenv PYTHONDONTWRITEBYTECODE 1 \
         --setenv OT3_HA_TOOLS "$tools" --setenv OT3_HA_WORK "$work" --setenv OT3_HA_PROGRAM "$program" --setenv OT3_VECTORS "$root/specs/vectors" \
+        ${OT3_HA_OLD:+--setenv OT3_HA_OLD "$OT3_HA_OLD"} \
         "$tools/venv/bin/python" "${OT3_HA_SCRIPT:-$here/run.py}" "$@"
 }
 
@@ -32,7 +33,7 @@ if [ $# -gt 0 ] || [ -n "${OT3_HA_SCRIPT:-}" ]; then box "$work" "$@"; fi
 mkdir -p "$work"
 boxes=()
 number=0
-for parts in 'recorded entities load outside' 'commands holds moves' 'change' 'repairs'; do
+for parts in 'recorded entities load outside' 'commands holds moves update' 'change' 'repairs'; do
     number=$((number + 1))
     # shellcheck disable=SC2086  # the parts are words
     box "$work/$number" $parts > "$work/$number.log" 2>&1 &

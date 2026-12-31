@@ -46,14 +46,17 @@ TEST_CASE("the state goes out every 5 s, with the values of that time") {
     CHECK(has(bench.sent(kState).payload, "\"uptime\":78"));
 }
 
-TEST_CASE("F04: the built-in sensor has an entity of its own and its value in the state, no extra message") {
-    constexpr const char* kBuiltin = "/builtinSensorTemp/config";
+TEST_CASE("F04: the entity of the built-in sensor reads its value in the state, no extra message") {
+    constexpr const char* kBuiltin = "/intSenTemp/config";
+    constexpr const char* kOldBuiltin = "/builtinSensorTemp/config";
     Bench bench;
     bench.house.live.builtin_c = 23.5F;
     bench.connect();
     bench.pass();
     CHECK(bench.count(kBuiltin) == 1);
     CHECK(has(bench.sent(kBuiltin).payload, "value_json.SensorInt"));
+    CHECK(bench.count(kOldBuiltin) == 1);
+    CHECK(bench.sent(kOldBuiltin).payload.empty());
     CHECK(has(bench.sent(kState).payload, "\"SensorInt\":23.5"));
     bench.connection.sent.clear();
     bench.house.live.builtin_c = 24.0F;
@@ -62,7 +65,7 @@ TEST_CASE("F04: the built-in sensor has an entity of its own and its value in th
     bench.pass();
     CHECK(bench.count(kState) == 1);
     CHECK(has(bench.sent(kState).payload, "\"SensorInt\":24"));
-    CHECK(bench.count(kBuiltin) == 0);
+    CHECK(bench.count(kBuiltin) + bench.count(kOldBuiltin) == 0);
 }
 
 TEST_CASE("while the main loop has no time, nothing is sent and the connection stays") {

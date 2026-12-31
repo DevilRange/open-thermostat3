@@ -26,6 +26,7 @@ public:
     }
     [[nodiscard]] bool write(std::string_view key, StoredType type, std::span<const std::byte> content) override;
     void erase(std::string_view key) override;
+    [[nodiscard]] Presence look_for(std::string_view key) override { return entries.look_for(key); }
 
     MemoryStorage entries;
 

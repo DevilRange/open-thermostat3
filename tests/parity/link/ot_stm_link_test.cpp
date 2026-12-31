@@ -41,7 +41,7 @@ std::optional<Delivery> to_delivery(const link::ReceivedFrame& frame) {
     if (const auto answer = link::decode_opentherm_answer(frame)) {
         return Delivery{.kind = "opentherm response", .word = answer->word, .status = answer->status};
     }
-    if (link::is_status_answer(frame)) {
+    if (link::decode_chip_status(frame).has_value()) {
         return Delivery{.kind = "status response"};
     }
     return std::nullopt;

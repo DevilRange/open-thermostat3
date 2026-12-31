@@ -2,6 +2,7 @@
 import { FIXES } from './fixes.js';
 import { n1 } from './formats.js';
 import { AUTO, VENDORS_SOURCE, isBoilerSensor } from './outside-view.js';
+import { LOWEST_FLOOR, highestFloor } from './pid-start.js';
 import { HEATING } from './texts.js';
 
 const NO_DEMAND_C = 10.5; // a water setpoint up to here means: no heating
@@ -45,15 +46,13 @@ export function designFlow(offset, slope) {
   return Math.round(Math.min(Math.max(offset + slope * DESIGN_OUTSIDE_C, DESIGN_FLOW_C.min), DESIGN_FLOW_C.max));
 }
 
-const LOWEST_FLOOR = 10;
 const HIGHEST_FLOOR = 60;
-const ROOM_FOR_PID = 5;
 
-/** Why this PID floor is not possible, or null (docs/features/F10-pid-floor.md, rule 1). CH max counts from above 10, as in the firmware; 0 = no limit. */
+/** Why this PID floor is not possible, or null (docs/features/F10-pid-floor.md, rule 1). */
 export function floorFault(floor, chMax) {
   if (floor === 0) return null;
   if (floor < LOWEST_FLOOR) return HEATING.floorTooLow(LOWEST_FLOOR);
-  const highest = chMax > LOWEST_FLOOR ? chMax - ROOM_FOR_PID : Infinity;
+  const highest = highestFloor(chMax);
   if (highest < LOWEST_FLOOR) return HEATING.noRoomForFloor(chMax);
   if (floor > highest) return HEATING.floorTooHigh(highest, chMax);
   return floor > HIGHEST_FLOOR ? HEATING.floorAboveRange(HIGHEST_FLOOR) : null;

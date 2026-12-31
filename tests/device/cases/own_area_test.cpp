@@ -177,7 +177,7 @@ TEST_CASE("a reset of the settings also covers ours, a reset of Wi-Fi does not, 
             CHECK(board.flash_namespace(kUpdateRecord).contains("record"));
             start_settings([&](SettingsPart& part) {
                 const float floor_c = ot3::app::control_settings(part.values()).heating.pid_floor_c;
-                CHECK(floor_c == (kind == ResetKind::Wifi ? 38.0F : 0.0F));
+                CHECK(floor_c == (kind == ResetKind::Wifi ? 38.0F : 25.0F));  // decision 89
             });
         });
     }
@@ -215,6 +215,21 @@ TEST_CASE("while the original's storage is closed, every reset erases ours too, 
             CHECK(board.flash_namespace(kOriginal).empty());
             CHECK(board.flash_namespace(kOurs).empty());
             CHECK(board.flash_namespace(kUpdateRecord).contains("record"));
+        });
+    }
+}
+
+TEST_CASE("the button that only restarts erases nothing, whether the original's storage is open or not") {
+    for (const FlashFault fault : {FlashFault::None, FlashFault::Init, FlashFault::Open}) {
+        CAPTURE(static_cast<int>(fault));
+        run_unit(fault, [](Board& board) {
+            const std::size_t original = board.flash_namespace(kOriginal).size();
+            const std::size_t ours = board.flash_namespace(kOurs).size();
+            REQUIRE(original > 0);
+            REQUIRE(ours > 0);
+            start_settings([](SettingsPart& part) { reset_and_restart(part, ResetKind::RestartOnly); });
+            CHECK(board.flash_namespace(kOriginal).size() >= original);  // the start may add some
+            CHECK(board.flash_namespace(kOurs).size() >= ours);
         });
     }
 }

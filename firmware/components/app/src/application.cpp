@@ -20,7 +20,6 @@
 #include "ot3/difference_store.h"
 #include "ot3/elapsed.h"
 #include "ot3/our_entries.h"
-#include "ot3/stm_frame.h"
 #include "reserved_memory.h"
 #include "restart_reason.h"
 #include "settings_mapping.h"
@@ -292,33 +291,6 @@ void Application::restart_if_due(std::uint32_t now_ms) {
     }
 }
 
-void Application::serve_stm(std::uint32_t now_ms) {
-    if (!stm_was_asked_) {
-        stm_was_asked_ = stm_.send(link::encode_status_request().bytes());
-    }
-    constexpr std::size_t kMostBytesAtOnce = 64;
-    std::array<std::uint8_t, kMostBytesAtOnce> buffer{};
-    for (auto bytes = stm_.receive(buffer); !bytes.empty(); bytes = stm_.receive(buffer)) {
-        for (const std::uint8_t byte : bytes) {
-            if (const auto answer = room_.take_byte(now_ms, byte)) {
-                boiler_.hand_over(now_ms, *answer);
-                chip_restart_.on_answer(*answer);
-            }
-        }
-    }
-}
-
-/// Only with a switch on: a pulse for an STM32 that seems to hang.
-// EMPTY("The second chip, which talks to the boiler"): nobody is told about a pulse. That is needed before a
-// switch goes on.
-void Application::watch_stm(std::uint32_t now_ms) {
-    if (!chip_restart_.is_on()) {
-        return;
-    }
-    const auto words_sent = static_cast<std::uint32_t>(boiler_part_.state().statistics.sent);
-    chip_restart_.pass({.now_ms = now_ms, .words_sent = words_sent, .updating = update_.is_busy()}, stm_);
-}
-
 /// Takes over changed settings, reads the sensors and gives the control its orders.
 void Application::run_room(std::uint32_t now_ms) {
     const BoilerState boiler = boiler_part_.state();
@@ -380,11 +352,13 @@ std::string_view Application::trouble(const network::Status& network) {
     view.system.firmware_version = std::data(esp_app_get_description()->version);
     view.system.uptime_s = board::uptime_s();
     view.system.trouble = trouble(network);
+    view.system.settings_are_closed = !settings_.is_stored();
     view.system.local_time = TimeService::text(local_time_);
     return view;
 }
 
 void run_application(const Variant& variant) {
+    show_own_log_lines();
     Application& app = application(variant);
     app.start();
     log_version_and_memory();

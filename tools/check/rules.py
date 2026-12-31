@@ -27,6 +27,7 @@ FIRMWARE_ONLY = [
      'use the static variant, so that memory is reserved at build time', None),
 ]
 # What ESP-IDF or the compiler puts into internal RAM, where the image is a few bytes below the limit (size_report.py; for the house 106,000). Both have broken it.
+OWN_TAGS_IN = 'firmware/components/app/src/system_services.cpp'
 FOR_THE_EMULATOR = 'firmware/components/network/emulator/'
 INTERNAL_RAM = [
     (r'\buxTaskGetStackHighWaterMark', 'takes internal RAM: let the emulator measure the stack (emulated_watch.cpp)', None),
@@ -106,6 +107,22 @@ def violations(path, area, name):
                     yield number, reason
 
 
+def hidden_lines(root):
+    """ESP-IDF's level is WARN, so a line of ours at INFO is only written if its tag is in kOwnTags (firmware/sdkconfig.defaults)."""
+    services = root / OWN_TAGS_IN
+    shown = re.search(r'kOwnTags = \{(.*?)\}', services.read_text(encoding='utf-8'), re.S) if services.exists() else None
+    if shown is None:
+        return
+    tags = set(re.findall(r'"([^"]+)"', shown.group(1)))
+    for path in sorted((root / 'firmware/components').rglob('*.cpp')):
+        text = path.read_text(encoding='utf-8')
+        names = dict(re.findall(r'\bconst char\* (\w+) =\s*"([^"]+)"', text))
+        for call in re.finditer(r'\bESP_LOGI\(\s*(?:"([^"]+)"|(\w+))', text):
+            tag = call.group(1) or names.get(call.group(2), call.group(2))
+            if tag not in tags:
+                yield path, text.count('\n', 0, call.start()) + 1, f'nobody sees this line: "{tag}" is not in kOwnTags ({OWN_TAGS_IN})'
+
+
 def main():
     root = pathlib.Path(sys.argv[1])
     count = 0
@@ -119,6 +136,9 @@ def main():
                 for number, reason in violations(path, area, path.relative_to(root).as_posix()):
                     print(f'{path.relative_to(root)}:{number}: {reason}')
                     count += 1
+    for path, number, reason in hidden_lines(root):
+        print(f'{path.relative_to(root)}:{number}: {reason}')
+        count += 1
     sys.exit(1 if count else 0)
 
 

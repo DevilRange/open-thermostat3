@@ -131,6 +131,14 @@ public:
         live_.integral = 0.0F;
         live_.integral_restored = true;
         live_.boiler.max_ch_setpoint_c = 75;
+        live_.boiler.max_ch_setpoint_is_known = true;
+        live_.boiler.ch_upper_is_known = true;
+        live_.boiler.exhaust_is_known = is_original;  // it tells its start values like values of the boiler
+        for (link::BoilerValue* const value :
+             {&live_.boiler.flow_c, &live_.boiler.return_c, &live_.boiler.dhw_c, &live_.boiler.dhw2_c,
+              &live_.boiler.outside_c, &live_.boiler.pressure_bar}) {
+            value->state = is_original ? link::ValueState::Valid : link::ValueState::NeverSent;
+        }
         start();
     }
 

@@ -401,7 +401,8 @@ def settings_on_the_way_back(browser, server):
     for ticks, body in ((0, {}), (1, {'removeExtras': True}), (2, {})):
         open_update(browser, server, {'settings': ours, 'update': {'previous': vendors}})
         browser.click('Go back…')
-        assert browser.run(losses) == ['PID floor 37 °C is not known there: PID can ask for less.', 'Set CH min there if your boiler needs a lowest temperature.',
+        assert browser.run(losses) == ['PID floor 37 °C is not known there: PID can ask for less.',
+                                       'Set CH min there if your boiler needs a lowest temperature. From 10 °C on, PID then goes on heating in a warm room too.',
                                        'Fallback to the built-in sensor ends.', 'Boost is +2 °C for 1 hour again.'], browser.run(losses)
         for _ in range(ticks):
             browser.click(box, 'checkbox')

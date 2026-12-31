@@ -54,6 +54,15 @@ public:
     void erase(std::string_view key) override {
         (void)storage_.eraseItem(space_, ItemType::ANY, std::string(key).c_str());
     }
+    /// As app::NvsStorage does it.
+    Presence look_for(std::string_view key) override {
+        const esp_err_t result = storage_.findKey(space_, std::string(key).c_str(), nullptr);
+        nvs_stats_t entries{};
+        const bool was_read = result == ESP_ERR_NVS_NOT_FOUND && storage_.fillStats(entries) == ESP_OK;
+        return result == ESP_OK ? Presence::There : was_read ? Presence::Missing : Presence::Unknown;
+    }
+    /// From now on the flash cannot be read.
+    void lose_flash() { area_.lose(); }
 
 private:
     static ItemType kind_of(StoredType type) {
@@ -134,6 +143,19 @@ TEST_CASE("the tool for the first installation is tested with the record that ou
         FAIL_CHECK("another form of the record: look whether tools/install/last_trial.py still reads it, then put "
                    << place.string() << " in place of " << OT3_INSTALLER_NOTES);
     }
+}
+
+TEST_CASE(
+    "the storage library calls what it cannot read missing, only its statistics tell that (NvsStorage::look_for)") {
+    Flash flash;
+    UpdateStorage storage(flash);
+    REQUIRE(write_number(storage, "here", std::uint8_t{1}));
+    CHECK(storage.look_for("here") == Presence::There);
+    CHECK(storage.look_for("never") == Presence::Missing);
+    storage.lose_flash();
+    CHECK_FALSE(read_number<std::uint8_t>(storage, "here").has_value());
+    CHECK(storage.look_for("here") == Presence::Unknown);
+    CHECK(storage.look_for("here") == Presence::Unknown);  // the page is given up, and that stays so
 }
 
 }  // namespace

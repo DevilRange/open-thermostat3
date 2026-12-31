@@ -76,6 +76,8 @@ private:
         std::optional<float> last_room_c;
         std::optional<float> filtered_c;
         std::optional<float> last_outside_c;
+        std::uint32_t last_outside_ms = 0;
+        bool last_is_of_boiler = false;
         bool room_failed = false;
         std::optional<std::uint32_t> last_control_ms;
         bool band_heats = false;

@@ -66,17 +66,20 @@ struct CurveOutside {
     Origin origin = Origin::Live;
 };
 
-/// True if the curve goes on without a value from this source, see OutsideBridge. The boiler's sensor gets no
-/// substitute, as in the original.
+/// True if the curve can go on without a value from this source, see OutsideBridge.
 [[nodiscard]] bool has_substitute(OutsideSource source);
 
 /// Keeps the heating curve going while the outside temperature is unknown: the last value for a limited time, then a
 /// fixed one. After a start it waits for a first value as long as the source may need; not with the vendor's weather
 /// service, which nobody asks. Only for a source that has_substitute().
+/// With the boiler's sensor it goes on only if the last value came from the boiler. Many boilers have no such sensor:
+/// with them the curve stays off until another source is chosen, as in the original, and does not begin to heat by
+/// itself (docs/design-decisions.md, 1).
 class OutsideBridge {
 public:
     explicit OutsideBridge(const Deviations& deviations)
-        : vendor_weather_is_asked_(!deviations.boiler_instead_of_vendor_weather) {}
+        : vendor_weather_is_asked_(!deviations.boiler_instead_of_vendor_weather),
+          lost_boiler_value_is_bridged_(deviations.lost_boiler_value_bridged) {}
 
     /// Nobody asks MQTT and weather services in this start: there is no first value of theirs to wait for.
     void leave_out_network(bool is_left_out) { network_is_left_out_ = is_left_out; }
@@ -90,11 +93,15 @@ public:
 private:
     enum class Value : std::uint8_t { Never, Valid, Lost };
 
+    [[nodiscard]] bool is_bridged() const;
+
     bool vendor_weather_is_asked_;
+    bool lost_boiler_value_is_bridged_;
     bool network_is_left_out_ = false;
     std::optional<OutsideSource> source_;
     Value value_ = Value::Never;
     bool time_is_over_ = false;  // for the first value or for the last one
+    bool last_is_of_boiler_ = false;
     float last_c_ = 0.0F;
     std::uint32_t since_ms_ = 0;
 };

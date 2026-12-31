@@ -54,14 +54,14 @@ TEST_CASE("live state: the action while the boiler does not answer, and while it
     CHECK(action("c_action") == "cooling");
 }
 
-TEST_CASE("B80: the live state tells no water temperature after DATA-INVALID, and 0.0 before the first answer") {
+TEST_CASE("B80: the live state tells no water temperature after DATA-INVALID and before the first answer") {
     using ot3::link::ValueState;
     ot3::settings::Settings settings;
     REQUIRE(ot3::settings::set_heating_mode(settings, "manual"));
     ot3::network::Readings readings;
     const auto value = [&](const char* name) { return ot3::json::parse(live(settings, readings))[name].text(); };
-    CHECK(value("c_current") == "0.0");
-    CHECK(value("w_current") == "0.0");
+    CHECK(value("c_current") == "nan");
+    CHECK(value("w_current") == "nan");
     readings.boiler.model.flow_c = {.value = 0.0F, .state = ValueState::NoValue};
     readings.boiler.model.dhw_c = {.value = 0.0F, .state = ValueState::NoValue};
     CHECK(value("c_current") == "nan");

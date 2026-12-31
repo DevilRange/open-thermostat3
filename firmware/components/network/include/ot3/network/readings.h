@@ -95,6 +95,14 @@ struct BoilerReadings {
     std::string_view error_statistics;                     ///< from link::StatisticsText
 };
 
+/// What the STM32 says about itself (F15). Only to be shown: nobody has compared it with a real chip.
+struct ChipReadings {
+    std::uint8_t cpu_version;
+    std::uint8_t program_version;
+    std::uint8_t board_revision;
+    std::uint32_t raw_uptime;  ///< at the time of the answer, in a unit that nobody has told (F15)
+};
+
 /// Figures of Hybrid since the start (hybrid::Statistics).
 struct HybridFigures {
     std::uint16_t starts;
@@ -181,6 +189,7 @@ struct Readings {
     std::optional<NextPointReadings> next_point;  ///< nothing: no point will act
     OutsideReadings outside{};
     BoilerReadings boiler{};
+    std::optional<ChipReadings> chip;  ///< nothing: no answer since it was started or asked last
     MqttReadings mqtt{};
     std::bitset<settings::kCount> not_stored;  ///< in use, but the storage has refused them: lost at the next start
     OwnSettingsReadings own_settings{};

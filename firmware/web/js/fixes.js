@@ -1,7 +1,7 @@
 // Faults of the original page that this page corrects (docs/original-bugs.md), one switch each. With all switches off the
 // page behaves exactly like the original; only that state is compared with it. The simulated thermostat serves this file in
 // both states, so each switch stays on a line of its own. "open": no place asks for it yet.
-// No faults but additions (docs/features/): F01, F02, F04, F05, F06, F07, F08, F10, F11, F12. D: number of a decision (docs/design-decisions.md).
+// No faults but additions (docs/features/): F01, F02, F04, F05, F06, F07, F08, F10, F11, F12, F15. D: number of a decision (docs/design-decisions.md).
 // No switch for B98 (wrong defaults in the help): the help texts are our own and name the real ones.
 export const FIXES = {
   refuseLockWithoutPassword: true, // own check
@@ -55,4 +55,9 @@ export const FIXES = {
   tellFloorInUse: true, // F10
   tellClosedExtras: true, // F11
   tellNotSaved: true, // F11
+  sensorPageFollowsSource: true, // D85
+  tellTargetLimits: true, // D86
+  tellOtherExhaustFormat: true, // D87
+  showChip: true, // F15
+  startValuesOfPid: true, // D89
 };

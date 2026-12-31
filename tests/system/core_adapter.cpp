@@ -37,6 +37,7 @@ control::ControlSettings core_settings(const UserSettings& user) {
     settings.heating = heating_settings(user);
     settings.sensors.room_source = static_cast<control::RoomSource>(user.room_source);
     settings.sensors.outside_source = static_cast<control::OutsideSource>(user.outside_source);
+    settings.sensors.fallback_to_builtin = user.sensor_fallback;
     settings.hot_water = {.enabled = user.hot_water,
                           .setpoint_c = user.hot_water_setpoint_c,
                           .legionella_boost = user.legionella_boost,
@@ -161,6 +162,7 @@ ThermostatState CoreThermostat::state() const {
             .hybrid = hybrid_.memory(),
             .hybrid_phase = hybrid_.phase(),
             .room_failed = orders.room.failed,
+            .on_builtin = orders.room_fallback.active,
             .link_lost = core_->boiler().link().presence.is_lost(now_ms_),
             .locked_out = hybrid.decision.state == hybrid::State::OffLock,
             .window_open = hybrid.window_open,

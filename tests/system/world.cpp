@@ -138,7 +138,9 @@ void World::choose_source(Knob knob) {
         outside_watches_.at(index).restart(now_ms_);
     }
     const std::size_t place = is_boiler ? static_cast<std::size_t>(OutsideSource::Boiler) : index;
-    take_old_value(outside_watches_.at(place).truth(now_ms_), now_ms_, outside_known_, outside_range_);
+    const SourceTruth old = outside_watches_.at(place).truth(now_ms_);
+    outside_is_of_boiler_ = old.has_value ? is_boiler : outside_is_of_boiler_;
+    take_old_value(old, now_ms_, outside_known_, outside_range_);
 }
 
 void World::take_down(StartReason reason, double seconds) {
@@ -167,6 +169,7 @@ void World::start_thermostat() {
     outside_range_.clear();
     room_known_ = false;
     outside_known_ = false;
+    outside_is_of_boiler_ = false;
     outside_unknown_count_ = 0;
     last_answer_ms_ = now_ms_;
     link_good_since_ms_ = now_ms_;

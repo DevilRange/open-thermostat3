@@ -15,8 +15,9 @@ constexpr std::string_view kNoPreset = "none";
 
 constexpr std::array kPresets = {HoldMode::Boost, HoldMode::Away, HoldMode::Vacation};
 
-/// As the page sends it for its button. The usual one of the hold itself is the setting `frostTemp` (spec 03b, 4.5).
-constexpr float kVacationPresetC = 10.0F;
+/// As the page sends it for its button. The usual one of the hold itself, the setting `frostTemp` (spec 03b, 4.5), is
+/// lower by default.
+constexpr float kVacationC = 10.0F;
 
 constexpr std::string_view kOn = "on";
 constexpr std::string_view kOff = "off";
@@ -90,7 +91,7 @@ constexpr std::array kPresetTexts = {
 
 }  // namespace
 
-WantedHold read_hold_command(Incoming command, std::string_view payload, HoldMode running,
+WantedHold read_hold_command(Incoming command, std::string_view payload, HoldMode running, float frost_protection_c,
                              const schedule::ScheduleDeviations& fixes) {
     WantedHold wanted = read_wanted(command, payload, fixes);
     if (!wanted.request.has_value()) {
@@ -101,7 +102,9 @@ WantedHold read_hold_command(Incoming command, std::string_view payload, HoldMod
     } else if (is_running(*wanted.request, running)) {
         wanted.request.reset();
     } else if (command == Incoming::Preset && wanted.request->mode == HoldMode::Vacation) {
-        wanted.request->temperature_c = kVacationPresetC;
+        wanted.request->temperature_c = kVacationC;
+    } else if (wanted.request->mode == HoldMode::Vacation && !wanted.request->temperature_c.has_value()) {
+        wanted.request->temperature_c = std::max(kVacationC, frost_protection_c);
     }
     return wanted;
 }

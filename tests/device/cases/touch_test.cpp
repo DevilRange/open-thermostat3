@@ -54,6 +54,29 @@ TEST_CASE("the touch that wakes the dark display does not press the button under
     CHECK(modes_stored_after(run_as_the_original, {65'000}) == 1);
 }
 
+TEST_CASE("a second tap on a reset button counts only if the display has stayed bright (decision 82)") {
+    // Longer than the 7 passes after which a dimmed display looks for a finger.
+    constexpr double kTouchMs = 700;
+    constexpr std::uint8_t kDimAfterS = 3;
+    constexpr double kFirstMs = 14'000;
+    const auto touch = [](double from_ms, std::uint16_t x, std::uint16_t y) {
+        return Finger{.from_ms = from_ms, .to_ms = from_ms + kTouchMs, .x = x, .y = y};
+    };
+    const auto restarts = [&](double second_ms) {
+        const Lines trace = ot3::device_test::run_application(
+            [&](Board& board) {
+                board.connect_aht20();
+                board.flash_namespace("ot-thermostat")["DispDimTout"] = {.type = 'b', .content = {kDimAfterS}};
+                board.connect_gt911(kGt911, {touch(8'000, 436, 76), touch(10'000, 446, 256), touch(12'000, 350, 366),
+                                             touch(kFirstMs, 100, 207), touch(second_ms, 100, 207)});
+            },
+            25'000);
+        return count(trace, "esp_restart");
+    };
+    CHECK(restarts(kFirstMs + 2'000) == 1);
+    CHECK(restarts(kFirstMs + 4'300) == 0);  // it would still be within the 5 s
+}
+
 TEST_CASE("the display follows the finger on \"Dim brightness\" in every pass, though it is darker then (B133)") {
     constexpr std::uint16_t kDimmedSliderY = 287;
     constexpr double kStartMs = 12'000;

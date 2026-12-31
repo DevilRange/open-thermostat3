@@ -62,6 +62,8 @@ bool explains(Fix fix, Kind kind, const History& history) {
         case Fix::B172:
         case Fix::F09:
         case Fix::D65:
+        case Fix::Link:
+        case Fix::Weather:
         case Fix::F04:
             return false;
         case Fix::B55:
@@ -86,7 +88,8 @@ bool moves_messages(const Fixes& fixes, Kind kind) {
     }
     return kind == Kind::Discovery &&
            (has(fixes, Fix::B51) || has(fixes, Fix::B53) || has(fixes, Fix::B54) || has(fixes, Fix::B61) ||
-            has(fixes, Fix::B172) || has(fixes, Fix::F09) || has(fixes, Fix::D65) || has(fixes, Fix::F04));
+            has(fixes, Fix::B172) || has(fixes, Fix::F09) || has(fixes, Fix::D65) || has(fixes, Fix::Link) ||
+            has(fixes, Fix::Weather) || has(fixes, Fix::F04));
 }
 
 /// A house that gives two versions the same input.

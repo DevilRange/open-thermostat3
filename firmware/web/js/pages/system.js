@@ -7,7 +7,7 @@ import { maintenanceCard } from '../maintenance.js';
 import { readJson, readRepeatedly, sendJson } from '../net.js';
 import { reducedText, statusNotice } from '../sensor-fallback.js';
 import { buildSettingsPage } from '../settings-page.js';
-import { STATUS_ROWS, isBluetooth, showsBuiltIn } from '../system-status.js';
+import { STATUS_ROWS, isBluetooth, needsExhaustSwitch, showsBuiltIn, showsChip } from '../system-status.js';
 import { SYSTEM } from '../texts.js';
 
 const READ_AGAIN_MS = 2000;
@@ -46,7 +46,9 @@ function buildStatus() {
       line.set(...read(status));
       if (BLUETOOTH_ROWS.includes(key)) line.element.hidden = !isBluetooth(status);
       if (key === 'restart') line.element.hidden = !status.restartReason;
+      if (key === 'exhaust') line.element.hidden = !needsExhaustSwitch(status);
       if (key === 'builtIn') line.element.hidden = !showsBuiltIn(status);
+      if (key === 'chip') line.element.hidden = !showsChip(status);
     }
   }
   return { group, show, notice: reduced.element };

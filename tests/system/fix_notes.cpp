@@ -122,6 +122,7 @@ constexpr std::array<Switch, sizeof(Deviations) + sizeof(H)> kSwitches{{
     {"outside_expires", "B06", &D::outside_expires, outside_missing, kOutside},
     {"boiler_zero_is_a_value", "B11", &D::boiler_zero_is_a_value, boiler_outside_zero, kOutside, {"B80", ""}},
     {"outside_loss_bridged", "B06", &D::outside_loss_bridged, outside_missing, kOutside},
+    {"lost_boiler_value_bridged", "no. 1", &D::lost_boiler_value_bridged, boiler_value_lost, kOutside, {"B06", "B10"}},
     {"boiler_instead_of_vendor_weather",
      "no. 65",
      &D::boiler_instead_of_vendor_weather,

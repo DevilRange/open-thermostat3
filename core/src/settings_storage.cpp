@@ -129,14 +129,16 @@ private:
 
 /// The order matters if the power goes in between, and in a full storage. First what is ours, see waits_for_floor(),
 /// and the mode "off": then nothing heats without a limit that a reset has already taken away. Last what needs others:
-/// "on" for the login, and the topics, which cannot be erased and need a place that others have left.
+/// "on" for the login, and what cannot be erased and needs a place that others have left: the topics, and Kp and Ki,
+/// which a reset does not set to their defaults.
 [[gnu::noinline]] int turn_of(Id id, const Settings& settings, const SettingsDeviations& fixes) {
     const bool is_off = id == Id::ChMode && settings.get<Id::ChMode>() == "off";
     if (is_ours(id) || (is_off && fixes.refused_default_erased)) {
         return 0;
     }
     const bool is_login = id == Id::WebAuthEn && settings.get<Id::WebAuthEn>() && fixes.password_before_login;
-    return is_login || (id == Id::MqttIdTopics && fixes.refused_default_erased) ? 2 : 1;
+    const bool needs_place = id == Id::MqttIdTopics || id == Id::PidKp || id == Id::PidKi;
+    return is_login || (needs_place && fixes.refused_default_erased) ? 2 : 1;
 }
 
 [[gnu::noinline]] void write_settings(const std::bitset<kCount>& wanted, Settings& settings, const StoragePair& storage,
@@ -271,6 +273,15 @@ std::bitset<kCount> load_settings(Settings& settings, const StoragePair& storage
         unusable.set(index_of(Id::RoomSp));
     }
     return unusable;
+}
+
+bool has_never_heated(const StoragePair& storage) {
+    // The schedule: only a long one fills the storage, and in a full one the mode "off" is stored by erasing its entry.
+    constexpr std::array kSigns = {
+        Id::ChMode, Id::HeatingAlgo, Id::PidKp, Id::PidKi, Id::ChMin, Id::ChLimit, Id::PidFloor, Id::Schedule,
+    };
+    return std::ranges::all_of(
+        kSigns, [&](Id id) { return place_of(id, storage).look_for(row_of(id).key) == Presence::Missing; });
 }
 
 bool save_at_once(Id id, Settings& settings, const StoragePair& storage) {

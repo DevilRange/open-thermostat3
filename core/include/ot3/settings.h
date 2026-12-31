@@ -97,7 +97,20 @@ void announce_learned_value(Settings& settings, Id id);
 /// Every setting gets its default, learned values and the password of the web page too (spec 03a, 4.9).
 void reset_to_defaults(Settings& settings);
 
-/// Our settings that differ from their default. They act again after a visit to the original (docs/features/F11, B.2).
+/// The PID of a thermostat that nobody has heated with yet, and after a reset. These are no defaults: a missing entry
+/// goes on meaning the original's 30, 0.01 and no floor, so that an update changes nobody's heating
+/// (docs/design-decisions.md, 89).
+inline constexpr float kStartKp = 20.0F;
+inline constexpr float kStartKi = 0.005F;
+inline constexpr float kStartFloorC = 25.0F;
+void set_start_values(Settings& settings);
+
+/// A reset that the user asks for: the defaults, and the start values of the PID. `ours_are_stored`: without a place
+/// for the floor all three stay at their defaults, because Kp and Ki alone were not meant.
+void reset_as_new(Settings& settings, bool ours_are_stored);
+
+/// Our settings that somebody has chosen: they differ from their default, and the PID floor also from its start value.
+/// They act again after a visit to the original (docs/features/F11, B.2).
 [[nodiscard]] std::bitset<kCount> ours_in_use(const Settings& settings);
 /// Sets those to their defaults and nothing else.
 void reset_ours(Settings& settings);

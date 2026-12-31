@@ -13,7 +13,7 @@ import { readJson, sendJson } from '../net.js';
 import { saveBar } from '../settings-page.js';
 import { SCHEDULE } from '../texts.js';
 import { timeZones } from '../time-zones.js';
-import { DAYS, addPoint, changePoint, copyDay, deletePoint, freeTime, isTaken, readWeek, sortDay } from '../week.js';
+import { DAYS, addPoint, changePoint, copyDay, deletePoint, freeTime, isTaken, limitedTarget, readWeek, sortDay } from '../week.js';
 
 const TARGET_LIMITS = { min: 5, max: 30, step: 0.5 };
 const WARM_C = 19.5;
@@ -24,18 +24,26 @@ const FIELDS = [{ name: 'enabled', kind: 'switch' }, { name: 'zone', kind: 'choi
 const { main } = buildFrame('schedule');
 const unsaved = notSavedNotice(['schedule', 'scheduleEn', 'tz', 'tzId']);
 let day = DAYS[0];
+let limits = null; // of the room temperature, set on the Heating page
 load();
 unsaved.check();
 
 async function load() {
   let stored;
   try {
-    stored = await readJson('/schedule-state');
+    [stored, limits] = await Promise.all([readJson('/schedule-state'), readLimits()]);
   } catch (error) {
     main.replaceChildren(banner('danger', SCHEDULE.loadFailed(error.message)));
     return;
   }
   show(stored);
+}
+
+/** Without an answer there are no hints. */
+async function readLimits() {
+  if (!FIXES.tellTargetLimits) return null;
+  const settings = await readJson('/config-state').catch(() => null);
+  return settings && { lowest: settings.roomSpMin, highest: settings.roomSpMax };
 }
 
 /** The text of a week, the same for weeks with the same points, however they are written. */
@@ -149,6 +157,7 @@ function dayCard(form, week) {
   const element = card();
   let drawn;
   let steppers;
+  let hints;
   let keepRows = false;
   function changeInPlace(index, change) {
     keepRows = true;
@@ -164,10 +173,16 @@ function dayCard(form, week) {
       steppers = points.map((point, index) => stepper({
         ...TARGET_LIMITS, label: SCHEDULE.temperature, unit: '°', onInput: v => { week.value = changePoint(week.value, day, index, { v }); },
       }));
-      element.replaceChildren(...points.map((point, index) => pointRow(week, point, index, steppers[index], changeInPlace)));
+      hints = points.map(() => el('div', { class: 'row-hint limit' }));
+      element.replaceChildren(...points.flatMap((point, index) => [pointRow(week, point, index, steppers[index], changeInPlace), hints[index]]));
       if (!points.length) element.append(el('div', { class: 'day-empty' }, SCHEDULE.empty.map(text => el('div', { text }))));
     }
-    points.forEach((point, index) => steppers[index].show(point.v ?? 0));
+    points.forEach((point, index) => {
+      steppers[index].show(point.v ?? 0);
+      const counted = limitedTarget(point.v, limits);
+      hints[index].hidden = counted === null;
+      if (counted !== null) setText(hints[index], SCHEDULE.limited(counted, counted < point.v));
+    });
   });
   return element;
 }

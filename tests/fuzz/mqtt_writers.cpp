@@ -210,7 +210,7 @@ void check_discovery(const Settings& settings, const mqtt::LiveValues& live, con
     const mqtt::DeviceId id{mqtt::MacAddress{0xA1, 0xB2, 0xC3, 0xD4, 0xE5, 0xF6}};
     const mqtt::Origin origin{.name = "a", .url = "b", .version = "c"};
     mqtt::AnnouncedFacts facts = mqtt::facts_to_announce(settings, live, fixes);
-    facts.builtin_sensor = true;
+    facts.builtin_with_any_source = true;
     const mqtt::Announcer announcer(id, origin, facts);
     for (std::size_t i = 0; i < mqtt::kAnnouncements + mqtt::kOwnAnnouncements; ++i) {
         const std::string text =

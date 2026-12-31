@@ -16,7 +16,8 @@ struct FallbackState {
 };
 
 /// F01, docs/features/F01-sensor-fallback.md: the built-in sensor stands in for a room sensor that has failed. When a
-/// sensor has failed is not decided here, but by the sensor itself (spec 01, 8.4).
+/// sensor has failed is not decided here, but by the sensor itself (spec 01, 8.4). The difference between the two is
+/// learned also while the setting is off, so that switching it on later starts with a corrected value.
 class SensorFallback {
 public:
     struct Input {
@@ -39,6 +40,7 @@ public:
 private:
     void follow(const RoomSensor& sensor);
     [[nodiscard]] bool chosen_is_back(std::uint32_t now_ms, bool is_good);
+    void learn(std::uint32_t now_ms, const Input& input);
     void count_minutes(std::uint32_t now_ms);
 
     SensorDifference difference_;
@@ -47,6 +49,7 @@ private:
     std::uint32_t minute_ms_ = 0;      // start of the present minute of the state
     std::uint32_t good_since_ms_ = 0;  // the chosen sensor, if `was_good_`
     bool was_good_ = false;
+    bool is_on_trial_ = false;  // the chosen sensor had failed and is not back yet
 };
 
 }  // namespace ot3::control

@@ -42,6 +42,11 @@ const figure = value => (isShown(value) ? String(Math.round(value)) : NO_NUMBER)
 const share = value => (isShown(value) ? HYBRID.percent(figure(value)) : NO_NUMBER);
 const degrees = value => HYBRID.degrees(n1(value));
 
+/** A boiler may tell only one of the two, or none. */
+function lifetimeStarts({ burnerStarts, burnerHours }) {
+  return isShown(burnerStarts) || isShown(burnerHours) ? HYBRID.startsValue(figure(burnerStarts), figure(burnerHours)) : NO_NUMBER;
+}
+
 /** name of a status row -> [text, tone] */
 export function statusTexts(state) {
   return {
@@ -54,7 +59,7 @@ export function statusTexts(state) {
     curveFlow: [degrees(state.tsetFF)],
     attenuated: [degrees(state.toutAtt)],
     duty: [HYBRID.dutyValue(share(state.dutyPct), figure(state.dm))],
-    starts: [HYBRID.startsValue(state.burnerStarts, state.burnerHours)],
+    starts: [lifetimeStarts(state)],
     boiler: [state.capacityKw ? HYBRID.boilerValue(state.capacityKw, state.minModPct) : NO_NUMBER],
     capabilities: [state.capMap || NO_NUMBER],
     state: [state.state || NO_NUMBER],

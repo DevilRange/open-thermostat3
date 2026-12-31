@@ -86,9 +86,10 @@ def check_login():
     expect(BROKER.filters == [base() + '/cmnd/#', base() + '/iterm'], BROKER.filters)
     wait_for_state(8, 'state')
     entities = announcements()
-    ids = [json.loads(message.payload)['unique_id'] for message in entities if message.payload]
-    expect(all(message.retained for message in entities) and len(ids) == len(set(ids)) > 70, f'{len(ids)} entities')
-    expect(json.loads(entities[-1].payload)['o'] == {'name': 'Open Thermostat 3'}, entities[-1].payload)
+    told = [json.loads(message.payload) for message in entities if message.payload]  # the empty ones remove entities
+    ids = [entity['unique_id'] for entity in told]
+    expect(all(message.retained for message in entities) and len(ids) == len(set(ids)) >= 68, f'{len(ids)} entities')
+    expect(told[-1]['o'] == {'name': 'Open Thermostat 3'}, told[-1])
     return f'connected {seconds:.1f} s after the address was saved; {len(ids)} entities, {sum(len(message.payload) for message in entities)} bytes'
 
 

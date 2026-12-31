@@ -23,7 +23,8 @@ namespace ot3::test {
 enum class Kind : std::uint8_t { Settings, Orders, Subscriptions, Discovery, State, Schedule, Availability, Log };
 inline constexpr std::size_t kKinds = 8;
 
-/// The fixes in the order of MqttDeviations; D65: decision 65. Those of the link come last: B81 and F04.
+/// The fixes in the order of MqttDeviations; D65: decision 65, Link: 3d-16, Weather: 3d-17. B81 and F04 come last,
+/// because they have their switches in Deviations.
 enum class Fix : std::uint8_t {
     B49,
     B50,
@@ -41,10 +42,12 @@ enum class Fix : std::uint8_t {
     F09,
     D65,
     B183,
+    Link,
+    Weather,
     B81,
     F04
 };
-inline constexpr std::size_t kFixes = 18;
+inline constexpr std::size_t kFixes = 20;
 using Fixes = std::bitset<kFixes>;
 
 inline mqtt::MqttDeviations mqtt_fixes(const Fixes& fixes) {

@@ -5,7 +5,7 @@ This guide is only for the DIYLESS OpenTherm Thermostat 3. The installation has 
 You need:
 - a day when somebody is at home and the house can go without heating for a few hours
 - a computer with Python 3.10 or newer and a USB-C cable that carries data, within reach of your Wi-Fi
-- two files from the [release page](../../../releases): `open-thermostat3-1.0.0-update.bin` (the firmware) and `open-thermostat3-1.0.0-install.zip` (the tool that installs it)
+- two files from the [release page](../../../releases): `open-thermostat3-1.1.0-update.bin` (the firmware) and `open-thermostat3-1.1.0-install.zip` (the tool that installs it)
 
 ## 1. Get ready
 
@@ -42,8 +42,8 @@ This only reads, and took about a minute. Go on if it says "Both readings are eq
 
 The first command shows what would be written. The second one writes it, in about half a minute:
 
-    python first_install.py install --port PORT --folder ~/thermostat-backup open-thermostat3-1.0.0-update.bin
-    python first_install.py install --port PORT --folder ~/thermostat-backup open-thermostat3-1.0.0-update.bin --write
+    python first_install.py install --port PORT --folder ~/thermostat-backup open-thermostat3-1.1.0-update.bin
+    python first_install.py install --port PORT --folder ~/thermostat-backup open-thermostat3-1.1.0-update.bin --write
 
 > [!WARNING]
 > The new version now runs on trial. Until the trial is over, don't cut the power and don't use the tool: either brings the original back. That is meant to happen, and you can install again.
@@ -61,11 +61,13 @@ Your Wi-Fi, passwords, MQTT, sensors, schedule and heating settings are taken ov
 
 [Go back](go-back.md) if it heats although the room is clearly too warm, if OpenTherm has no connection for more than 3 minutes, if settings are missing, or if it restarts again and again.
 
+When you are away in winter, choose Vacation on the Home page, not Off: with the mode Off only Hybrid protects the house from frost ([more](settings.md#away-in-winter)).
+
 ## What is different at once
 
 - PID switches the heating off in a warm room, also with "CH setpoint min" at 10 or more. For a lowest water temperature use the [PID floor](settings.md#pid-floor).
 - MQTT commands that your broker keeps ("retain") are ignored when the thermostat connects.
-- "DIYLESS cloud weather" is gone. If you used it, choose another source for the outside temperature on the Heating page.
+- "DIYLESS cloud weather" is gone. If you used it, choose another source for the outside temperature on the Heating page. Its four entities "Diyless Out Sensor ..." disappear from Home Assistant.
 - If you had the original with the PID floor patch, write down "CH setpoint min" before you switch. After the trial, answer "Use as PID floor" on the Heating page.
 
 Later versions need no cable: Menu, Firmware update, "Install from a file".

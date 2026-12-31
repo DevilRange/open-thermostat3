@@ -173,6 +173,9 @@ public:
         // Without it our own settings have their defaults.
         static_cast<void>(ours_.open(kOurs, ot3::app::own_area::kPartition));
         bad_ = ot3::settings::load_settings(settings_, pair_, kFixes);
+        if (ot3::settings::has_never_heated(pair_)) {  // as SettingsPart::load()
+            ot3::settings::set_start_values(settings_);
+        }
     }
     void print(std::ostream& out) const {
         for (const auto& row : ot3::settings::kTable) {
@@ -184,7 +187,7 @@ public:
     }
     void change(const std::string& key, const Bytes& content) {
         if (key == kReset) {
-            ot3::settings::reset_to_defaults(settings_);
+            ot3::settings::reset_as_new(settings_, true);
             was_reset_ = true;
             return;
         }

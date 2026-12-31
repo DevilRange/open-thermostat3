@@ -5,8 +5,8 @@ import sys
 import time
 
 import commands
-from entities import part_entities, part_load, part_moves, part_outside
-from house import OWN, STATE, House, compare_sensors, settle
+from entities import part_entities, part_load, part_moves, part_outside, part_update
+from house import OWN, STATE, House, compare_sensors, settle, vendor_weather
 from lab import Thermostat, wait_until
 from repairs import part_repairs
 
@@ -73,6 +73,7 @@ def make_own(house, unit, number):
     change(f'diyless_schedulesw_{mac}', name=f'Clock {number}', hidden_by='user')
     change(f'diyless_{mac}_ambLight', disabled_by='user')
     change(f'diyless_dhw_{mac}', new_entity_id=f'climate.shower_{number}', area_id='bedroom')
+    change(f'diyless_{mac}_dlOutSenState', new_entity_id=f'binary_sensor.cloud_{number}', name=f'Cloud {number}', area_id='kitchen')  # ours removes it
     device = next(row for row in ha.ws(type='config/device_registry/list') if ['mqtt', f'diyless_{mac}'] in row['identifiers'])
     ha.ws(type='config/device_registry/update', device_id=device['id'], name_by_user=f'Hall {number}', area_id='living_room')
 
@@ -95,10 +96,11 @@ def picture(house, unit):
     return rows, devices
 
 
-def compare_pictures(house, name, before, after, mac, own_expected, may_change=()):
+def compare_pictures(house, name, before, after, mac, own_expected, gone=frozenset(), may_change=()):
+    """`gone`: the entities that have to be missing afterwards."""
     report, own = house.report, {text.format(mac) for text in OWN}
     (old, old_devices), (new, new_devices) = before, after
-    report.check(f'{name}: every entity is still there', not set(old) - set(new), sorted(set(old) - set(new)))
+    report.check(f'{name}: every entity is still there' + (f', but for {len(gone)}' if gone else ''), set(old) - set(new) == gone, sorted(set(old) - set(new)))
     report.check(f'{name}: only our own ones are new', set(new) - set(old) <= own and len(set(new) & own) == own_expected, sorted(set(new) - set(old)))
     changed = {}
     for unique in set(old) & set(new):
@@ -110,13 +112,22 @@ def compare_pictures(house, name, before, after, mac, own_expected, may_change=(
         if difference:
             changed[unique] = difference
     report.check(f'{name}: names, IDs, areas, options, units and limits are the same', not changed, changed)
-    dead = [unique for unique in old if old[unique]['alive'] and not new.get(unique, {}).get('alive')]
+    dead = [unique for unique in old if unique not in gone and old[unique]['alive'] and not new.get(unique, {}).get('alive')]
     report.check(f'{name}: nothing that lived is dead', not dead, dead)
     ids, second = [row['entity_id'] for row in new.values()], [row['entity_id'] for unique, row in new.items() if unique not in old and row['entity_id'].endswith('_2')]
     report.check(f'{name}: nothing twice', len(ids) == len(set(ids)) and not second, second)
     report.check(f'{name}: one device, the same one, with its name and area', len(new_devices) == 1 and
                  all(old_devices[0][key] == new_devices[0][key] for key in ('id', 'name', 'name_by_user', 'area_id', 'manufacturer', 'model', 'serial_number', 'identifiers')),
                  new_devices)
+
+
+def delete_left_over(house, name, unit):
+    """Home Assistant was off when our firmware removed the vendor's weather service: it does not hear of it, and the user can delete what is left."""
+    left = {unique: row['entity_id'] for unique, row in house.ha.entities().items() if unique in vendor_weather(unit.mac)}
+    shown = {entity: (house.ha.state(entity) or {'state': 'missing'})['state'] for entity in left.values()}
+    house.report.check(f'{name}: the four of the vendor\'s weather are left over, without a value', len(left) == 4 and set(shown.values()) == {'unavailable'}, shown)
+    answers = [house.ha.ws(type='config/entity_registry/remove', entity_id=entity) for entity in shown]
+    house.report.check(f'{name}: the user can delete them', not vendor_weather(unit.mac) & set(house.ha.entities()), answers)
 
 
 def check_automation(house, name, unit, number):
@@ -161,15 +172,17 @@ def part_change(house):
         house.wait_for_life(new)
         report.note(f'the heating entity lives {time.monotonic() - start:.1f} s after our firmware connected')
         settle(6)
-        own = 3 if settings.get('sensorFallback') else 2
-        compare_pictures(house, f'{name}, ours', before, picture(house, new), new.mac, own)
+        if change.get('down'):
+            delete_left_over(house, name, new)
+        own = 2 if settings.get('sensorFallback') else 1
+        compare_pictures(house, f'{name}, ours', before, picture(house, new), new.mac, own, vendor_weather(new.mac))
         count, wrong = compare_sensors(house, new)
         report.check(f'{name}, ours: {count} sensors show what the message says', not wrong, wrong)
         check_automation(house, f'{name}, ours', new, number)
         ha.restart()
         house.wait_for_life(new)
         settle(settings.get('HaStatePeriod', 5) + 2)
-        compare_pictures(house, f'{name}, ours after a restart of Home Assistant', before, picture(house, new), new.mac, own)
+        compare_pictures(house, f'{name}, ours after a restart of Home Assistant', before, picture(house, new), new.mac, own, vendor_weather(new.mac))
         house.check_log(f'{name}, ours')
 
         new.end()
@@ -188,7 +201,7 @@ def part_change(house):
 
 
 PARTS = {'recorded': part_recorded, 'change': part_change, 'entities': part_entities, 'commands': commands.part_commands, 'holds': commands.part_holds, 'load': part_load,
-         'moves': part_moves, 'outside': part_outside, 'repairs': part_repairs}
+         'moves': part_moves, 'update': part_update, 'outside': part_outside, 'repairs': part_repairs}
 
 
 def main(names):

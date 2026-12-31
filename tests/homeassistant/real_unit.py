@@ -28,7 +28,7 @@ SETTINGS = {'heatingAlgorithm': 0, 'pidKp': KP, 'pidKi': 0.0001, 'pidFloor': FLO
 COMMANDS = '/cmnd/things/thermostat/properties/'
 STATE = '/stat/things/thermostat/properties'
 NOT_IN_THE_EMULATOR = {
-    'ble': 'no Bluetooth yet', 'intSen': 'the emulator has no built-in sensor (AHT20)', 'dlOut': 'the emulator has no internet', 'owm': 'the emulator has no internet',
+    'ble': 'no Bluetooth yet', 'owm': 'the emulator has no internet',
     'wapi': 'the emulator has no internet'}
 # Entities without a value of boiler, sensors or settings. A button that was never pressed is `unknown`. The signal is the fixed one of the emulator's radio.
 FIXED = {'btnDisplayOn': 'unknown', 'btnDisplayOff': 'unknown', 'btnDisplayDimOn': 'unavailable', 'wifiRssi': '-50'}
@@ -164,8 +164,8 @@ def truth_of_boiler(unit):
     """What boiler and STM32 have. Keys: the object of the entity in the table of specs/03d-mqtt.md, 4.7."""
     boiler, now = unit.boiler, unit.boiler.now
     if boiler.is_silent:
-        return {name: 'unavailable' for name in ('otFlameLevel', 'otFlameState', 'otCHTemperature', 'otCHSetpoint', 'otCHActive', 'otCHUpper', 'otCHMax', 'otCHPressure', 'otCHRetTemp',
-                                                 'otDhwState', 'otDhwTemp', 'otDhwTemp2', 'otOutdoorTemp', 'otExhaustTemp', 'otDiagnostics', 'otFault', 'otFaultCode', 'otFaultFlags', 'otConnState')}
+        return {'otConnState': False, **{name: 'unavailable' for name in ('otFlameLevel', 'otFlameState', 'otCHTemperature', 'otCHSetpoint', 'otCHActive', 'otCHUpper', 'otCHMax', 'otCHPressure', 'otCHRetTemp',
+                                                 'otDhwState', 'otDhwTemp', 'otDhwTemp2', 'otOutdoorTemp', 'otExhaustTemp', 'otDiagnostics', 'otFault', 'otFaultCode', 'otFaultFlags')}}
     flags = [(0, 'service required'), (2, 'low water pressure'), (3, 'gas/flame fault'), (4, 'air pressure fault'), (5, 'water over-temp')]
     told = ', '.join(text for bit, text in flags if now['fault_flags'] >> bit & 1)
     return {'otFlameLevel': nearly(now['modulation']), 'otFlameState': boiler.burns, 'otCHTemperature': nearly(now['flow']), 'otCHSetpoint': nearly(boiler.flow_order),
@@ -182,8 +182,10 @@ def truth_of_the_rest(unit, room_source, schedule=False):
     here = {'piFactorI': lambda shown: abs(boiler.flow_order - max(10, min(CH_MAX, float(shown) + KP * (unit.target - unit.room_now)))) < 0.6 if boiler.heats else float(shown) >= FLOOR,
             'mqttOutSenTemp': nearly(unit.outside), 'mqttOutSenConnState': True, 'mqttOutSenState': True, 'mqttOutSenLastSeen': nearly(age, 9 * PATIENCE), 'outdoorTemp': nearly(unit.outside),
             'scheduleState': schedule, 'dispLit': True, 'dispDim': False, 'dispOnLvl': nearly(ON_LEVEL), 'dispDimLvl': nearly(DIM_LEVEL), 'dispCurrLvl': nearly(ON_LEVEL),
-            'ambLight': nearly(boiler.now['light']), 'uptime': lambda shown: 0 < float(shown) <= time.monotonic() - unit.started + 2, 'roomFallback': False,
-            'builtinSensorTemp': 'unknown' if unit.builtin is None else nearly(unit.builtin, 0.06)}  # F04: always there, `unknown` without a good value
+            'ambLight': nearly(boiler.now['light']), 'uptime': lambda shown: 0 < float(shown) <= time.monotonic() - unit.started + 2, 'roomFallback': False}
+    # F04: the built-in sensor has a value beside another source, too.
+    here |= dict.fromkeys(('intSenTemp', 'intSenConnState', 'intSenState'), 'unavailable') if unit.builtin is None else {
+        'intSenTemp': nearly(unit.builtin, 0.06), 'intSenConnState': 'unknown', 'intSenState': False}
     pushed = {'mqttSenTemp': nearly(unit.room), 'mqttSenConnState': True, 'mqttSenState': True, 'mqttSenLastSeen': nearly(age, 9 * PATIENCE)}
     wired = {'stmExtSenTemp': nearly(boiler.now['wired']), 'stmExtSenConnState': True, 'stmExtSenState': True, 'stmExtSenLastSeen': nearly(3, 9 * PATIENCE)}
     return {**here, **(pushed if room_source == 'mqtt' else wired)}

@@ -64,7 +64,10 @@ inline std::string without_additions(const Fixes& fixes, const std::string& topi
 }
 
 /// The message of the original as the fixed version has to have it: with B59 the button that turns the screen off is
-/// always available, with B172 the fault flags are no number, and unknown without a fault.
+/// always available, with B172 the fault flags are no number, and unknown without a fault, with 3d-16 the link to
+/// the boiler is available without the boiler, with 3d-17 the
+/// vendor's weather service has no entities, with F04 the entity of the built-in sensor reads the value that is there
+/// with every source.
 inline std::string as_fixed(const Fixes& fixes, const std::string& topic, std::string message) {
     if (has(fixes, Fix::B59) && topic.ends_with("/avail")) {
         replace_all(message, R"("screenOff":"offline")", R"("screenOff":"online")");
@@ -73,6 +76,15 @@ inline std::string as_fixed(const Fixes& fixes, const std::string& topic, std::s
         replace_all(message, R"(,"state_class":"measurement")", "");
         replace_all(message, R"(,"suggested_display_precision":0)", "");
         replace_all(message, "{{value_json.FaultFlags}}", "{{value_json.FaultFlags or None}}");
+    }
+    if (has(fixes, Fix::Link) && topic.ends_with("/otConnState/config")) {
+        replace_all(message, "{{value_json.ot}}", "{{value_json.climate}}");
+    }
+    if (has(fixes, Fix::Weather) && topic.find("/dlOutSen") != std::string::npos) {
+        return "";
+    }
+    if (has(fixes, Fix::F04) && topic.ends_with("/intSenTemp/config")) {
+        replace_all(message, "{{value_json.intSenTemp}}", "{{value_json.SensorInt | default(none)}}");
     }
     return message;
 }
@@ -87,9 +99,6 @@ inline bool may_differ(const Fixes& fixes, const std::string& topic, const std::
     }
     if (topic.ends_with("/outsideFallback/config")) {
         return has(fixes, Fix::D65);
-    }
-    if (topic.ends_with("/builtinSensorTemp/config")) {
-        return has(fixes, Fix::F04);
     }
     // The original announces a change of the boiler only with the next change of a setting.
     const bool is_told_at_once = has(fixes, Fix::B54) || has(fixes, Fix::B53);

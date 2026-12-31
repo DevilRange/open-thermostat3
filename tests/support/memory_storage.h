@@ -27,7 +27,8 @@ public:
 
     std::optional<std::size_t> read(std::string_view key, StoredType type, std::span<std::byte> target) override {
         const auto found = entries.find(std::string(key));
-        if (found == entries.end() || found->second.type != type || found->second.content.size() > target.size()) {
+        if (found == entries.end() || unreadable_keys.contains(found->first) || found->second.type != type ||
+            found->second.content.size() > target.size()) {
             return std::nullopt;
         }
         std::ranges::copy(found->second.content, target.begin());
@@ -44,6 +45,13 @@ public:
     }
 
     void erase(std::string_view key) override { entries.erase(std::string(key)); }
+
+    Presence look_for(std::string_view key) override {
+        if (unreadable_keys.contains(std::string(key))) {
+            return Presence::Unknown;
+        }
+        return entries.contains(std::string(key)) ? Presence::There : Presence::Missing;
+    }
 
     template <typename Number>
     void put(const std::string& key, Number value) {
@@ -72,8 +80,9 @@ public:
     }
 
     std::map<std::string, Entry> entries;
-    std::vector<std::string> written;   ///< the keys in the order of the writes
-    std::set<std::string> broken_keys;  ///< writing these fails
+    std::vector<std::string> written;       ///< the keys in the order of the writes
+    std::set<std::string> broken_keys;      ///< writing these fails
+    std::set<std::string> unreadable_keys;  ///< reading these fails, whether they are there or not
 
 protected:
     ~EntriesInMemory() = default;

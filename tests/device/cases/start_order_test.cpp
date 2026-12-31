@@ -172,3 +172,18 @@ TEST_CASE("an STM32 that misses the first word: the next one comes 2.1 s later, 
     REQUIRE(second != words.end());
     CHECK(second->time_ms <= 51'000.0);
 }
+
+TEST_CASE("our own lines at INFO are switched on before anything else; ESP-IDF's parts write only warnings") {
+    const Lines trace = run_application([](Board&) {}, 100);
+    std::size_t last = 0;
+    for (const std::string tag :
+         {"OT", "burner", "hybrid", "start", "stm-update", "stm32", "update", "weather", "wifi-link"}) {
+        CAPTURE(tag);
+        const std::size_t place = place_of(trace, R"("esp_log_level_set", "tag": ")" + tag + R"(", "level": 3)");
+        CHECK(place < trace.size());
+        last = std::max(last, place);
+    }
+    CHECK(last < place_of(trace, "esp_task_wdt_reconfigure"));
+    CHECK(place_of(trace, R"("tag": "wifi", "level": 3)") ==
+          trace.size());  // at INFO the library tells the unit's number
+}

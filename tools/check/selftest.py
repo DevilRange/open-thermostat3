@@ -120,6 +120,9 @@ def run(name):
             step, expected = 'rules', 'no Bluetooth'
             with open(root / 'firmware/sdkconfig.defaults', 'a', encoding='utf-8') as options:
                 options.write('CONFIG_BT_CONTROLLER_DISABLED=y\n')
+        elif name == 'line that nobody sees':
+            step, expected = 'rules', 'nobody sees this line'
+            (root / 'firmware/components/app/src/planted.cpp').write_text('void f() {\n    ESP_LOGI("planted", "text");\n}\n')
         elif name in EMPTY:
             step, expected = plant_empty(name, root)
         else:
@@ -133,7 +136,7 @@ def run(name):
         return False, f'MISSED  {name} ({step}, exit code {code}, expected "{expected}")\n' + '\n'.join('        ' + l[:200] for l in log.split('\n')[-14:])
 
 
-names = sys.argv[1:] or [*FAULTS, *EMPTY, 'crash on odd input', 'difference from the vectors', 'unit without its radio']
+names = sys.argv[1:] or [*FAULTS, *EMPTY, 'crash on odd input', 'difference from the vectors', 'unit without its radio', 'line that nobody sees']
 if not sys.argv[1:] and (ROOT / 'tools/check/bug_list.py').exists():
     names.append('bug without evidence')
 with concurrent.futures.ThreadPoolExecutor(6) as pool:

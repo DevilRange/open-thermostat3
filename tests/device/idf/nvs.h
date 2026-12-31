@@ -26,6 +26,8 @@ enum nvs_open_mode_t { NVS_READONLY, NVS_READWRITE };
 extern "C" {  // as in ESP-IDF; device_moving wraps these names
 esp_err_t nvs_open(const char* name, nvs_open_mode_t mode, nvs_handle_t* handle);
 esp_err_t nvs_open_from_partition(const char* partition, const char* name, nvs_open_mode_t mode, nvs_handle_t* handle);
+using nvs_type_t = int;
+esp_err_t nvs_find_key(nvs_handle_t handle, const char* key, nvs_type_t* type);
 esp_err_t nvs_get_u8(nvs_handle_t handle, const char* key, std::uint8_t* value);
 esp_err_t nvs_get_i32(nvs_handle_t handle, const char* key, std::int32_t* value);
 esp_err_t nvs_get_u32(nvs_handle_t handle, const char* key, std::uint32_t* value);

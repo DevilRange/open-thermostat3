@@ -131,7 +131,10 @@ TEST_CASE("whatever fails of the flash storage, the unit works, erases nothing a
         check_two_per_second(trace, 20);
         CHECK(count(trace, R"("tx": "814e")") > 100);  // the main loop looks for a finger
         CHECK(count(trace, "nvs_flash_init") == now.starts_of_flash);
-        CHECK((count(trace, "nvs_set") > 0) == now.stores);
+        CHECK((count(trace, R"("call": "nvs_set_u8", "key": "mqttIdTopics")") > 0) == now.stores);
+        // The start values of the PID (decision 89): only a storage that was read without a fault is that of a new
+        // unit.
+        CHECK((count(trace, R"("call": "nvs_set_blob", "key": "pidKp")") > 0) == now.only_once);
         CHECK(count(trace, "nvs_flash_erase") == 0);
         CHECK(count(trace, "esp_restart") == 0);
     }

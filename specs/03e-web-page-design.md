@@ -264,6 +264,8 @@ Dial with modes water, off; 30 to 80 (ours: `w_min` to `w_max` of the message, B
 Sends `w_target=61`, `w_mode=water`, `w_mode=off`. Reads nothing but the WebSocket.
 
 ### 6.3 Schedule
+
+Ours, not the original: below a point outside "Room dial min" and "max" a hint says what it counts as (`../docs/design-decisions.md`, no. 86). Without an answer to `/config-state` there is none.
 1. Card: "Weekly schedule" [says: sets the room target at the times below] switch; "Time zone": stacked list of 461 names from our table.
 2. Seven day buttons, equal, gap 6 px, margin 14 px 0 12 px, at least 40 px high, surface, 1 px border, radius 8, 13 px semibold quiet: Mon to Sun, below 10 px normal "4 pts" (also "1 pts") or "–"; the chosen one white on blue. Monday first; Monday is chosen whenever the page loads, also after saving.
 3. Card with the day's points, sorted by time. Row at least 56 px, padding 8 px 12 px 8 px 16 px, gap 10 px: the browser's time field (38 px high, padding 0 10 px, 14 px, look of the number field), stepper 5 to 30, step 0.5, "°";
@@ -284,12 +286,12 @@ Loads `/config-state` and `/system-data`.
 Warning banner on top while the curve is chosen on the page and the source chosen there has no value (as "Source status"; judged only at each answer, also after a new choice; W28): [says: no outside temperature, which the heating curve needs, so heating is off until there is one] (sources 1, 6; others: 9.2 D2; source 3: decision 65, heating goes on as at 0 °C).
 
 **Heating algorithm**
-- *Algorithm* [`heatingAlgorithm`, radio, stacked]: 3 "Hybrid" [says: recommended, weather curve with few short burns]; 0 "PID" [room temperature only, the default]; 1 "Heating curve" [by the weather, the room switches]; 2 "Constant boiler temperature" [one water temperature, the room switches]
+- *Algorithm* [`heatingAlgorithm`, radio, stacked]: 3 "Hybrid" [says: recommended, weather curve with few short burns]; 0 "PID" [room temperature only, the default] (ours: PID first and recommended, `../docs/design-decisions.md`, no. 89); 1 "Heating curve" [by the weather, the room switches]; 2 "Constant boiler temperature" [one water temperature, the room switches]
 - "Flow demand now": value "49 °C" if `chTarget` > 10.5, otherwise "none"; hint "Boiler water now 44.1° · heating" or "... · satisfied / off"; before the first answer hint "Live from the boiler", value "–"
 - link "Hybrid settings" ("Governor, calibration, KPIs — dedicated page") to `/algo` [algorithm 3]
 - quiet text 12.5 px [says: the present curve gives **66 °C** at −10 °C outside; on the Hybrid page use Quick setup, then enter it as *Flow at −10 °C outside*, because "Apply" overwrites that field] [3 chosen, 1 loaded or saved, slope in the field below 0]; value: offset - 10 x slope from the fields, 28 to 85. Stays after saving until the next change of a field
 - *Proportional gain (Kp)* [`pidKp`, 0..99/0.1, algorithm 0]; *Integral gain (Ki)* [`pidKi`, 0..1/0.001, 0]
-- "Quick tuning" [says: enters both gains, saving is up to the user] [0]: small second buttons "Gentle" (10, 0.003), "Classic" (30, 0.01); changed rows flash
+- "Quick tuning" [says: enters both gains, saving is up to the user] [0]: small second buttons "Gentle" (10, 0.003), "Classic" (30, 0.01); changed rows flash. Ours has "Standard" (20, 0.005, PID floor 25) before them
 - *Curve offset* [`curveOffset`, 20..80/0.5, °C, 1]; *Curve slope* [`curveSlope`, step 0.1, 1]; curve editor (6.10) [1]
 - *Boiler flow temperature* [`curveOffset`, 20..80, °C, 2]; the same setting as the offset, both fields follow each other
 - *Stop heating at* (Relative to room target) [`hysteresisTop`, -10..10/0.1, °C, 1 or 2, with the next]; *Resume heating at* (Relative to room target) [`hysteresisBot`, same]. If the first is below the second after a change: error message [says: heating would switch on and off all the time, the first has to be higher]; saving stays possible. The message comes when one of the two fields is left with a changed value, not for other fields
@@ -305,6 +307,8 @@ Advanced: *Re-send modulation cap every loop* [`loopMaxRelModLevel`, switch, sam
 - Advanced: *Outside sensor offset* [`extSensorOffset`, -6.3..6.3/0.05, °C]
 
 ### 6.5 Room sensor
+
+Ours, not the original (no. 85 there): while "External" is chosen the offset is called "Wired sensor offset", and "Advanced" with the two "Fault" settings is there only while the wired sensor measures the room or the outside.
 Loads `/sensor-config-state` and `/config-state`.
 **Temperature source**
 - *Measure room temperature with* [radio, stacked]: `BuiltIn` "Built-in sensor (AHT20)", `External` "External sensor (via co-processor)", `Bluetooth` "Bluetooth thermometer (BLE)", `MQTT` "MQTT / REST — pushed from outside". POST `/save-sensor-config`: `{"mode": "Bluetooth", "selectedDevice": "a4:c1:38:..."}`. The address goes back exactly as the scan gave it (lower case; the thermostat compares letter by letter, 05b). The recorded pictures show capitals: test data of the simulator
@@ -334,6 +338,7 @@ Advanced: *Use SSL/TLS* [`mqttUseTls`, switch]; *Connection timeout* [`mqttConne
 ### 6.7 System
 Loads `/config-state` and `/system-data`; `/system-status` repeatedly.
 - **Status:** "Live refresh" [says: new values every 2 s] switch, on at first, not stored; off ends the reads after one more at once; on reads at once, then 2 s after each answer (one loop, also after quick switching). Status rows: "Firmware"; "Uptime" ("3 d 4 h", "4 h 5 min", "12 min", "40 s"); ours: "Last restart" with the text of `restartReason`, only while it is sent (after a crash, a watchdog or low voltage), in no colour because it is over; "Device time"; "Wi-Fi signal" "-58 dBm" (`wifiRssi`; "– dBm" without a connection, then the field is missing), ok above -70, otherwise idle; "Free memory" "112 KB · low 74 KB · frag 39%", fault if the lowest is below 20; "Storage (NVS)" (no tone, also with `FAILED`).
+- Ours, not the original (no. 87 there): in "OpenTherm" the line "Exhaust temperature" with the raw number and the place of the switch, only while `exhaustNeedsSwitch` is sent (03c).
 - **Room sensor:** "Status" (ok; "Waiting..." idle; otherwise fault), "Source" ("Built-in", otherwise the name), "Last reading" "3 s ago", from a minute on like "Uptime" ("1 h 30 min ago"), and for Bluetooth "Signal (BLE)", "Battery (BLE)" ("2820 mV · 77%"), "Packet loss (BLE)". Ours (F04), last: "Built-in sensor" "23.4°C" (`SensorInt`), only while it is sent.
 - **OpenTherm:** "Link" (ok, otherwise fault), "Boiler member ID", "Boiler max setpoint" "80°C", "CH pressure" "1.6 bar", "Outside (OT)" "4.2°C", "Fault code" (fault only if it is not 0 while `otStatus` is "Fault"), "Frame errors". Advanced: *Member ID override* [`memberId`, 0..255, POST `/save-member-id`].
 - **Access lock**, below [says: if the password is lost, `prefs set webAuthEn false` on the USB serial console]: *Protect this interface* [hint: the pages open only with the password] [`webAuthEn`, switch]; *Device password* [`webAuthPass`, password, stored if `webAuthHasPass`, switch on]; small second button "Sign out on this browser" [switch on]: POST `/logout`, then `/login`.
@@ -564,7 +569,7 @@ Names that describe the device stay (`design-decisions.md`, 15): host, topics, s
 | B98 | the help names wrong defaults, and `~/ot` as the topic of "OpenTherm frame publishing" | the real defaults, and `~/otlog`, the topic that the original sends to as well (03d, contradictions in vendor texts) |
 | B176 | next change of the schedule: own search, times compared as text | the point the control waits for (6.1) |
 | B11 | Source status: 0.0 of a boiler without a sensor stands there as a value | value in use (6.4) |
-| D2 | the curve's banner also for sources that go on heating | other sources (0, 2, 4, 5): the banner says what the curve works with, by `curveOutsideState` (03c, 3c-9). `last`: "No new outside temperature. Heating goes on with the last value, 4.5 °C."; `assumed`: "Outside temperature unknown. Heating goes on as at 0 °C."; `none`: "Waiting for the first outside temperature.", with source 1 or 6 the original's sentence. With a stored 3, on Heating only, then "The stored source does not exist here, choose another one." The same sentence stands on Home, from `/system-status`. Only while the heating curve is the stored algorithm; without the fields as before |
+| D2 | the curve's banner also for sources that go on heating | the banner says what the curve works with, by `curveOutsideState` (03c, 3c-9). `last`: "No new outside temperature. Heating goes on with the last value, 4.5 °C."; `assumed`: "Outside temperature unknown. Heating goes on as at 0 °C."; `none`: "Waiting for the first outside temperature.", with source 1 or 6 the original's sentence. With source 1 or 6 `last` and `assumed` go on: "After a power cut or a restart, heating stays off until the boiler sends a value again." With a stored 3, on Heating only, then "The stored source does not exist here, choose another one." The same sentence stands on Home, from `/system-status`. Only while the heating curve is the stored algorithm; without the fields as before |
 
 B44 and B45 need `chTemp`, `chTarget`, `outsideTemp` in `/system-status` (3.0.1.alpha has the first two there); in 3.0.0 they are only in `/config-thermostat-state`.
 

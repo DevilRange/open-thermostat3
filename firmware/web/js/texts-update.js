@@ -30,7 +30,7 @@ export const FROM_FILE = {
 /** The question before the vendor's firmware (docs/features/F11-moving-in-and-back.md, B). */
 export const WAY_BACK = {
   floor: floor => `PID floor ${floor} °C is not known there: PID can ask for less.`,
-  setChMin: 'Set CH min there if your boiler needs a lowest temperature.',
+  setChMin: 'Set CH min there if your boiler needs a lowest temperature. From 10 °C on, PID then goes on heating in a warm room too.',
   burnerProtection: 'Burner protection ends.', sensorFallback: 'Fallback to the built-in sensor ends.', exhaustOther: 'The exhaust temperature is no longer converted.', boost: 'Boost is +2 °C for 1 hour again.',
   openWindow: 'Hybrid’s open window detection is on again.',
   remove: 'Also remove the settings that only Open Thermostat knows',

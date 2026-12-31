@@ -43,9 +43,10 @@ TEST_CASE("hot water: 30 to 80 at the screen and in Home Assistant, at the page 
     CHECK(dhw_setpoint_choice(boiler).upper_c == 80);
 }
 
-TEST_CASE("a number of the boiler: 0 before the first answer, none after DATA-INVALID (B80)") {
+TEST_CASE("a number of the boiler: none before the first answer and after DATA-INVALID (B80), and 0 if it sent 0") {
     using ot3::link::ValueState;
-    CHECK(told_number(ot3::link::BoilerValue{}) == 0.0F);
+    CHECK(std::isnan(told_number(ot3::link::BoilerValue{})));
+    CHECK(told_number(ot3::link::BoilerValue{.value = 0.0F, .state = ValueState::Valid}) == 0.0F);
     CHECK(told_number(ot3::link::BoilerValue{.value = 41.5F, .state = ValueState::Valid}) == 41.5F);
     CHECK(std::isnan(told_number(ot3::link::BoilerValue{.value = 41.5F, .state = ValueState::NoValue})));
 }

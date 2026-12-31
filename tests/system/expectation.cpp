@@ -43,7 +43,7 @@ Expectation without_room(const Truth& truth, std::int64_t grace_ms) {
 
 Expectation curve_without_outside(const Truth& truth, std::int64_t grace_ms) {
     if (uses_boiler_outside(truth.settings)) {
-        return truth.outside.has_value ? Expectation{} : no_heating(Rule::OutsideFallback, grace_ms);
+        return waits_for_boiler_outside(truth) ? no_heating(Rule::OutsideFallback, grace_ms) : Expectation{};
     }
     const bool waiting = !truth.outside_known && truth.outside.silent_ms < truth.outside.limit_ms - kSensorPollMs;
     return waiting ? no_heating(Rule::OutsideFallback, grace_ms) : Expectation{};
@@ -84,6 +84,11 @@ double curve_flow(const UserSettings& settings, double outside_c) {
 
 bool uses_boiler_outside(const UserSettings& settings) {
     return settings.outside_source == OutsideSource::Boiler || settings.outside_source == OutsideSource::BoilerDefault;
+}
+
+bool waits_for_boiler_outside(const Truth& truth) {
+    const bool can_go_on = truth.outside_known && truth.outside_is_of_boiler;
+    return uses_boiler_outside(truth.settings) && !truth.outside.has_value && !can_go_on;
 }
 
 bool counts_boiler_outside(const UserSettings& settings) {

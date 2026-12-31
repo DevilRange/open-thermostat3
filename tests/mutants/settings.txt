@@ -416,7 +416,7 @@ core/src/settings_checks.cpp
 ## 59 the limits of the page for stored values
 core/src/settings_checks.cpp
 -    return (!fixes.senseless_refused || is_sensible(id, value)) && (!fixes.backup_checked || has_meaning(id, value));
-+    return (!fixes.senseless_refused || (is_sensible(id, value) && is_in_range(id, value))) && (!fixes.backup_checked || has_meaning(id, value));
++    return (!fixes.senseless_refused || (is_sensible(id, value) && (!range_of(id).has_value() || is_in_range(id, number_in(value))))) && (!fixes.backup_checked || has_meaning(id, value));
 
 ## F10 CH min 0 is stored without its floor
 core/src/settings_storage.cpp
@@ -504,7 +504,7 @@ core/include/ot3/settings_table.h
 -    {Id::OpenWindowEn, "openWindowEn", true},
 +    {Id::OpenWindowEn, "openWindowEn", false},
 
-## F01 the other room sensor is on at first
+## F01 the fallback is on at first
 core/include/ot3/settings_table.h
 -    {Id::SensorFallback, "sensorFallback", false},
 +    {Id::SensorFallback, "sensorFallback", true},
@@ -696,3 +696,41 @@ core/src/settings_storage.cpp
 core/src/settings_storage.cpp
 -    const bool is_off = id == Id::ChMode && settings.get<Id::ChMode>() == "off";
 +    const bool is_off = false;
+
+## start value: a storage that cannot be read counts as never heated
+core/src/settings_storage.cpp
+-        kSigns, [&](Id id) { return place_of(id, storage).look_for(row_of(id).key) == Presence::Missing; });
++        kSigns, [&](Id id) { return place_of(id, storage).look_for(row_of(id).key) != Presence::There; });
+
+## start value: a schedule is no sign of a thermostat that has heated
+core/src/settings_storage.cpp
+-        Id::ChMode, Id::HeatingAlgo, Id::PidKp, Id::PidKi, Id::ChMin, Id::ChLimit, Id::PidFloor, Id::Schedule,
++        Id::ChMode, Id::HeatingAlgo, Id::PidKp, Id::PidKi, Id::ChMin, Id::ChLimit, Id::PidFloor,
+
+## start value: a settings file without a PID floor leaves the floor
+core/src/settings_requests.cpp
+-    take_missing_floor(settings, body);
+
+## start value: a single setting from the console takes the PID floor away
+core/src/settings_requests.cpp
+-    const bool is_file = has_member(body, Id::PidKp) && has_member(body, Id::PidKi);
++    const bool is_file = true;
+
+## start value: a floor that nobody has chosen is named after a visit to the original
+core/src/settings.cpp
+-        in_use.reset(index_of(Id::PidFloor));
+
+## start value: a reset gives the original's
+core/src/settings.cpp
+-    if (ours_are_stored) {
++    if (false && ours_are_stored) {
+
+## start value: a reset without a place for the floor sets Kp and Ki alone
+core/src/settings.cpp
+-    if (ours_are_stored) {
++    if (ours_are_stored || true) {
+
+## start value: Kp and Ki of a reset come before the places that others leave
+core/src/settings_storage.cpp
+-    const bool needs_place = id == Id::MqttIdTopics || id == Id::PidKp || id == Id::PidKi;
++    const bool needs_place = id == Id::MqttIdTopics;

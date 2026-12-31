@@ -95,9 +95,11 @@ TEST_CASE("the exhaust temperature of a boiler with the other number format, fro
             input.orders.boiler = ot3::app::control_settings(page->values).boiler;
             bench.part.tell(input);
             bench.work_until(2'000);
-            CHECK(has(status(), is_on ? R"("exhaustTemperature":null)" : R"("exhaustTemperature":0)"));
+            CHECK(has(status(), R"("exhaustTemperature":null)"));
+            CHECK_FALSE(has(status(), "exhaustNeedsSwitch"));
             bench.work_until(kEndMs);  // the boiler is asked for it about once a minute
             CHECK(has(status(), is_on ? R"("exhaustTemperature":45)" : R"("exhaustTemperature":11520)"));
+            CHECK(has(status(), R"("exhaustNeedsSwitch":true)") != is_on);
         };
         BoilerBench::run({}, body, kEndMs + 1'000);
     }

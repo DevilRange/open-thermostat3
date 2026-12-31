@@ -53,8 +53,14 @@ struct Deviations {
     /// Only together with B80: without it DATA-INVALID after 5.0 counts as 0.0, not as "no value".
     bool boiler_zero_is_a_value = true;
     /// B06, section 8.4: without a value the curve uses the last one for a limited time, then a substitute, with a
-    /// notice. Not with the boiler's sensor: there it goes off, as in the original.
+    /// notice. For the boiler's sensor see the next one.
     bool outside_loss_bridged = true;
+    /// No fault, but our decision (docs/design-decisions.md, 1): the same when the boiler has sent a value since the
+    /// start and then no longer does, so that a broken outside sensor does not end the heating. Without a value since
+    /// the start the curve is off, as in the original, which also goes off at each loss. Acts only together with
+    /// outside_loss_bridged.
+    /// In: OutsideBridge (outside_temperature.cpp).
+    bool lost_boiler_value_bridged = true;
     /// No fault, but a service that ours does not ask (docs/design-decisions.md, 65): with outside source 3, the
     /// vendor's weather service, the outside value of the boiler counts, as with source 6, and without one the curve
     /// has its substitute at once. The stored 3 stays.

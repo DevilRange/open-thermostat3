@@ -41,6 +41,10 @@ public:
     /// When start() released the reset of the STM32, as board::now_ms(). From any task; nothing before that.
     [[nodiscard]] std::optional<std::uint32_t> released_ms() const;
 
+    /// How often the program of the STM32 was started since our own start: after an update and by restart_program().
+    /// From any task. Whoever wants to know something of the program asks again when this has changed.
+    [[nodiscard]] std::uint32_t program_starts() const { return program_starts_; }
+
     /// From any task. Waits for the last byte, normally below 1 ms, or up to 120 ms more while the display wakes. False
     /// if it was not sent, during an update of the STM32, or if the driver did not take all of it.
     [[nodiscard]] bool send(std::span<const std::uint8_t> frame);
@@ -72,6 +76,7 @@ private:
 
     std::uint32_t released_ms_ = 0;  // written once, before is_released_
     std::atomic<bool> is_released_ = false;
+    std::atomic<std::uint32_t> program_starts_ = 0;  // written only by the one who has lines_
 
     static void on_falling_edge(void* self);
     void configure_uart() const;

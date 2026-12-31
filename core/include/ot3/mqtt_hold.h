@@ -23,12 +23,14 @@ struct WantedHold {
 };
 
 /// `command`: Boost (`on`, `off`), Preset (`boost`, `away`, `vacation`, `none`) or Hold (as `/hold`, spec 03c, 4.4).
-/// The presets are the buttons of the page, with its temperatures; Hold has the usual ones of `/hold`.
-/// Without a temperature and a time of its own a command for the hold that is running changes nothing, so an automation
-/// that repeats it does not put off the end. A command that ends a hold is always passed on, whatever `running` says:
-/// the end must not get lost. The switch only ends a boost; whether one is running is decided by who carries it out.
+/// The presets are the buttons of the page, with its temperatures; Hold has the usual ones of `/hold`, but a vacation
+/// has at least the 10 degrees of the page (docs/design-decisions.md, 84). `frost_protection_c`: the setting
+/// `frostTemp`. Without a temperature and a time of its own a command for the hold that is running changes nothing, so
+/// an automation that repeats it does not put off the end. A command that ends a hold is always passed on, whatever
+/// `running` says: the end must not get lost. The switch only ends a boost; whether one is running is decided by who
+/// carries it out.
 [[nodiscard]] WantedHold read_hold_command(Incoming command, std::string_view payload, schedule::HoldMode running,
-                                           const schedule::ScheduleDeviations& fixes);
+                                           float frost_protection_c, const schedule::ScheduleDeviations& fixes);
 
 /// Adds the hold to the state message, with the names of the web page's messages (spec 03c, 4.7). All three are always
 /// there, because Home Assistant logs a warning for a missing one.
