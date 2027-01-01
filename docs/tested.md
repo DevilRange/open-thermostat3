@@ -1,6 +1,6 @@
 # What was tested, and where
 
-One thermostat with an Immergas combi boiler, since 30 December 2026. It had the original 3.0.0 with the PID floor patch before. Version 0.9.0 ran on it for two days, 1.1.0 since 1 January 2027. 1.0.0 has not run on a real thermostat, and what is new in 1.1.1 has not either.
+One thermostat with an Immergas combi boiler, since 30 December 2026. It had the original 3.0.0 with the PID floor patch before. Version 0.9.0 ran on it for two days, 1.1.0 for an evening, 1.1.1 since 1 January 2027, 22:31. 1.0.0 has not run on a real thermostat.
 
 ## Seen on the real thermostat, with 0.9.0
 
@@ -11,14 +11,14 @@ One thermostat with an Immergas combi boiler, since 30 December 2026. It had the
 - 24 hours in a row, a night among them, without a restart or a fault
 - one heating of 15 minutes with PID and a PID floor: on below the target, off above it, with a hot water run in between, without a fault or a restart
 
-## Seen on the real thermostat, with 1.1.0
+## Seen on the real thermostat, with 1.1.0 and 1.1.1
 
-- the update from 0.9.0 by a file on the page, in two steps with a test version between them: each confirmed after about a minute, all settings the same afterwards
+- updates by a file on the page, from 0.9.0 to 1.1.0 with a test version between them, and to 1.1.1: each confirmed after about a minute, all settings the same afterwards
 - two restarts from the page
 - Home Assistant: the built-in sensor has a value beside a Bluetooth one, values that the boiler never sent are unknown, the entities that are gone have disappeared
 - what the second chip reports on the System page
 
-It has not heated with 1.1.0 yet.
+It has not heated with them yet, and the second chip has always answered, so the restart of 1.1.1 has not been needed.
 
 ## Seen only in an emulator or on a computer
 

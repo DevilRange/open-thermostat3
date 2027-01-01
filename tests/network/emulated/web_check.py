@@ -273,7 +273,7 @@ def check_long_bodies():
                     answer = b''
                 status = answer.split(b'\r\n')[0]
                 expect(path == '/logout' or b' 200 ' not in status, f'{path} with {length} bytes: {status}')
-    expect(state('/system-status')['uptime'] > before, 'the unit has started again')
+    expect(state('/system-status')['uptime'] >= before, 'the unit has started again')   # whole seconds, and this can take less than one
     return f'{len(paths) * 3} requests'
 
 
