@@ -40,6 +40,8 @@ TEST_CASE("restart reason: nothing after power on or a wanted restart, else the 
     CHECK(reason_after({.reset_reason = ESP_RST_PANIC, .last_words = words, .report_is_damaged = true}) == "Crash");
     CHECK(reason_after({.reset_reason = ESP_RST_PANIC, .task = "httpd", .report_is_damaged = true}) == "Crash");
     CHECK(reason_after({.reset_reason = ESP_RST_TASK_WDT, .task = "main"}) == "Watchdog: task main at 0x42012345");
-    CHECK(reason_after({.reset_reason = ESP_RST_WDT, .last_words = "an old report"}) == "Watchdog");
+    CHECK(reason_after({.reset_reason = ESP_RST_WDT, .last_words = "an old report", .rom_reason = 9}) ==
+          "Watchdog: reset reason 9");
+    CHECK(reason_after({.reset_reason = ESP_RST_WDT, .rom_reason = 16}) == "Watchdog: reset reason 16");
     CHECK(reason_after({.reset_reason = ESP_RST_BROWNOUT, .last_words = "an old report"}) == "Supply voltage too low");
 }

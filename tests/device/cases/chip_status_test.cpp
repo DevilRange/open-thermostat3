@@ -61,7 +61,6 @@ void receive(ot3::RoomSide& room, std::uint32_t uptime) {
 }  // namespace
 
 TEST_CASE("F15: the STM32 is asked for its status once after our start, whether it answers or not") {
-    constexpr std::uint32_t kFiveMinutesMs = 300'000;
     for (const bool answers : {true, false}) {
         CAPTURE(answers);
         const Lines trace = ot3::device_test::run_application(
@@ -70,17 +69,14 @@ TEST_CASE("F15: the STM32 is asked for its status once after our start, whether 
                     board.disconnect_stm32();
                 }
             },
-            kFiveMinutesMs);
+            80'000);  // before the first pulse
         CHECK(count(trace, kQuestion) == 1);
     }
 }
 
 TEST_CASE("F15: after a pulse the STM32 is asked again at once") {
-    const auto app_with_pulse = [] {
-        ot3::app::run_application({.screen = {}, .chip_restart = {.if_silent = true, .if_boiler_not_heard = false}});
-    };
-    const Lines trace = ot3::device_test::run(
-        {.prepare = [](ot3::sim::Board& board) { board.disconnect_stm32(); }, .program = app_with_pulse}, 200'000);
+    const Lines trace =
+        ot3::device_test::run_application([](ot3::sim::Board& board) { board.disconnect_stm32(); }, 200'000);
     CHECK(count(trace, kQuestion) == 2);
     CHECK(time_of_last(trace, kReleased) > 90'000.0);
     check_asked_after_release(trace);

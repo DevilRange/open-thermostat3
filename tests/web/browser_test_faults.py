@@ -185,6 +185,30 @@ def last_restart_is_told(browser, server):
     assert not browser.run(f'{row}.checkVisibility()'), 'an ordinary start'
 
 
+def silent_chip_is_told(browser, server):
+    """F13: a line in the card OpenTherm, only while the chip is silent or after a restart; "Link" stays as it is."""
+    row = "[...document.querySelectorAll('.status-row')].find(row => /^Co-processor(?! reports)/.test(row.textContent))"
+    link = "[...document.querySelectorAll('.status-row')].find(row => row.textContent.startsWith('Link')).textContent"
+    silent = {'chipSilent': True, 'chipRestarts': 3, 'chipRestartedAgo': 125, 'otStatus': 'No connection'}
+    told = 'Co-processorIt does not answer. Restarted 3 times, last 2 min ago. Unplug the thermostat for 10 seconds.'
+    for server.fixes, width in ((True, 320), (True, 1280), (False, 390)):
+        server.load('normal')
+        server.change({'status': silent})
+        browser.new_page(width, 844, 1, False, PAGE_CLOCK, TIME_ZONE)
+        browser.open(server.address + '/system')
+        wait_for(browser, f"{link} === 'LinkNo connection'")
+        assert browser.run(f'{row}.checkVisibility()') == server.fixes
+        if server.fixes:
+            shown, page = browser.run(f'[{row}.textContent, document.documentElement.scrollWidth]')
+            assert shown == told and page <= width, f'{width}: {shown}, page {page} wide'
+            server.change({'status': {'chipSilent': False, 'otStatus': 'OK'}})
+            wait_for(browser, f"{row}.textContent === 'Co-processorRestarted 3 times, last 2 min ago.'")
+    server.fixes = True
+    open_page(browser, server, '/system', 'normal')
+    wait_for(browser, f"{link} === 'LinkOK'")
+    assert not browser.run(f'{row}.checkVisibility()'), 'a healthy chip'
+
+
 def odd_network_names(browser, server):
     """Odd names of networks are text, in the list, in the field and while connecting."""
     networks = [{'ssid': name, 'rssi': -60, 'auth': 3} for name in ODD_NAMES]
@@ -232,5 +256,5 @@ def reduced_start_is_told(browser, server):
 
 FAULT_TESTS = [
     faults_are_shown_as_they_are, day_names_tick_their_box, snowflake_has_its_lines, warning_about_the_curve_in_use, outside_unknown_is_told, keys_are_sent_openly, tiles_show_what_is_in_use,
-    ranges_the_original_has_wrong, times_that_cannot_be, odd_network_names, last_restart_is_told, reduced_start_is_told,
+    ranges_the_original_has_wrong, times_that_cannot_be, odd_network_names, last_restart_is_told, silent_chip_is_told, reduced_start_is_told,
 ]

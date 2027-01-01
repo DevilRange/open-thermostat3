@@ -32,9 +32,7 @@ void Application::serve_stm(std::uint32_t now_ms) {
     }
 }
 
-/// Only with a switch on: a pulse for an STM32 that seems to hang.
-// EMPTY("The second chip, which talks to the boiler"): nobody is told about a pulse. That is needed before a
-// switch goes on.
+/// A pulse for an STM32 that seems to hang.
 void Application::watch_stm(std::uint32_t now_ms) {
     if (!chip_restart_.is_on()) {
         return;

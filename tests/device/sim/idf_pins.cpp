@@ -179,6 +179,7 @@ esp_err_t uart_driver_install(uart_port_t uart, int rx_buffer, int tx_buffer, in
                                                      {"tx_buffer", tx_buffer},
                                                      {"queue", queue_size},
                                                      {"intr_flags", intr_flags}});
+    Board::current().set_uart_buffer_bytes(static_cast<std::size_t>(rx_buffer));
     return ESP_OK;
 }
 
@@ -215,6 +216,7 @@ esp_err_t uart_flush_input(uart_port_t uart) {
 
 esp_err_t uart_driver_delete(uart_port_t uart) {
     Kernel::current().record("uart_driver_delete", {{"uart", uart}});
+    Board::current().uart_buffer().clear();
     return ESP_OK;
 }
 

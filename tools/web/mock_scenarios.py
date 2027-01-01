@@ -18,6 +18,7 @@ FIRST_VALUES = {
         'exhaustTemperature': 0, 'faultCode': 0, 'faultFlags': '', 'remoteOverride': 0, 'remoteOverrideFn': 0,
         'otErrStats': '0.0% 0.1% 0.2% 0.0%',
         'chipProgram': 1, 'chipBoard': 1, 'chipCpu': 1, 'chipUptimeRaw': 273902417,  # ours only (docs/features/F15-read-second-chip.md)
+        'chipSilent': False, 'chipRestarts': 0, 'chipRestartedAgo': None,  # ours only (docs/features/F13-boiler-chip-restart.md)
     },
     'boiler_options': {'memberId': 255, 'maxRelModLevel': 100, 'loopMaxRelModLevel': True},
     'thermostat': {

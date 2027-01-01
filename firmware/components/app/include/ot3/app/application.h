@@ -10,8 +10,8 @@ namespace ot3::app {
 struct Variant {
     screen::Corrections screen;
     Deviations room = firmware_deviations();  ///< only for the sensors, not for the control of the boiler
-    /// Restart pulse for the STM32 (F13, part 2): both off until the bench tests have passed.
-    link::ChipRestartSwitches chip_restart = {};
+    /// Restart pulse for the STM32 (F13, part 2): only for one that is silent itself, not for a boiler that is off.
+    link::ChipRestartSwitches chip_restart = {.if_silent = true, .if_boiler_not_heard = false};
 };
 
 /// Starts everything in the order of the original and then runs the main loop. To be called by the task `main`.

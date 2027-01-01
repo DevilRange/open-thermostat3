@@ -55,7 +55,7 @@ You set up nothing again. The device is still called "DIYLESS Thermostat 3", and
 - "Room Sensor Fallback": "on" while the built-in sensor stands in for the chosen one. It is there while the fallback is switched on
 - "Outside Temperature Fallback", with the heating curve: "on" while it heats as at 0 °C because the outside temperature is missing. With the boiler's own outside sensor it is "off" also when no value has come since the start and the heating is off
 
-"Internal Sensor Temperature" shows the built-in sensor with every room sensor. In the original it has a value only while the built-in sensor is the room sensor.
+"Internal Sensor Temperature" shows what the built-in sensor measures, whichever room sensor you have chosen. In the original it is empty unless the built-in sensor is the room sensor.
 
 "OpenTherm Connection State" turns "off" when the boiler does not answer, and is "unavailable" only without the thermostat. In the original it is "unavailable" in both cases.
 
@@ -67,7 +67,9 @@ Some boilers send the exhaust temperature 256 times too high, for example 14080 
 
 ## The second chip
 
-System shows what the chip that talks to the boiler reports about itself: the versions of its program and its board. It is asked when the thermostat starts and after an update of that chip. There is nothing to set.
+System shows what the chip that talks to the boiler reports about itself: the versions of its program and its board. It is asked when the thermostat starts and after an update of that chip.
+
+That chip can stop answering. Then the thermostat restarts it after 90 seconds, and again every 10 minutes until it answers. Meanwhile System says "It does not answer", and it shows how often the chip was restarted since the thermostat's own start. There is nothing to set.
 
 ## After going back
 

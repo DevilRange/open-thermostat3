@@ -15,7 +15,7 @@ Open firmware for the DIYLESS OpenTherm Thermostat 3. It replaces the original f
 
 ## Status
 
-Version 1.1.0. On the real thermostat, with an Immergas combi boiler, version 0.9.0 was installed, came back to the original by itself after a power cut, was installed again and has heated. What is new since then has only run on a computer and in an emulator. [What was tried, and where](docs/tested.md).
+Version 1.1.1. On the real thermostat, with an Immergas combi boiler, version 0.9.0 was installed, came back to the original by itself after a power cut, was installed again and has heated. 1.1.0 was installed from a file and runs there since 1 January 2027, but has not heated yet. What is new in 1.1.1 has only run on a computer and in an emulator. [What was tried, and where](docs/tested.md).
 
 I can't promise updates or support. Forks are welcome.
 

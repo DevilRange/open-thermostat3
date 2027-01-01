@@ -3,6 +3,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -24,6 +25,7 @@ constexpr std::uint32_t kMinuteMs = 60 * kSecondMs;
 constexpr std::uint32_t kHourMs = 60 * kMinuteMs;
 constexpr std::uint64_t kDayMs = 24 * std::uint64_t{kHourMs};
 constexpr ChipRestartSwitches kBoth{.if_silent = true, .if_boiler_not_heard = true};
+constexpr ChipRestartSwitches kAsDelivered{.if_silent = true, .if_boiler_not_heard = false};
 
 enum class Line : std::uint8_t {
     Works,
@@ -193,7 +195,8 @@ TEST_CASE("F13: while our own sending stands still the silence is ours") {
     CHECK(bench.pulses.size() == 1);
 }
 
-TEST_CASE("F13: again after 10 and 20 minutes, then every hour, for a month, with one count for both reasons") {
+TEST_CASE(
+    "F13: for a month, a silent chip every 10 minutes; a silent boiler after 10 and 20 minutes, then every hour") {
     for (const Line line : {Line::ChipSilent, Line::BoilerSilent}) {
         Bench bench(kBoth);
         bench.run(30 * kDayMs, line);
@@ -201,13 +204,15 @@ TEST_CASE("F13: again after 10 and 20 minutes, then every hour, for a month, wit
         REQUIRE(between.size() > 700);
         CHECK(bench.rule.restarts_in_a_row() == bench.pulses.size());
         CHECK(bench.rule.restarts_since_start() == bench.pulses.size());
-        CHECK(bench.pulses.size() <= 3 + 30 * 24);
         for (std::size_t i = 0; i < between.size(); ++i) {
-            const std::uint64_t wanted_ms = i < 2 ? 10 * kMinuteMs : kHourMs;
+            const std::uint64_t wanted_ms = i < 2 || line == Line::ChipSilent ? 10 * kMinuteMs : kHourMs;
             CHECK(between[i] >= wanted_ms);
             CHECK(between[i] <= wanted_ms + 2 * kSecondMs);
         }
     }
+}
+
+TEST_CASE("F13: one count for both reasons, but only the boiler that is not heard waits for an hour") {
     Bench both(kBoth);
     both.run(2 * kMinuteMs, Line::ChipSilent);
     both.run(12 * kMinuteMs, Line::BoilerSilent);
@@ -216,19 +221,60 @@ TEST_CASE("F13: again after 10 and 20 minutes, then every hour, for a month, wit
     CHECK(both.pulses.size() == 2);
     both.run(2 * kMinuteMs, Line::ChipSilent);
     CHECK(both.pulses.size() == 3);
+    both.run(55 * kMinuteMs, Line::BoilerSilent);
+    CHECK(both.pulses.size() == 3);
+    both.run(2 * kMinuteMs, Line::ChipSilent);  // less than an hour after the last one
+    CHECK(both.pulses.size() == 4);
+    CHECK(both.reasons.back() == Reason::ChipSilent);
 }
 
-TEST_CASE("F13: a link that comes back for a minute each time does not get more pulses") {
+TEST_CASE("F13: a boiler that is heard for a minute after each pulse does not get more pulses") {
     Bench bench(kBoth);
     for (std::uint64_t pulses = 0; bench.ran_ms < 7 * kDayMs;) {
-        bench.run(kSecondMs, Line::ChipSilent);
+        bench.run(kSecondMs, Line::BoilerSilent);
         if (bench.pulses.size() > pulses) {
             pulses = bench.pulses.size();
             bench.run(kMinuteMs, Line::Works);
         }
     }
+    CHECK(bench.pulses.size() > 7 * 23);
     CHECK(bench.pulses.size() <= 3 + 7 * 24);
     CHECK(bench.rule.restarts_in_a_row() == bench.pulses.size());
+}
+
+TEST_CASE("F13: a chip that hangs again and again is silent for as short as the 10 minutes between two pulses allow") {
+    struct Case {
+        std::uint32_t works_min;  // after each start
+        double most_silent_percent;
+    };
+    for (const Case& tried : {Case{2, 81.0}, Case{30, 5.0}, Case{60, 2.6}}) {
+        CAPTURE(tried.works_min);
+        Bench bench(kAsDelivered);
+        bench.run(tried.works_min * kMinuteMs, Line::Works);
+        std::uint64_t silent_ms = 0;
+        while (bench.ran_ms < 30 * kDayMs) {
+            const std::uint64_t since_ms = bench.ran_ms;
+            for (const std::size_t pulses = bench.pulses.size(); bench.pulses.size() == pulses;) {
+                bench.run(kSecondMs, Line::ChipSilent);
+            }
+            silent_ms += bench.ran_ms - since_ms;
+            bench.run(tried.works_min * kMinuteMs, Line::Works);
+        }
+        CHECK(static_cast<double>(silent_ms) * 100.0 / static_cast<double>(bench.ran_ms) < tried.most_silent_percent);
+        for (const std::uint64_t gap_ms : gaps(bench.pulses)) {
+            CHECK(gap_ms >= 10 * kMinuteMs);
+            CHECK(gap_ms <= std::max(10U, tried.works_min + 2U) * kMinuteMs + 2 * kSecondMs);
+        }
+    }
+}
+
+TEST_CASE("F13: as delivered, no pulse in 60 days with a healthy chip, nor in a month with a boiler that is off") {
+    for (const Line line : {Line::Works, Line::BoilerSilent}) {
+        Bench bench(kAsDelivered, 0xFFFF'0000);
+        bench.run((line == Line::Works ? 60 : 30) * kDayMs, line);
+        CHECK(bench.pulses.empty());
+        CHECK_FALSE(bench.rule.chip_is_silent());
+    }
 }
 
 TEST_CASE("F13: after an hour that works the count starts again, whichever pulse has helped") {

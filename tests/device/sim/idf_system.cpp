@@ -6,6 +6,7 @@
 #include <esp_mac.h>
 #include <esp_ota_ops.h>
 #include <esp_pm.h>
+#include <esp_rom_sys.h>
 #include <esp_sleep.h>
 #include <esp_system.h>
 #include <esp_task_wdt.h>
@@ -48,6 +49,12 @@ std::int64_t esp_timer_get_time() {
 TaskHandle_t xTaskCreateStaticPinnedToCore(TaskFunction_t body, const char* name, std::uint32_t stack_bytes,
                                            void* argument, UBaseType_t priority, StackType_t* /*stack*/,
                                            StaticTask_t* /*task*/, BaseType_t core) {
+    if (ot3::sim::Board::current().hangs_task(name)) {
+        body = [](void* /*argument*/) {
+            constexpr std::uint32_t kHourMs = 3'600'000;
+            Kernel::current().sleep_ms(kHourMs);
+        };
+    }
     const Value core_value = core == tskNO_AFFINITY ? Value(nullptr) : Value(static_cast<long long>(core));
     Kernel::current().record("xTaskCreatePinnedToCore",
                              {{"name", name}, {"stack", stack_bytes}, {"priority", priority}, {"core", core_value}});
@@ -58,12 +65,6 @@ BaseType_t xTaskCreatePinnedToCore(TaskFunction_t body, const char* name, std::u
                                    UBaseType_t priority, TaskHandle_t* /*task*/, BaseType_t core) {
     if (ot3::sim::Board::current().refuses_task(name, Kernel::current().now_ms())) {
         return pdFAIL;
-    }
-    if (ot3::sim::Board::current().hangs_task(name)) {
-        body = [](void* /*argument*/) {
-            constexpr std::uint32_t kHourMs = 3'600'000;
-            Kernel::current().sleep_ms(kHourMs);
-        };
     }
     xTaskCreateStaticPinnedToCore(body, name, stack_bytes, argument, priority, nullptr, nullptr, core);
     return pdPASS;
@@ -260,6 +261,11 @@ esp_reset_reason_t esp_reset_reason() {
         Kernel::current().sleep_ms(delay_ms);  // the last call before the start of the UART
     }
     return reason;
+}
+
+soc_reset_reason_t esp_rom_get_reset_reason(int /*core*/) {
+    const auto& last_run = ot3::sim::Board::current().last_run();
+    return static_cast<soc_reset_reason_t>(last_run ? last_run->rom_reason : RESET_REASON_CHIP_POWER_ON);
 }
 
 esp_err_t esp_core_dump_image_check() {

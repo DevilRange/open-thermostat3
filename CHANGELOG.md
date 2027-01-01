@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- The second chip, which talks to the boiler, can stop answering until its power is cut. The thermostat now restarts it by itself after 90 seconds, and again every 10 minutes until it answers. Not yet seen on a real thermostat.
+- System shows when that chip does not answer, and how often it was restarted.
+- After a restart by the watchdog, "Last restart" on System also names its number, which helps to find the cause.
+
 ## 1.1.0
 
 Corrected faults of 1.0.0:
@@ -11,7 +17,7 @@ Changed:
 - The page now recommends PID for most homes, and explains Kp, Ki, the PID floor and Hybrid better. Before, it recommended Hybrid, which needs an outside temperature.
 - A settings file without a PID floor, for example one of the original, now sets the floor to 0. Before, the floor stayed as it was.
 - Heating curve with the boiler's own outside sensor: if that sensor fails, heating goes on with the last value for 4 hours, then as at 0 °C. After a power cut or a restart it is off until the sensor is back.
-- "Built-in sensor temperature" is gone from Home Assistant. Use "Internal Sensor Temperature": it now has a value with every room sensor.
+- "Built-in sensor temperature" is gone from Home Assistant. Use "Internal Sensor Temperature": it shows what the built-in sensor measures, now also when another room sensor is chosen. Before, it was empty then.
 - "OpenTherm Connection State" now says "off" when the boiler does not answer. Until now it became "unavailable". An automation that waits for "unavailable" no longer notices a lost boiler, only a lost thermostat: use "off" for the boiler.
 - The four entities "Diyless Out Sensor ..." are gone from Home Assistant. They belong to DIYLESS's weather service, which this firmware never asks. The other weather services keep theirs.
 - If Home Assistant was off during the update, the entities that are gone stay there as "unavailable". Delete them by hand.

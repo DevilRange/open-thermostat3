@@ -112,6 +112,18 @@ std::string_view text_of(RoomSensorReadings::Health health) {
     write("chipUptimeRaw", known.raw_uptime);
 }
 
+/// Ours (F13): whether it has stopped answering, and how often it was restarted for that.
+[[gnu::noinline]] void write_chip_restarts(JsonPrinter& json, const ChipRestartReadings& restarts) {
+    constexpr std::string_view kLast = "chipRestartedAgo";
+    json.flag("chipSilent", restarts.is_silent);
+    json.whole("chipRestarts", restarts.count);
+    if (restarts.count > 0) {
+        json.whole(kLast, restarts.last_s_ago);
+    } else {
+        json.number(kLast, kUnknown);
+    }
+}
+
 [[gnu::noinline]] void write_wired_sensor(JsonPrinter& json, const OutsideSourceReadings& sensor) {
     json.number("onewireTemp", sensor.temperature_c);
     json.whole("onewireLastSeen", sensor.last_seen_s);
@@ -245,6 +257,7 @@ void write_status(JsonPrinter& json, const Settings& settings, const Readings& r
     json.number("pidIntegralCurrent", readings.integral);
     write_boiler_values(json, settings, readings.boiler);
     write_chip(json, readings.chip);
+    write_chip_restarts(json, readings.chip_restarts);
     write_flow(json, readings);
     write_curve_outside(json, readings.outside.curve);
     write_next_point(json, readings.next_point);

@@ -59,5 +59,6 @@ export const FIXES = {
   tellTargetLimits: true, // D86
   tellOtherExhaustFormat: true, // D87
   showChip: true, // F15
+  showChipRestarts: true, // F13
   startValuesOfPid: true, // D89
 };

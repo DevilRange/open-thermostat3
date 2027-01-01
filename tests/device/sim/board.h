@@ -54,6 +54,7 @@ struct LastRun {
     std::string last_words{};  ///< of the program that gave up; empty: the report does not have any
     std::string task{};        ///< empty: there is no report
     bool report_is_damaged = false;
+    int rom_reason = 1;  ///< soc_reset_reason_t: what the ROM says, which tells more causes apart
 };
 
 /// What does not work of the flash storage.
@@ -138,6 +139,12 @@ public:
     /// The STM32 sends nothing by itself.
     void silence_sensors() { sensors_report_ = false; }
     void disconnect_stm32() { stm32_answers_ = false; }
+    /// This long after each start of its program the STM32 falls silent, until its next reset. Such a start takes 1 s.
+    void hang_stm32_after(double milliseconds) { stm32_hangs_after_ms_ = milliseconds; }
+    /// Unasked reports of the STM32, one after the other, with so many bytes a second.
+    void flood_from_stm32(double from_ms, double to_ms, double bytes_per_s);
+    /// Like the driver: what its buffer and the 128 bytes of the UART cannot hold is lost.
+    void set_uart_buffer_bytes(std::size_t bytes) { uart_buffer_bytes_ = bytes; }
     /// The STM32 answers every word with "time-out".
     void disconnect_boiler() { boiler_answers_ = false; }
     /// It is not awake before so many words for the boiler have passed, and misses everything until then.
@@ -247,6 +254,7 @@ private:
     void report_sensors();
     void stm32_sends(double after_ms, Bytes frame);
     void arrive(const Bytes& frame);
+    [[nodiscard]] bool stm32_is_silent() const;
 
     Kernel& kernel_;
     BluetoothRadio radio_{kernel_};
@@ -257,6 +265,9 @@ private:
     std::map<std::uint16_t, std::unique_ptr<I2cChip>> chips_;
     std::function<void()> edge_handler_;
     Bytes uart_buffer_;
+    std::size_t uart_buffer_bytes_ = 0;
+    std::optional<double> stm32_hangs_after_ms_;
+    double stm32_started_ms_ = -1'000.0;  // long before the ESP32
     Bytes picture_ = Bytes(kPictureRowBytes * 480);
     std::vector<std::uint32_t> words_;
     std::map<std::string, Namespace> flash_;

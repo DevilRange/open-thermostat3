@@ -155,6 +155,9 @@ export const SENSOR = {
   ],
 };
 
+/** From so many restarts on, the page also says what else can help while the co-processor does not answer. */
+const RESTARTS_BEFORE_HINT = 3;
+
 export const SYSTEM = {
   status: 'Status', sensor: 'Room sensor', openTherm: 'OpenTherm', lock: 'Access lock', appearance: 'Appearance', display: 'Display', maintenance: 'Maintenance',
   live: 'Live refresh', liveHint: 'New values below every 2 seconds',
@@ -162,7 +165,7 @@ export const SYSTEM = {
     firmware: 'Firmware', uptime: 'Uptime', restart: 'Last restart', time: 'Device time', wifi: 'Wi-Fi signal', memory: 'Free memory', storage: 'Storage (NVS)',
     state: 'Status', source: 'Source', lastReading: 'Last reading', bleSignal: 'Signal (BLE)', bleBattery: 'Battery (BLE)', bleLoss: 'Packet loss (BLE)', builtIn: 'Built-in sensor',
     link: 'Link', memberId: 'Boiler member ID', boilerMax: 'Boiler max setpoint', pressure: 'CH pressure', outside: 'Outside (OT)', exhaust: 'Exhaust temperature', faultCode: 'Fault code', frameErrors: 'Frame errors',
-    chip: 'Co-processor reports',
+    chip: 'Co-processor reports', chipRestarts: 'Co-processor',
   },
   exhaustOther: value => `${value}, sent in another format. “Convert exhaust temperature” corrects it: Connectivity, Local MQTT broker, Advanced`,
   sensorWaiting: 'Waiting...', // as the thermostat sends it
@@ -170,6 +173,12 @@ export const SYSTEM = {
   temperature: value => `${value}°C`, pressure: value => `${value} bar`, signal: value => `${value} dBm`, ago: time => `${time} ago`,
   memoryLeft: (free, lowest, fragmented) => `${free} KB · low ${lowest} KB · frag ${fragmented}`,
   chip: ({ chipProgram, chipBoard }) => (chipProgram === null ? 'No answer' : `Program ${chipProgram} · board ${chipBoard}`),
+  chipRestarts: (isSilent, count, ago) => [
+    isSilent && 'It does not answer.',
+    count === 1 && `Restarted once, ${ago} ago.`,
+    count > 1 && `Restarted ${count} times, last ${ago} ago.`,
+    isSilent && count >= RESTARTS_BEFORE_HINT && 'Unplug the thermostat for 10 seconds.',
+  ].filter(Boolean).join(' '),
   battery: text => text.replace('mV', ' mV').replace('; ', ' · '),
   lockNote: 'If you lose the password, type on the USB serial console: prefs set webAuthEn false',
   passwordTooLong: bytes => `The password is too long (${bytes} bytes at most)`,

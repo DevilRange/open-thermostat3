@@ -41,6 +41,7 @@ struct Application {
     ot3::RoomSide room{ot3::firmware_deviations()};
     ot3::app::BoilerPart boiler;
     ot3::app::UpdatePart update;
+    ot3::app::ChipRestartPart chip_restart{{}};
     ot3::app::UnitSide side{{
         .settings = &settings,
         .room = &room,
@@ -51,6 +52,7 @@ struct Application {
         .boiler = &boiler,
         .plan = &plan,
         .update = &update,
+        .chip_restart = &chip_restart,
         .network = &network,
         .bluetooth = &bluetooth,
     }};

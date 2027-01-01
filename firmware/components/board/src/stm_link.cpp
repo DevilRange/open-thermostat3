@@ -64,11 +64,14 @@ void StmLink::keep_lines_in_sleep() const {
     }
 }
 
+/// Each level before its direction, unlike the original: a pin that becomes an output with the level that it had before
+/// would pull the reset line down for a moment. And the start mode first, so that it is low whenever a reset ends. The
+/// STM32 runs on through a restart of the ESP32.
 void StmLink::configure_control_pins() {
-    require(gpio_set_direction(pins::kStmReset, GPIO_MODE_OUTPUT_OD));
-    set_pin(pins::kStmReset, true);  // the STM32 runs on through a restart of the ESP32
-    require(gpio_set_direction(pins::kStmBootSelect, GPIO_MODE_OUTPUT));
     set_pin(pins::kStmBootSelect, false);
+    require(gpio_set_direction(pins::kStmBootSelect, GPIO_MODE_OUTPUT));
+    set_pin(pins::kStmReset, true);
+    require(gpio_set_direction(pins::kStmReset, GPIO_MODE_OUTPUT_OD));
 }
 
 void StmLink::configure_wake_up() {

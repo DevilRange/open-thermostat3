@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs a built image in the emulator under the debugger. Usage: firmware/debug_emulator.sh trace|picture|time_zones|start_memory|heap_guard|crash_part|crash_report|stacks FILE [end in ms] [longest time in s]
+# Runs a built image in the emulator under the debugger. Usage: firmware/debug_emulator.sh trace|picture|time_zones|start_memory|heap_guard|crash_part|crash_report|stacks|walk|pulses FILE [end in ms] [longest time in s]
 #   trace     records the hardware calls (tests/device/emulator_trace.py); compare the file with tools/hw/compare_traces.py
 #   picture   reads the frame buffer (tests/device/emulator_picture.py), after the touches in OT3_TAPS; compare it with tests/device/compare_pictures.py
 #   time_zones  the page's time zones worked out by the device's own C library (tests/device/emulator_time_zones.py)
@@ -9,6 +9,8 @@
 #                writes to the flash (tests/device/emulator_crash_part.py, with more variables); variant as above
 #   crash_report  a crash caused from outside after "end in ms"; FILE gets the report from the flash (tests/device/emulator_crash_report.py)
 #   stacks    how deep the stacks of all tasks have gone at the end in ms, with a room that changes (tests/device/emulator_stacks.py); variant as above
+#   walk      a finger on every page, then the same stacks (tests/device/emulator_walk.py); OT3_PULSE_EVERY=N restarts the second chip meanwhile; variant as above
+#   pulses    200 restarts of the second chip: the free memory before and after, and the stacks (tests/device/emulator_pulses.py); variant as above
 # OT3_BOILER: "recorded" connects the boiler of the recordings (tests/device/emulator_boiler.py), or that one with other values, such as "0=000a,25=2d80".
 #   Its words and answers are in FILE.words.
 # OT3_EMULATOR: more options for the emulator, such as "-accel tcg,thread=single": both cores in one thread, slower. Without it the emulator itself can crash while the flash is written, by a race of its threads.

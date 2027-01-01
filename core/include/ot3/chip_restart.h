@@ -7,11 +7,10 @@
 
 namespace ot3::link {
 
-/// F13, design decision 60: both stay off until the bench tests have shown that the pulse always brings the STM32 back.
-/// Off = as the original, which never restarts it.
+/// F13, design decision 60. Off = as the original, which never restarts the STM32. The firmware uses `if_silent`.
 struct ChipRestartSwitches {
     bool if_silent = false;            ///< the STM32 says nothing about our words any more
-    bool if_boiler_not_heard = false;  ///< it reports that no answer comes, for too long
+    bool if_boiler_not_heard = false;  ///< it reports that no answer comes, for too long: also a boiler that is off
 };
 
 /// Decides when the STM32 gets a pulse on its reset line because it seems to hang (docs/features/F13). Belongs to the
@@ -44,7 +43,7 @@ public:
 
 private:
     void measure_silence(const PassInput& input, std::uint32_t passed_ms);
-    [[nodiscard]] bool may_restart_again() const;
+    [[nodiscard]] bool has_waited_for(Reason reason) const;
 
     ChipRestartSwitches switches_;
     std::uint32_t last_pass_ms_;

@@ -103,6 +103,13 @@ struct ChipReadings {
     std::uint32_t raw_uptime;  ///< at the time of the answer, in a unit that nobody has told (F15)
 };
 
+/// The pulses that bring a silent STM32 back (F13).
+struct ChipRestartReadings {
+    bool is_silent = false;
+    std::uint32_t count = 0;       ///< since our start
+    std::uint32_t last_s_ago = 0;  ///< nothing useful while `count` is 0
+};
+
 /// Figures of Hybrid since the start (hybrid::Statistics).
 struct HybridFigures {
     std::uint16_t starts;
@@ -190,6 +197,7 @@ struct Readings {
     OutsideReadings outside{};
     BoilerReadings boiler{};
     std::optional<ChipReadings> chip;  ///< nothing: no answer since it was started or asked last
+    ChipRestartReadings chip_restarts{};
     MqttReadings mqtt{};
     std::bitset<settings::kCount> not_stored;  ///< in use, but the storage has refused them: lost at the next start
     OwnSettingsReadings own_settings{};

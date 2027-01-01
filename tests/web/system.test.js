@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { FIXES } from '../../firmware/web/js/fixes.js';
 import { duration } from '../../firmware/web/js/formats.js';
-import { STATUS_ROWS, needsExhaustSwitch, showsBuiltIn, showsChip } from '../../firmware/web/js/system-status.js';
+import { STATUS_ROWS, needsExhaustSwitch, showsBuiltIn, showsChip, showsChipRestarts } from '../../firmware/web/js/system-status.js';
 
 const { device, sensor, boiler } = STATUS_ROWS;
 
@@ -62,6 +62,21 @@ test('what the STM32 says about itself, and that it has said nothing (F15)', () 
   FIXES.showChip = false;
   assert.equal(showsChip(told), false);
   FIXES.showChip = true;
+});
+
+test('the co-processor while it is silent, and how often it was restarted (F13)', () => {
+  const told = (chipSilent, chipRestarts, chipRestartedAgo = null) => ({ chipSilent, chipRestarts, chipRestartedAgo });
+  const [healthy, silent, first, third, back] = [told(false, 0), told(true, 0), told(true, 1, 50), told(true, 3, 125), told(false, 4, 90000)];
+  assert.deepEqual([healthy, silent, first, third, back, {}].map(showsChipRestarts), [false, true, true, true, true, false]);
+  assert.deepEqual([silent, first, third, back].map(boiler.chipRestarts), [
+    ['It does not answer.', 'fault'],
+    ['It does not answer. Restarted once, 50 s ago.', 'fault'],
+    ['It does not answer. Restarted 3 times, last 2 min ago. Unplug the thermostat for 10 seconds.', 'fault'],
+    ['Restarted 4 times, last 1 d 1 h ago.', ''],
+  ]);
+  FIXES.showChipRestarts = false;
+  assert.equal(showsChipRestarts(third), false);
+  FIXES.showChipRestarts = true;
 });
 
 test('storage that cannot be read is a fault (B144); without a colour in the original', () => {

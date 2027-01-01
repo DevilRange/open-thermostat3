@@ -65,7 +65,7 @@ Nothing here was tried on a real thermostat. Exact rules and numbers are in the 
 | 57 | `Display Setup` (priority 20, any core) can hold up the boiler task `OT` (3, core 1) | possible, not shown | as the original; priority 1 if bench test B42 shows a gap | not shown | fairly; to be confirmed on the chip |
 | 58 | Which tiles on Home are pale (B105) | 3.0.0: none; 3.0.1.alpha: all four while `otStatus` is not "OK" | only values of the boiler, only without a connection: not at "Fault"; "Outside" only if its source is the boiler | yes | very; an unknown source fairly |
 | 59 | Values in the storage that make no sense (F11, A.3) | used as they are, some cut to 8 or 16 bit | default and a log line if a value has no meaning, does not fit, turns the control around or takes away its end; every other value stays, also outside the limits of the page. Requests and a restore refuse the same values | partly | very; the bounds of `frostTemp` and `dhwSp` fairly |
-| 60 | Restart pulse for the STM32 (F13, part 2) | none | silent = no frame 5 for 90 s; a second trigger, own switch: no answer from the boiler for 10 min; again after 10 and 20 min, then every hour. Both off until the bench tests have passed | - (feature) | numbers very; second trigger fairly |
+| 60 | Restart pulse for the STM32 (F13, part 2) | none | silent = no frame 5 for 90 s: on, again every 10 min. A second trigger, own switch: no answer from the boiler for 10 min; again after 10 and 20 min, then every hour: off | - (feature) | numbers very; second trigger fairly |
 | 61 | WiFi page on the screen: why there is no connection, and "updated" | says nothing; "WiFi settings updated." also if storing failed | one line, only without a connection and with a known cause: `Network not found: Home` or `Check the password: Home`; "updated" only after it was stored, otherwise `Not saved, please try again` and no restart | yes, the line fairly | (a) fairly, (b) very |
 | 62 | WiFi page on the screen: OK before a network was found (B170) | deletes the stored network, says "WiFi settings updated." and restarts into the set-up network | nothing is stored, no restart, the page stays; line `No network chosen, nothing changed` | yes | very |
 | 63 | WiFi page on the screen: OK without a password for a network that needs one (B171) | stored; the network and password from before are gone | nothing is stored, no restart, the page stays; line `Password missing, nothing changed`. A password that is too short: as the original | yes, fairly | fairly |
@@ -729,13 +729,15 @@ Not chosen: the lower limit for too high a number, which would be a cold house w
 | | Chip silent | Boiler not heard |
 |---|---|---|
 | Condition | no frame 5 for 90 s, and at least 20 words sent in that time | no accepted answer for 10 min, although the chip reports |
-| Again | 10 min after the first and after the second pulse, then every hour | the same |
+| Again | always after 10 min | 10 min after the first and after the second pulse, then every hour |
+| Switch | **on** | off |
 
 - **90 s, not 60:** 60 s would be long enough to be sure. But the first word "heating off" after a loss goes out after 61 to 70 s (chip silent) or 61 to 308 s (boiler silent) [E]. Both limits lie behind it, so no pulse falls on a boiler that was last told to heat.
-- **Every hour, not every day:** in some reports the boiler heats at full power during the loss (K01; V02#32, 2026-09-05), in others the house gets cold. A day without heat at -5 °C outside costs about 9 K, an hour 0.5 K [own sum, time constant 50 h]. On a dead link a pulse costs nothing.
+- **Chip silent: every 10 minutes, without an end.** A silent chip has nothing to lose. In the simulation a chip that stops again 30 min after each start is silent for 4.8 % of the time with this rule; with the hourly one it would be about half. With 60 min it is 2.4 %, with 2 min 80 %.
+- **Boiler not heard: every hour, not every day:** in some reports the boiler heats at full power during the loss (K01; V02#32, 2026-09-05), in others the house gets cold. A day without heat at -5 °C outside costs about 9 K, an hour 0.5 K [own sum, time constant 50 h]. On a dead link a pulse costs nothing.
 - **The count goes back** only when the boiler has answered and the last pulse is an hour ago. Otherwise a link that returns for a minute each time (V02#58, 2026-11-26) gets a pulse every few minutes.
 - **The 10 min run only while the chip reports** (last report at most 5 s old), and that pulse comes only in a pass with a report. Otherwise a standstill of our own sending would count (added when it was built).
-- **The gaps count from the pulse before,** 10, 10, then 60 min, also if that one was late: never two pulses within 10 min.
+- **The gaps count from the pulse before,** also if that one was late or had the other trigger: never two pulses within 10 min.
 - **State: 36 bytes,** not 16 as planned; it does not matter.
 
 **2. No program, or only the boot loader.** The pulse starts what is there. In the boot loader by mistake: the program comes back, which is the purpose. Program missing or half: it stays silent, nothing gets worse, nothing is written.
@@ -743,24 +745,28 @@ Our words cannot become commands there: each needs a code with its complement (A
 The first installation changes only the ESP32. An update is safe if the pulse takes both locks of no. 23 and gives up if it does not get them; the update can be repeated at any time, because it selects the boot loader itself.
 **New for the update page [W, ST's forum; the chip type is unknown]:** many STM32 notice an empty flash only at power-on and then stay in the boot loader until the next power cut, also after a good second upload and also after a reset. After an update that was cut off the page should therefore add: "If the boiler chip still does not answer, unplug the thermostat for 10 seconds."
 
-**3. Effect on the boiler.** While the STM32 is in reset nobody drives the line; expected is the idle level, which is the same as a closed on/off contact. A boiler may take that as a request for heat after 5 s at the earliest [W P01, P02, 3.5].
-The pulse needs 0.1 s, the start about 1 s, the next word at most 2.1 s: **about 3 s in all** [sum; to be measured]. Limit for the bench: first word on the line within 4 s, 200 of 200 times.
+**3. Effect on the boiler.** While the STM32 is in reset nobody drives the line, so it is not at the idle level; by the published circuit of a similar adapter it is then like an open on/off contact, which asks for nothing. The idle level, as after the start of the chip, is the same as a closed contact. A boiler may take that as a request for heat after 5 s at the earliest [W P01, P02, 3.5].
+The pulse needs 0.1 s, the start about 1 s, the next word at most 2.1 s: **about 3 s in all** [sum; not measured].
 Without need: "chip silent" never in a healthy unit, since 90 s stand against about 1 s. "Boiler not heard" only while the boiler is off or unplugged: 24 a day, without a boiler that could hear it.
 
 **4. What is shown**
 
 | Where | Chip silent | Boiler not heard |
 |---|---|---|
-| Page, row "OpenTherm" | "The boiler chip does not answer. Restarted 3 times, last at 14:05." From the third on also: "Unplug the thermostat for 10 seconds." | "No connection" as now, with the same sentence about restarts |
+| Page System, card OpenTherm, row "Link" | "No connection" as before | the same |
+| The same card, row "Co-processor", only while it is silent or after a restart | "It does not answer. Restarted 3 times, last 5 min ago." From the third restart on also: "Unplug the thermostat for 10 seconds." When it answers again: "Restarted 3 times, last 5 min ago." | only the sentence about restarts |
+| `/system-status`, `/system-data` | `chipSilent` (`true`), `chipRestarts` since our start, `chipRestartedAgo` in seconds, `null` without one | `chipSilent` `false`, the other two the same |
 | Screen | "OT conn loss", as the original | the same |
-| MQTT, Home Assistant | the fields for the connection unchanged, because automations use them. New: one diagnostic number, "Boiler chip restarts" since the start, only while a switch is on | the same |
-| Log | the first three pulses of a loss with the reason, and its end with length and number; not every hour, or the beginning is pushed out | the same |
+| MQTT, Home Assistant | nothing new; the fields for the connection unchanged, because automations use them | the same |
+| Log | one line per pulse with reason and number; one at the end of the loss with length and number | the same |
+
+"5 min ago" and not the time of day, because the unit may have no clock.
 
 **How:** exactly the calls at the end of an update (05e, 6: start mode low, 50 ms, reset 100 ms, 500 ms, UART set up again). They are recorded from the original and tested, and the new UART also ends a fault on our side (K62: a restart of the ESP32 alone helped).
 
 **Options.** (a) F13 as it was. (b) Only "chip silent", with frame 5. (c) Both triggers. (d) No pulse, only the message.
-**Decision: (c),** each with its own switch, both off until 11.2 d, B21 and B22 have passed.
-**Against it.** Nobody has shown that a reset helps a chip that still reports time-outs; in one report restarting only the boiler was enough (V02#53). It is cheap, though, and without it F13 may do nothing in the very case it is made for. If the bench shows any pulse that is not followed by an answer, both stay off.
+**Decision: (c),** each with its own switch. **"Chip silent" is on since 1.1.1,** also without the bench tests B21 and B22: the second chip can stop answering until its power is cut, and then it has nothing to lose. The same calls end every update of that chip. "Boiler not heard" stays off: it would also restart a healthy chip whenever the boiler is off.
+**Against it.** The pulse for a silent chip has not run on a real thermostat yet. If it did not help, nothing would be lost: the line would be as silent as before. Nobody has shown that a reset helps a chip that still reports time-outs; in one report restarting only the boiler was enough (V02#53).
 
 ## 61. WiFi page on the screen: cause and "updated"
 **(a) The cause**

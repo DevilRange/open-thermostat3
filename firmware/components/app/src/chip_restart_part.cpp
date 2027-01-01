@@ -21,23 +21,28 @@ void ChipRestartPart::pass(const link::ChipRestart::PassInput& input, board::Stm
     }
     if (reason && stm.restart_program()) {
         rule_.on_restarted();
+        last_restart_s_ = board::uptime_s();
+        if (rule_.restarts_in_a_row() == 1) {
+            first_restart_s_ = last_restart_s_;
+        }
         log_restart(*reason);
     }
     restarts_ = rule_.restarts_in_a_row();
 }
 
-/// Only the first three of a loss: one per hour would push its beginning out of the log.
-void ChipRestartPart::log_restart(link::ChipRestart::Reason reason) {
-    constexpr std::uint32_t kMostLogged = 3;
-    const std::uint32_t number = rule_.restarts_in_a_row();
-    if (number == 1) {
-        first_restart_s_ = board::uptime_s();
-    }
-    if (number <= kMostLogged) {
-        ESP_LOGW(kTag, "%s: restart no. %lu of the STM32",
-                 reason == link::ChipRestart::Reason::ChipSilent ? "it does not answer" : "the boiler is not heard",
-                 static_cast<unsigned long>(number));
-    }
+network::ChipRestartReadings ChipRestartPart::readings() const {
+    return {
+        .is_silent = rule_.chip_is_silent(),
+        .count = rule_.restarts_since_start(),
+        .last_s_ago = board::uptime_s() - last_restart_s_,
+    };
+}
+
+void ChipRestartPart::log_restart(link::ChipRestart::Reason reason) const {
+    ESP_LOGW(kTag, "%s: restart no. %lu of the STM32, no. %lu since our start",
+             reason == link::ChipRestart::Reason::ChipSilent ? "it does not answer" : "the boiler is not heard",
+             static_cast<unsigned long>(rule_.restarts_in_a_row()),
+             static_cast<unsigned long>(rule_.restarts_since_start()));
 }
 
 void ChipRestartPart::log_end() const {

@@ -32,6 +32,7 @@ struct UnitBench {
     RoomSide room{firmware_deviations()};
     app::BoilerPart boiler;
     app::UpdatePart update;
+    app::ChipRestartPart chip_restart{{}};
     app::UnitSide side{{
         .settings = &settings,
         .room = &room,
@@ -42,6 +43,7 @@ struct UnitBench {
         .boiler = &boiler,
         .plan = &plan,
         .update = &update,
+        .chip_restart = &chip_restart,
         .network = &network,
         .bluetooth = &bluetooth,
     }};

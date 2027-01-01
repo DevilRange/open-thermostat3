@@ -31,3 +31,21 @@ TEST_CASE("/system-status: what the STM32 says about itself, null without an ans
     CHECK(field(bench, "/system-data", "chipBoard").number() == 3);
     CHECK(field(bench, "/system-data", "chipUptimeRaw").number() == 4'294'967'295);
 }
+
+TEST_CASE("/system-status and /system-data: a silent STM32 and its restarts, whatever otStatus says (F13)") {
+    WebBench bench;
+    for (const char* const path : {"/system-status", "/system-data"}) {
+        CAPTURE(path);
+        bench.unit.readings.chip_restarts = {};
+        const std::string_view healthy = bench.get(path).text;
+        CHECK(healthy.find(R"("chipSilent": false)") != std::string_view::npos);
+        CHECK(healthy.find(R"("chipRestarts": 0)") != std::string_view::npos);
+        CHECK(healthy.find(R"("chipRestartedAgo": null)") != std::string_view::npos);
+        const std::string before = field(bench, path, "otStatus").text();
+        bench.unit.readings.chip_restarts = {.is_silent = true, .count = 3, .last_s_ago = 75};
+        CHECK(bench.get(path).text.find(R"("chipSilent": true)") != std::string_view::npos);
+        CHECK(field(bench, path, "chipRestarts").number() == 3);
+        CHECK(field(bench, path, "chipRestartedAgo").number() == 75);
+        CHECK(field(bench, path, "otStatus").text() == before);
+    }
+}

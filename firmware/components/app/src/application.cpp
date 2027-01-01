@@ -83,6 +83,7 @@ Application::Application(const Variant& variant)
           .boiler = &boiler_part_,
           .plan = &plan_,
           .update = &update_,
+          .chip_restart = &chip_restart_,
           .network = &network_,
           .bluetooth = &bluetooth_,
       }),

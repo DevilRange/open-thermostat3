@@ -105,6 +105,12 @@ Bytes boiler_frame(std::uint32_t word, std::uint8_t status) {
     return frame;
 }
 
+/// Of the two sensors on its board, with the values of the recordings.
+Bytes sensor_report() {
+    return {0xA0, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0A, 0x0F,
+            0x0F, 0x07, 0x0F, 0x04, 0x05, 0x07, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60};
+}
+
 /// The application keeps the radio for ever, as on the device, so it has to outlive the board of a test.
 WifiRadio& new_radio() {
     static std::optional<WifiRadio> radio;
@@ -158,7 +164,7 @@ void Board::stm32_receives(std::span<const std::uint8_t> frame) {
     constexpr std::size_t kIdPosition = 2;
     constexpr std::size_t kWordPosition = 3;
     constexpr std::uint8_t kWordForBoiler = 4;
-    if (!stm32_answers_ || !uart_connected_) {
+    if (stm32_is_silent() || !uart_connected_) {
         return;
     }
     if (missed_words_ > 0) {
@@ -245,14 +251,31 @@ std::uint32_t Board::answer_of_boiler(std::uint32_t question) {
     return is_odd ? answer | 0x80000000U : answer;
 }
 
+bool Board::stm32_is_silent() const {
+    constexpr double kStartMs = 1'000.0;
+    const double runs_ms = kernel_.now_ms() - stm32_started_ms_;
+    const bool hangs = stm32_hangs_after_ms_ && (runs_ms < kStartMs || runs_ms >= *stm32_hangs_after_ms_);
+    return !stm32_answers_ || hangs;
+}
+
 /// Every 5 s, from 3 s on: temperature and brightness of the sensors on its board, here those of the recordings.
 void Board::report_sensors() {
     constexpr double kPeriodMs = 5'000;
-    if (stm32_answers_ && sensors_report_ && !runs_boot_loader_) {
-        arrive({0xA0, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0A, 0x0F,
-                0x0F, 0x07, 0x0F, 0x04, 0x05, 0x07, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60});
+    if (!stm32_is_silent() && sensors_report_ && !runs_boot_loader_) {
+        arrive(sensor_report());
     }
     kernel_.at(kernel_.now_ms() + kPeriodMs, [this] { report_sensors(); });
+}
+
+void Board::flood_from_stm32(double from_ms, double to_ms, double bytes_per_s) {
+    if (from_ms >= to_ms) {
+        return;
+    }
+    kernel_.at(from_ms, [this, from_ms, to_ms, bytes_per_s] {
+        const Bytes report = sensor_report();
+        arrive(report);
+        flood_from_stm32(from_ms + (static_cast<double>(report.size()) * 1'000.0 / bytes_per_s), to_ms, bytes_per_s);
+    });
 }
 
 std::uint32_t Board::open_flash_namespace(const std::string& name) {
@@ -269,6 +292,7 @@ void Board::set_pin(int gpio, bool high) {
         ++stm32_resets_;
     } else if (gpio == kStmReset) {
         runs_boot_loader_ = boot_select_high_;
+        stm32_started_ms_ = stm32_resets_ > 0 ? kernel_.now_ms() : stm32_started_ms_;
     }
 }
 
@@ -289,7 +313,13 @@ void Board::arrive(const Bytes& frame) {
         kernel_.record("test_lost_answer");
         return;
     }
-    uart_buffer_.insert(uart_buffer_.end(), frame.begin(), frame.end());
+    constexpr std::size_t kHardwareBytes = 128;
+    for (const std::uint8_t byte : frame) {
+        if (uart_buffer_.size() == uart_buffer_bytes_ + kHardwareBytes) {
+            uart_buffer_.resize(uart_buffer_bytes_);  // the driver empties the UART when that runs over
+        }
+        uart_buffer_.push_back(byte);
+    }
     if (edge_handler_) {
         edge_handler_();
     }

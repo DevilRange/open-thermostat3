@@ -34,6 +34,7 @@ From the image: segments of the header, end of the zeroed memory from the start 
 **`main` has 6,656 bytes in ours, 2,048 more (wanted difference, 2026-12-30).** With a finger that opens every page of the whole unit it uses 4,628 (E, 5.5.7, b1ec2ac8, one run), so 2,028 are left (30 %; the rule is 25 %). They are reached while LVGL draws a page:
 of ours only about 500 bytes are in it, 320 of them `Application::pass()`, so there is nothing to gain. The console needs less: at most 3,792 (`algo kpi`), `ble debug` 3,568 without a thermometer in its list (E, every command that shows something once, its text read back). This stack comes from the heap, not from the fixed data.
 **Everything for the version after 1.0.0 joined** (6b19674b, 2026-12-31, E, one run, burner protection on, a finger on every page, a broker that sends commands, a browser): 1,872 of 6,656 never used (28.1 %), the smallest share of all 16 tasks. Image `house` (M): program 2,331,008 bytes (limit 3,398,041), code in internal memory 104,960 (106,000), fixed data 48,996 (50,224), reserved 8,536, fixed data in PSRAM 4,254,456.
+**With restarts of the second chip (F13)** (E, 5.5.7, the same run): with one in every 20th pass of the main loop, 166 in all, 1,824 bytes of `main` were never used (27.4 %); with one in every 4th pass, 826 in all, 2,028 (30.5 %). The difference is the spread between two runs, so the restart is not what goes deepest. After 200 restarts the free internal memory is the same to the byte as after the 10th (199,760). Image `house` (M): program 2,331,728 bytes, code in internal memory 104,960, fixed data 49,012, reserved 8,536.
 
 **When comparing:** the original takes stacks, queues and locks from the heap when it starts, ours are fixed at build time (coding standard). So our fixed data may be larger by exactly these, and the free memory while running decides.
 `firmware/build.sh` prints both parts separately and fails above the limits.
@@ -242,7 +243,7 @@ Exactly 3 open browsers: not measured, 7 connections are the worse case. Wi-Fi, 
 | F09 Boost from Home Assistant | none while nothing arrives | measured: 490 bytes more in the message `ch_auto`, one new announcement of 722 bytes, about 55 bytes more per state message | none stored | negligible |
 | F10 PID floor | one comparison per pass | one float | one setting, written only when changed | negligible |
 | F12 more thermometers | a few comparisons per packet | about 24 bytes | none | under 2 KB (estimate) |
-| F13 restart of the boiler chip | one comparison per pass | about 12 bytes | none | under 1 KB (estimate) |
+| F13 restart of the boiler chip | two comparisons per pass | 36 bytes, and 12 for page and log | none | about 900 bytes with page and log |
 | Start values of the PID (decision 89) | none; eight looks into the storage at the start | none | two entries more in `nvs`, one in `nvs1`, only where nobody has heated | negligible |
 | F15 part A, what the STM32 says about itself | none; one frame of 10 bytes and one of 22 after each start of the STM32 | 16 bytes internal, 16 in PSRAM; 624 of program | none | negligible |
 | F06 open window switch | one comparison per pass | 1 byte | one more stored setting, written only when changed | negligible |
@@ -295,7 +296,7 @@ If it stands still, `OT` goes on with the last orders. The answers wait in the U
 | `lines()` | 0 for the display and the restart, 150 ms for its one word at the start | below 1 ms by `OT` | fine |
 | I2C: touch, built-in sensor | 50 ms, 100 ms for the other touch chip | 1 ms | fine |
 | Display on or off | fixed pauses | about 121 ms | fine: on only if no answer is due |
-| Pulse for the STM32 (F13, off) | fixed pauses | 650 ms | fine |
+| Pulse for the STM32 (F13), only when it is silent | fixed pauses | 650 ms | fine |
 | State for the web page (`LiveFeed`), copies of the update (`copies_`, `life_`) | without limit | a copy of about 1 KB, or the start of a task | fine |
 | Queues for Wi-Fi and Bluetooth events | 0 | | fine |
 | Network library: time servers, name in the network, `httpd_queue_work()` | without limit | a message to the network task (priority 18), milliseconds; up to an erase if it is just storing the address | fine |

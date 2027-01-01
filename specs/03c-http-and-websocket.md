@@ -105,7 +105,7 @@ Ours also sends there the point of the schedule that the control waits for (B176
 | `boilerUpper`, `boilerMax` | limits reported by the boiler (messages 49 and 57), °C, 0 = not known. **Ours:** both are `null` until the boiler has told them, like every other value that it has never sent (`design-decisions.md` no. 83) |
 | `relModLevel`, `flameOn` | burner % and flame |
 | `nvsStatus` | `OK`, `FAILED` |
-| `restartReason` (ours) | text, at most 199 characters, any characters: why it started, for example `Crash: assert failed: ...`, `Watchdog: task main at 0x42012345`, `Supply voltage too low`; missing after any other start |
+| `restartReason` (ours) | text, at most 199 characters, any characters: why it started, for example `Crash: assert failed: ...`, `Watchdog: task main at 0x42012345`, `Watchdog: reset reason 16` (the ROM's number: 9 the guard of a wanted restart, 16 light sleep or the boot loader), `Supply voltage too low`; missing after any other start |
 | `reducedStart`, `reducedMin` (ours) | `true` and the whole minutes left, only in a start without Bluetooth, MQTT and weather after repeated crashes (design-decisions.md, 68); missing in every other answer |
 | `otStatus` | `OK`, `Fault`, `No connection`. "No connection": no answer yet, or the last one is more than 1149 ms old (spec 02, 4.12); not the "lost" of 60 s |
 | `sensorType`, `sensorState` | name; `OK`, `WARNING`, `Waiting...`, `FAILED`. Original: a pushed value never gave `WARNING` in our runs, also not after a dropped jump or a refused text [E]. Ours: `WARNING` while the value is still valid, but an `/api/set` was refused and no room value has been accepted since |
@@ -113,6 +113,7 @@ Ours also sends there the point of the schedule that the control waits for (B176
 | `bleSensorRssi`, `bleSensorBatt`, `bleSensorLoss` | dBm; text `"2820mV; 77%"`; text `"--"` or `"3% (62 / 2)"`: whole percent, received / lost (05b, 7.4). Ours, for a thermometer that tells only one of the two (F12): `"2820mV"` or `"77%"` |
 | `SensorInt` | **ours** (F04): °C of the built-in sensor while another sensor is chosen, with its offset (`intSensorOffset`; without it while the wired sensor is chosen, because the setting is the offset of that one then); missing while it is the source itself or has had no good value for 120 s. The original tells it in MQTT only (03d) |
 | `chipProgram`, `chipBoard`, `chipCpu`, `chipUptimeRaw` | **ours** (F15): the last answer of the STM32 to the status request (02, 4.2); `null` without an answer. The last one is its running time at that moment as it told it; the unit is not known [?] |
+| `chipSilent`, `chipRestarts`, `chipRestartedAgo` | **ours** (F13): `true` while the STM32 does not answer; how often it was restarted for that since our start; seconds since the last time, `null` without one |
 | `thermometerRepeats` | **ours** (F12): `true` while the chosen thermometer counts as failed because it only repeats its last packet, otherwise missing |
 | `burnerProtectionNow` | **ours** (F05): what the burner protection does now, only while it is on; the members are in `docs/features/F05-burner-protection.md`, "Web page" |
 | `wifiRssi` | signal of the Wi-Fi network in dBm, only while connected; also in `/system-data` [C 0x42030305, E with a simulated access point] |

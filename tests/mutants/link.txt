@@ -1072,24 +1072,34 @@ core/src/chip_restart.cpp
 
 ## F13 one early pulse less
 core/src/chip_restart.cpp
--constexpr std::uint32_t kEarlyRestarts = 3;
-+constexpr std::uint32_t kEarlyRestarts = 2;
+-constexpr std::uint32_t kShortGapsAtFirst = 2;  // only for a boiler that is not heard
++constexpr std::uint32_t kShortGapsAtFirst = 1;
 
 ## F13 one early pulse more
 core/src/chip_restart.cpp
--constexpr std::uint32_t kEarlyRestarts = 3;
-+constexpr std::uint32_t kEarlyRestarts = 4;
+-constexpr std::uint32_t kShortGapsAtFirst = 2;  // only for a boiler that is not heard
++constexpr std::uint32_t kShortGapsAtFirst = 3;
+
+## F13 a silent chip waits for an hour too
+core/src/chip_restart.cpp
+-    const bool is_short = reason == Reason::ChipSilent || in_a_row_ <= kShortGapsAtFirst;
++    const bool is_short = in_a_row_ <= kShortGapsAtFirst;
+
+## F13 a boiler that is not heard never waits for an hour
+core/src/chip_restart.cpp
+-    const bool is_short = reason == Reason::ChipSilent || in_a_row_ <= kShortGapsAtFirst;
++    const bool is_short = true;
 
 ## F13 any answer sets the count back
 core/src/chip_restart.cpp
--    if (since_restart_ms_ == kLateGapMs) {
+-    if (since_restart_ms_ == kLongGapMs) {
 -        in_a_row_ = 0;
 -    }
 +    in_a_row_ = 0;
 
 ## F13 the count never goes back
 core/src/chip_restart.cpp
--    if (since_restart_ms_ == kLateGapMs) {
+-    if (since_restart_ms_ == kLongGapMs) {
 -        in_a_row_ = 0;
 -    }
 
@@ -1112,8 +1122,8 @@ core/src/chip_restart.cpp
 
 ## F13 switch for the boiler does nothing
 core/src/chip_restart.cpp
--    return switches_.if_boiler_not_heard && boiler_is_silent ? std::optional(Reason::BoilerNotHeard) : std::nullopt;
-+    return boiler_is_silent ? std::optional(Reason::BoilerNotHeard) : std::nullopt;
+-    if (switches_.if_boiler_not_heard && boiler_is_silent && has_waited_for(Reason::BoilerNotHeard)) {
++    if (boiler_is_silent && has_waited_for(Reason::BoilerNotHeard)) {
 
 ## F13 switch for the chip does nothing
 core/src/chip_restart.cpp

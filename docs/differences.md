@@ -46,7 +46,7 @@ Open Thermostat 3 is meant to behave like the original 3.0.0. This page lists wh
 - Without a connection the page says "Offline" after 12 seconds, and the dial is locked.
 - The page says when the exhaust temperature comes in another format, when a point of the schedule lies outside "Room dial min" and "max", and which sensor an offset belongs to.
 - Unknown values are shown as "–", also those that your boiler never sends, for example the water pressure. The original often showed 0.
-- New: System shows which versions of its program and its board the second chip reports.
+- New: System shows which versions of its program and its board the second chip reports, whether it has stopped answering, and how often it was restarted for that.
 - The first touch on a dark screen only wakes it.
 - On the screen, the buttons that erase Wi-Fi or settings ask first: tap a second time within 5 seconds. "Reset", which only restarts, is called "Restart".
 - A temperature set elsewhere stays as it is, for example 21.3. Opening the heating page on the original's screen made it 21.5.
@@ -65,6 +65,7 @@ Open Thermostat 3 is meant to behave like the original 3.0.0. This page lists wh
 ## Long running
 
 - The link to the boiler no longer stops 49.7 days after a start.
+- If the second chip, which talks to the boiler, stops answering, it is restarted after 90 seconds, and again every 10 minutes until it answers. The original waits until somebody cuts the power.
 - A setting that can't be stored is reported as "Storage error" and tried again.
 - After five crashes in a row it starts without Bluetooth, MQTT and weather. The heating goes on with the built-in sensor.
 - If the stored settings can't be read, it starts with default settings and heating off, and says so.

@@ -6,6 +6,7 @@
 
 #include "bluetooth_part.h"
 #include "boiler_part.h"
+#include "chip_restart_part.h"
 #include "job_desk.h"
 #include "ot3/board/pinned.h"
 #include "ot3/board/stm_link.h"
@@ -42,6 +43,7 @@ public:
         BoilerPart* boiler;
         PlanPart* plan;
         UpdatePart* update;
+        const ChipRestartPart* chip_restart;
         const network::Network* network;
         BluetoothPart* bluetooth;
     };
@@ -56,6 +58,7 @@ public:
           boiler_(*parts.boiler),
           plan_(*parts.plan),
           update_(*parts.update),
+          chip_restart_(*parts.chip_restart),
           network_(*parts.network),
           bluetooth_(*parts.bluetooth) {}
 
@@ -120,6 +123,7 @@ private:
     BoilerPart& boiler_;
     PlanPart& plan_;
     UpdatePart& update_;
+    const ChipRestartPart& chip_restart_;
     const network::Network& network_;
     BluetoothPart& bluetooth_;
     JobDesk desk_;

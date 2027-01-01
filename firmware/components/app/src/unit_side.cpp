@@ -367,6 +367,7 @@ void UnitSide::read(network::Readings& target) {
         .error_statistics = error_statistics_->text(),
     };
     target.chip = read_chip();
+    target.chip_restarts = chip_restart_.readings();
     target.mqtt = read_mqtt();
 }
 

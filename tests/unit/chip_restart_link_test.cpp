@@ -136,7 +136,7 @@ TEST_CASE("F13: a chip that no pulse helps leaves the boiler without a request f
         CHECK_FALSE(unit.asks_for_heat);
     }
     CHECK(unit.chip.chip_is_silent());
-    CHECK(unit.chip.restarts_in_a_row() == 26);
+    CHECK(unit.chip.restarts_in_a_row() == 145);  // after 90 s, then every 10 minutes
 }
 
 }  // namespace

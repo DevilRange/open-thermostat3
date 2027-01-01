@@ -53,12 +53,15 @@ export const STATUS_ROWS = {
     faultCode: status => [...text(status.faultCode), status.otStatus === 'Fault' && status.faultCode !== 0 ? 'fault' : ''],
     frameErrors: status => text(status.otErrStats),
     chip: status => [SYSTEM.chip(status)], // ours (F15), see showsChip
+    chipRestarts: ({ chipSilent, chipRestarts, chipRestartedAgo }) => [SYSTEM.chipRestarts(chipSilent, chipRestarts, duration(chipRestartedAgo)), chipSilent ? 'fault' : ''], // ours (F13), see showsChipRestarts
   },
 };
 
 export const isBluetooth = status => status.sensorType === 'Bluetooth';
 /** Only from ours: what the STM32 says about itself, null without an answer. */
 export const showsChip = status => FIXES.showChip && status.chipProgram !== undefined;
+/** Only from ours: the STM32 has stopped answering, or was restarted for that since the thermostat's own start. */
+export const showsChipRestarts = status => FIXES.showChipRestarts && Boolean(status.chipSilent || status.chipRestarts);
 /** Only sent while another sensor is the source and the built-in one has a value. */
 export const showsBuiltIn = status => FIXES.showBuiltInSensor && Number.isFinite(status.SensorInt);
 /** The boiler sends its exhaust temperature in another format and the switch that converts it is off (F02). These pages show the value only then. */

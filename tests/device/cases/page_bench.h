@@ -30,6 +30,7 @@ public:
               .boiler = &boiler,
               .plan = &plan_,
               .update = &update_,
+              .chip_restart = &chip_restart_,
               .network = &network_,
               .bluetooth = &bluetooth_,
           }) {
@@ -97,6 +98,7 @@ private:
     display::Display display_{bus_, stm_, actions_, {}, pages_, {}};
     RoomSide room_{firmware_deviations()};
     app::UpdatePart update_;
+    app::ChipRestartPart chip_restart_{{}};
     app::UnitSide side_;
 };
 

@@ -3,10 +3,14 @@
 #include <esp_attr.h>
 #include <esp_core_dump.h>
 #include <esp_log.h>
+#include <esp_rom_sys.h>
 
 #include <algorithm>
 #include <array>
+#include <charconv>
+#include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <ranges>
 #include <span>
 
@@ -24,6 +28,7 @@ Text& kept_text() {
 struct Cause {
     std::string_view name;
     bool leaves_report = false;
+    bool has_number = false;  ///< ESP-IDF has one reason for several causes, the ROM tells them apart
 };
 
 Cause cause_of(esp_reset_reason_t reason) {
@@ -34,7 +39,7 @@ Cause cause_of(esp_reset_reason_t reason) {
         case ESP_RST_TASK_WDT:
             return {.name = "Watchdog", .leaves_report = true};
         case ESP_RST_WDT:
-            return {.name = "Watchdog"};
+            return {.name = "Watchdog", .has_number = true};
         case ESP_RST_CPU_LOCKUP:
             return {.name = "Crash"};
         case ESP_RST_BROWNOUT:
@@ -55,6 +60,17 @@ std::array<char, 2 * sizeof(std::uint32_t)> digits_of(std::uint32_t address) {
         address /= kBase;
     }
     return text;
+}
+
+/// 9 is the guard of a wanted restart, 16 the one that watches light sleep and the boot loader.
+void write_number(std::span<char> target) {
+    constexpr std::string_view kBefore = "reset reason ";
+    constexpr std::size_t kMostDigits = 4;
+    std::array<char, kMostDigits> digits{};
+    const int number = static_cast<int>(esp_rom_get_reset_reason(0));
+    const auto* const last = std::to_chars(digits.begin(), digits.end(), number).ptr;
+    auto* const end = std::ranges::copy(kBefore, std::to_address(target.begin())).out;
+    *std::copy(digits.cbegin(), last, end) = '\0';
 }
 
 /// What the program said when it gave up, or else where it was. False: the report cannot be read. Its checksum comes
@@ -91,7 +107,9 @@ void read(esp_reset_reason_t reason) {
     Text& target = kept_text();
     auto* const end = std::ranges::copy(cause.name, target.begin()).out;
     const std::span<char> report(std::ranges::copy(kBetween, end).out, target.end());
-    if (!cause.leaves_report || !read_report(report)) {
+    if (cause.has_number) {
+        write_number(report);
+    } else if (!cause.leaves_report || !read_report(report)) {
         *end = '\0';
     }
     ESP_LOGE("restart", "%s", target.data());
